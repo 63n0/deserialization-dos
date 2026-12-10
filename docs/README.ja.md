@@ -1,6 +1,6 @@
 ---
 title: Deserialization DoS
-source-commit: TBD
+source-commit: b41c963eabdc
 ---
 
 > **AI の利用について：** このドキュメントは AI を利用して作成しています。誤りを見つけた場合は [issue](https://github.com/63n0/Deserialization-DoS/issues) でお知らせください。
