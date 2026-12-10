@@ -1,0 +1,33 @@
+{{- /*
+  Resolve relative Markdown links so docs/ reads the same on GitHub and on Pages:
+  - links inside docs/ go to the page's permalink (README -> its section,
+    *.ja.md -> the Japanese page, falling back to English when untranslated)
+  - links that leave docs/ (labs/, tools/, ...) go to the file on GitHub
+  - an unresolvable link fails the build
+*/ -}}
+{{- $dest := .Destination -}}
+{{- $u := urls.Parse $dest -}}
+{{- $href := $dest -}}
+{{- if and (not $u.IsAbs) (ne $u.Path "") -}}
+  {{- $frag := cond (ne $u.Fragment "") (printf "#%s" $u.Fragment) "" -}}
+  {{- $dir := strings.TrimSuffix "/" .PageInner.File.Dir -}}
+  {{- $target := path.Clean (path.Join "docs" $dir $u.Path) -}}
+  {{- if not (strings.HasPrefix $target "docs/") -}}
+    {{- $href = printf "%s/blob/main/%s%s" site.Params.repoURL $target $frag -}}
+  {{- else -}}
+    {{- $p := strings.TrimPrefix "docs" $target -}}
+    {{- $p = replaceRE `(\.ja)?\.md$` "" $p -}}
+    {{- $p = replaceRE `/(README|_index)$` "" $p -}}
+    {{- $p = cond (eq $p "") "/" $p -}}
+    {{- $page := site.GetPage $p -}}
+    {{- if not $page -}}
+      {{- $page = (index hugo.Sites 0).GetPage $p -}}
+    {{- end -}}
+    {{- with $page -}}
+      {{- $href = printf "%s%s" .RelPermalink $frag -}}
+    {{- else -}}
+      {{- errorf "%s: unresolved link %q" .PageInner.File.Path $dest -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+<a href="{{ $href | safeURL }}"{{ with .Title }} title="{{ . }}"{{ end }}>{{ .Text }}</a>

@@ -1,0 +1,123 @@
+# AGENTS.md
+
+Instructions for AI coding agents working on this repository. Humans follow the same rules.
+
+This repository collects documentation, payload generators and labs on denial of service through deserialization. Read [`README.md`](README.md) first for the purpose and scope.
+
+## Hard rules
+
+These rules apply to everything you write here: documents, code, labs, commit messages, issues and pull requests.
+
+1. **Only publicly documented techniques.** Do not write techniques, variants or payloads that are not already publicly documented. This includes pull request descriptions and review comments. If you think you found something new, stop and tell the maintainer privately instead of writing it down here.
+2. **Always cite public sources.** Every technique document and every realization of a technique must link to public references (papers, talks, advisories, blog posts, upstream documentation or source code) that support what it says.
+3. **No unverified content.** Everything stated in `docs/` must be verified, normally with the tool's `test` subcommand or a lab. Do not add content you have not verified. Do not mark content as "verified" or "unverified" in documents either: verification is an internal step, not something to publish.
+4. **No network delivery in tools.** Tools generate payloads and deserialize them locally. They never open network connections or send payloads anywhere.
+5. **Never target systems you are not authorized to test.** Run payloads only in the tools' containers or in the labs on your own machine.
+6. **No generated payloads in git.** Commit the generators, never their output. Large or harmful binaries do not belong in the repository.
+
+## Scope
+
+In scope: native serialization mechanisms (Java `ObjectInputStream`, .NET `BinaryFormatter`, Python `pickle`, PHP `unserialize`, Ruby `Marshal`, Go `gob`, ...) and third-party libraries that reconstruct object graphs (Kryo, Hessian, XStream, polymorphic Jackson, SnakeYAML, ...), including their library-specific behavior.
+
+Out of scope: formats that carry only data (as a rule), ReDoS, XXE and XML parsers in general, remote code execution gadget chains, and catalogs of known vulnerabilities. Versions matter only where behavior differs; do not organize content around affected versions.
+
+## Repository layout
+
+```
+docs/                          Documentation (Hugo source, CC BY 4.0)
+  techniques/<technique>/
+    README.md                  The technique, independent of any runtime
+    <runtime>.md               How it is realized on one runtime (only where it works)
+  runtimes/<runtime>/
+    README.md                  Runtime knowledge only (no serializer knowledge)
+    <serializer>.md            One serializer, e.g. jdk.md, kryo.md, binaryformatter.md, pickle.md
+tools/                         Payload generators, one Docker image per runtime (see tools/SPEC.md)
+  <runtime>/
+labs/                          Deliberately vulnerable applications (see labs/README.md)
+  <runtime>/<lab>/
+site/                          Hugo configuration and layouts for GitHub Pages
+templates/                     Templates for new documents
+```
+
+### Identifiers
+
+A technique on a runtime and serializer is identified as `<runtime>/<serializer>/<technique>`, for example `java/jdk/nested-hash-collection`. Use exactly this form in documents, tools and labs.
+
+- `<technique>` is the directory name under `docs/techniques/`. It names the technique, not a runtime.
+- `<serializer>` is the file name under `docs/runtimes/<runtime>/`. The runtime's built-in mechanism has a concrete name, such as `jdk`, not `native`.
+- All identifiers are lowercase ASCII words joined with hyphens.
+
+## Documents (`docs/`)
+
+### Languages
+
+- English is the source. Every document is `name.md`.
+- The Japanese translation sits next to it as `name.ja.md`, with the same sections in the same order.
+- A Japanese file records the commit of the English file it was translated from, in its front matter: `source-commit: <sha>`.
+- A missing translation is acceptable. A translation that contradicts its English source is not: update or remove it.
+
+### Front matter
+
+Every document starts with YAML front matter that has at least `title`. Do not repeat the title as a `#` heading in the body; the site renders it.
+
+### What goes where
+
+- **Technique (`techniques/<technique>/README.md`)**: Summary, Mechanism, Requirements, Applicability, Impact, Detection, Mitigation, References.
+  - *Requirements* states what the technique needs: from classes (for example, a method that recurses during deserialization) and from the serializer (for example, shared references).
+  - *Applicability* covers each runtime and serializer pair. Where the technique works, link to the realization. Where it does not, explain which requirement is not met. This is the only place that says whether a technique works on a runtime; runtime documents link here instead of repeating it.
+- **Realization (`techniques/<technique>/<runtime>.md`)**: the classes that meet the requirements, how the payload is built, differences between serializers, Reproduction, Impact (including observed results and the environment they were observed in), runtime-specific mitigation, References.
+- **Runtime (`runtimes/<runtime>/README.md`)**: knowledge about the runtime itself, not about any serializer. Examples: how arrays and objects are allocated, how hashing, equality, string conversion and comparison work and which standard classes recurse or are expensive in them, stack depth and recursion limits, how collections are rebuilt.
+- **Serializer (`runtimes/<runtime>/<serializer>.md`)**: how deserialization works and where it is reachable, the callbacks it invokes while rebuilding objects, which classes it can instantiate, its type validation and how to configure it, its complexity limits and how to configure them, and links to the techniques that apply.
+
+Start new documents from [`templates/`](templates/).
+
+### Writing style
+
+- **Write prose, not tables.** A table invites one short verdict per cell and loses the conditions. Use tables only for genuinely tabular facts.
+- **Mitigation is a discussion, not a verdict.** For each countermeasure, explain what it stops, what it does not stop, and under which conditions it breaks. Do not label a countermeasure simply "effective" or "ineffective".
+- Mention runtime or library versions only where behavior differs, and only next to the behavior in question.
+- Reproduction steps are short: the `generate` / `test` commands and which lab to use. Do not write step-by-step tutorials.
+
+### Links
+
+- Use relative links to files, as you would on GitHub: `../../runtimes/java/jdk.md`, `java.ja.md#mechanism`, `../../../labs/java/<lab>/README.md`.
+- The site build resolves them: links inside `docs/` go to the page, a `README.md` goes to its directory's page, and links that leave `docs/` go to the file on GitHub. An unresolvable link fails the build.
+
+### Building the site
+
+The site is built with [Hugo](https://gohugo.io/) (the version is pinned in `.github/workflows/pages.yml`).
+
+```bash
+sh site/prepare.sh && hugo --source site
+```
+
+`site/prepare.sh` copies `docs/` into `site/build/content/`, renaming `README.md` to `_index.md`. Do not edit `site/build/`.
+
+## Tools (`tools/`)
+
+Follow [`tools/SPEC.md`](tools/SPEC.md). In short:
+
+- One implementation per runtime, written in that runtime's language, under `tools/<runtime>/`, shipped as a Docker image whose entrypoint is the tool.
+- Subcommands `list`, `describe`, `generate` and `test`, with the same options on every runtime.
+- Technique parameters are passed as `--param key=value`. Reuse the shared names in the SPEC's vocabulary (`depth`, `width`, `count`, `declared-length`, `size`). Add a new name to the vocabulary in the same change that introduces it.
+- `test` deserializes in a child process with its own time and memory limits, so the image is safe even when run without the wrapper's Docker limits.
+
+## Labs (`labs/`)
+
+Follow [`labs/README.md`](labs/README.md). In short:
+
+- Labs are realistic applications on real frameworks or middleware, under `labs/<runtime>/<lab>/`, started with Docker Compose.
+- Bind every published port to `127.0.0.1` only.
+- Set `mem_limit` and `cpus` on every service.
+- Resource monitoring, if any, is an optional Compose profile and uses existing software.
+- Each lab's README lists the technique identifiers it reproduces and links to their documents; the documents link back.
+- Labs pin vulnerable dependency versions on purpose. Keep `labs/**` excluded from Dependabot: when you add a package ecosystem to `.github/dependabot.yml`, add `exclude-paths: ["labs/**"]` to it.
+
+## Git
+
+- Write commit messages in English, in the imperative mood.
+- Keep a change focused: one technique, one tool feature or one lab at a time.
+
+## Licenses
+
+Code, tools, labs and configuration are MIT ([`LICENSE`](LICENSE)). Everything under `docs/` is CC BY 4.0 ([`docs/LICENSE`](docs/LICENSE)). Do not copy text from sources whose license does not allow it; cite and summarize instead.

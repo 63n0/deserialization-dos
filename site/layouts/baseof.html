@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="{{ site.Language.Lang }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ if .IsHome }}{{ site.Title }}{{ else }}{{ .Title }} | {{ site.Title }}{{ end }}</title>
+  <link rel="stylesheet" href="{{ "style.css" | relURL }}">
+  {{- range .AllTranslations }}
+  <link rel="alternate" hreflang="{{ .Language.Lang }}" href="{{ .Permalink }}">
+  {{- end }}
+</head>
+<body>
+  <header>
+    <a class="site-title" href="{{ site.Home.RelPermalink }}">{{ site.Title }}</a>
+    <nav class="languages">
+      {{- range .AllTranslations }}
+        {{- if eq .Language.Lang site.Language.Lang }}<span>{{ .Language.Label }}</span>
+        {{- else }}<a href="{{ .RelPermalink }}" hreflang="{{ .Language.Lang }}">{{ .Language.Label }}</a>{{ end }}
+      {{- end }}
+    </nav>
+  </header>
+  <div class="layout">
+    <nav class="sidebar">{{ partial "nav.html" (dict "section" site.Home "current" .) }}</nav>
+    <main>
+      <h1>{{ .Title }}</h1>
+      {{ block "main" . }}{{ end }}
+    </main>
+  </div>
+  <footer>
+    {{- with .File }}<a href="{{ site.Params.repoURL }}/blob/main/docs/{{ replaceRE `(^|/)_index(\.ja)?\.md$` "${1}README${2}.md" .Path }}">Source</a> · {{ end -}}
+    Documentation: <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>
+  </footer>
+</body>
+</html>
