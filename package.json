@@ -17,6 +17,7 @@
     "textlint-rule-list-item-period": "file:textlint-rules/list-item-period",
     "textlint-rule-list-size": "file:textlint-rules/list-size",
     "textlint-rule-max-comma": "^4.0.0",
+    "textlint-rule-no-block-after-heading": "file:textlint-rules/no-block-after-heading",
     "textlint-rule-no-start-duplicated-conjunction": "^2.0.2",
     "textlint-rule-preset-ja-technical-writing": "12.1.0",
     "textlint-rule-prh": "6.1.1",

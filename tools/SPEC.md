@@ -10,6 +10,8 @@ Every implementation of dsdos in `tools/` follows this specification, whatever i
 
 ## Layout
 
+Each runtime has its own directory under `tools/`, next to the wrapper and the shared documents:
+
 ```
 tools/
   README.md          How to use dsdos
@@ -25,6 +27,8 @@ dsdos                Wrapper script at the repository root
 
 ### Through the wrapper
 
+The wrapper `./dsdos` in the repository root takes the runtime as its first argument:
+
 ```bash
 ./dsdos <runtime> <subcommand> [options]
 ```
@@ -38,6 +42,8 @@ The wrapper builds `tools/<runtime>` into the image `dsdos-<runtime>` on first u
 | `DSDOS_DOCKER_CPUS` | Container CPU limit for `test` (default `2`) |
 
 ### Without the wrapper
+
+The image can also be run directly with `docker run`:
 
 ```bash
 docker run --rm --network none -v "$PWD:/work" dsdos-java <subcommand> [options]
@@ -59,6 +65,8 @@ Each implementation accepts only identifiers of its own runtime. Any other ident
 
 ### `list`
 
+`list` prints the techniques that the runtime implements:
+
 ```
 list [--json]
 ```
@@ -66,6 +74,8 @@ list [--json]
 Lists the techniques the implementation supports: identifier, one-line summary and the path of its document.
 
 ### `describe`
+
+`describe` prints one technique with its parameters:
 
 ```
 describe <id> [--json]
@@ -82,6 +92,8 @@ A value outside the range or the list is a usage error (exit code `2`).
 
 ### `generate`
 
+`generate` writes a payload to a file:
+
 ```
 generate <id> --out <path> [--param <key>=<value> ...] [--encoding raw|base64|hex]
 ```
@@ -89,6 +101,8 @@ generate <id> --out <path> [--param <key>=<value> ...] [--encoding raw|base64|he
 Writes the payload to `<path>`. `--out -` writes to standard output. `--encoding` defaults to `raw`.
 
 ### `test`
+
+`test` generates or reads a payload and deserializes it in a child process:
 
 ```
 test <id> [--param <key>=<value> ...] [--in <path>] [--timeout <seconds>] [--memory <size>]
@@ -107,6 +121,8 @@ Deserializes a payload inside the image and reports what happened.
 `test` always prints its result as JSON.
 
 ## Common options
+
+Every runtime accepts the following options with the same meaning:
 
 | Option | Meaning |
 |---|---|
@@ -156,6 +172,8 @@ The JSON outputs of `list --json`, `describe --json` and `test` share one schema
 ```
 
 ## Exit codes
+
+Every runtime exits with the following codes:
 
 | Code | Meaning |
 |---|---|

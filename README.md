@@ -40,6 +40,8 @@ Java comes first; other runtimes follow.
 
 ## Quick start
 
+dsdos lists the techniques of a runtime, describes one, generates its payload and tests it locally:
+
 ```bash
 ./dsdos java list
 ./dsdos java generate java/jdk/serialdos --param depth=100 --out serialdos.bin

@@ -4,11 +4,15 @@ Payload generator for Java, written in Java, compiled for Java 8 and without dep
 
 ## Techniques
 
+dsdos for Java implements the following techniques:
+
 | Identifier | Document | Exhausts |
 |---|---|---|
 | `java/jdk/serialdos` | [SerialDOS on Java](../../docs/techniques/serialdos/java.md) | CPU time |
 
 ## Parameters of `java/jdk/serialdos`
+
+`java/jdk/serialdos` takes the following parameters:
 
 | Parameter | Type | Default | Values | Meaning |
 |---|---|---|---|---|
@@ -56,6 +60,8 @@ How the generator builds the graph:
 
 ## Build and JDK versions
 
+The image can be built by hand:
+
 ```bash
 docker build -t dsdos-java tools/java
 ```
@@ -73,6 +79,8 @@ DSDOS_IMAGE=dsdos-java:jdk8 ./dsdos java test java/jdk/serialdos --param depth=2
 ```
 
 ## How `test` works on Java
+
+`test` follows the [specification](../SPEC.md) as follows on Java:
 
 | Item | On Java |
 |---|---|
@@ -92,6 +100,8 @@ docker run --rm --network none -e 'JAVA_TOOL_OPTIONS=-Djdk.serialFilter=maxdepth
 ```
 
 ## Layout
+
+The implementation consists of the following files:
 
 | File | Role |
 |---|---|

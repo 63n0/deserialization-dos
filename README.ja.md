@@ -40,6 +40,8 @@ Java から着手し、他の処理系を順次追加します。
 
 ## クイックスタート
 
+dsdos で、処理系の手法の一覧、手法の説明、ペイロードの生成、ローカルでのテストを行えます。
+
 ```bash
 ./dsdos java list
 ./dsdos java generate java/jdk/serialdos --param depth=100 --out serialdos.bin

@@ -6,6 +6,8 @@ This page explains how to use dsdos. [`SPEC.md`](SPEC.md) is the contract that e
 
 ## Runtimes
 
+dsdos is implemented for the following runtimes:
+
 | Runtime | Image | Techniques | Notes |
 |---|---|---|---|
 | Java | `dsdos-java` | `java/jdk/serialdos` | [dsdos for Java](java/README.md) |
@@ -22,6 +24,8 @@ The wrapper `./dsdos` at the repository root builds the image on first use and r
 ```
 
 ## Command line
+
+Every runtime is run through the wrapper with the same subcommands and options:
 
 ```
 ./dsdos <runtime> <subcommand> [options]
@@ -79,6 +83,8 @@ The object also reports the payload size (`payload_bytes`), the time (`elapsed_m
 
 ## Exit codes
 
+dsdos exits with the following codes:
+
 | Code | Meaning |
 |---|---|
 | `0` | Success; for `test`, the test ran, whatever the outcome |
@@ -87,6 +93,8 @@ The object also reports the payload size (`payload_bytes`), the time (`elapsed_m
 | `3` | Unknown technique identifier |
 
 ## Environment variables of the wrapper
+
+The wrapper reads the following environment variables:
 
 | Variable | Meaning | Default |
 |---|---|---|

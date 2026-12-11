@@ -61,6 +61,7 @@
       "maxRows": 12,
       "maxColumns": 7,
       "maxCellLength": 100
-    }
+    },
+    "no-block-after-heading": true
   }
 }
