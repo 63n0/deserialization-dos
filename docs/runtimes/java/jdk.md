@@ -44,8 +44,11 @@ Many collections of the standard library use `readObject` to rebuild their inter
 | `ImmutableCollections$SetN`, `ImmutableCollections$MapN` | `hashCode()` |
 | `CopyOnWriteArraySet`, `ImmutableCollections$Set12` with two elements | `equals()` |
 | `PriorityQueue`, `PriorityBlockingQueue`, `ConcurrentSkipListSet` | `compareTo()` or the comparator |
-| `TreeMap`, `TreeSet`, `IdentityHashMap`, `Collections$SingletonSet` | None |
+| `TreeMap`, `TreeSet` | None\* |
+| `IdentityHashMap`, `Collections$SingletonSet` | None |
 | `ArrayList`, `LinkedList`, `Vector`, `ArrayDeque` | None |
+
+\* An entry point that accepts a `TreeMap` or a `TreeSet` as a `Map` or a `Set` also accepts the hash-based classes, unless the classes are restricted, as explained below.
 
 The hash-based collections call `hashCode()` because they rebuild their hash table, and `equals()` when two elements have the same hash code. `HashSet.readObject` creates an empty `HashMap` (or `LinkedHashMap` for a `LinkedHashSet`) and reads the elements one by one, putting each into the map [[7]](#references). The maps hash their keys, not their values.
 
