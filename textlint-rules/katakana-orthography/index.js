@@ -38,7 +38,7 @@ module.exports = function (context, options = {}) {
         [...word].forEach((ch, i) => {
           const at = m.index + i;
           if (ch === "ヴ") {
-            err(node, at, 1, `"${word}": 「ヴ」は使わず、バ行で書いてください（公用文作成の考え方）。`);
+            err(node, at, 1, `"${word}": 「ヴ」は使わず、バ行で書いてください (公用文作成の考え方)。`);
           } else if ("ヵヶヮ".includes(ch)) {
             err(node, at, 1, `"${word}": 小書きの「${ch}」は外来語の表記にありません。`);
           } else if ("ァィゥェォ".includes(ch)) {
@@ -50,7 +50,7 @@ module.exports = function (context, options = {}) {
           }
         });
         if (word.endsWith("ー") && !allow.has(word) && morae(word.replace(/ー+$/, "")) >= 3) {
-          err(node, m.index, word.length, `"${word}": 3音以上の語は語末の長音符号を省いてください（${word.replace(/ー+$/, "")}）。`);
+          err(node, m.index, word.length, `"${word}": 3音以上の語は語末の長音符号を省いてください (${word.replace(/ー+$/, "")})。`);
         }
       }
     },

@@ -43,32 +43,32 @@ These terms apply to the Japanese documents. The Japanese term for a concept abo
 
 | 避ける語 | 公式の語 | 使う語 | 理由 |
 |---|---|---|---|
-| デシリアライズ、デシリアライゼーション、直列化復元 | 直列化復元（Javadoc）、デシリアライズ（ガイド） | 逆直列化 | 公式の文書間で揺れているため、リポジトリで1つに決めた（prh） |
-| シリアライズ | 直列化（Javadoc）、シリアライズ（ガイド） | 直列化 | 逆直列化と対にする（prh） |
-| 逆直列化攻撃 | Insecure Deserialization（OWASP） | 安全でないデシリアライゼーション | 脆弱性の分類名として定着した語（prh） |
-| シリアライザー、デシリアライザ | — | シリアライザ | 読み書きの両方を担う部品の名前（prh） |
-| ハッシュコード、ハッシュ・コード | ハッシュ・コード（Javadoc） | ハッシュ値 | 一般的な技術用語。メソッド名 `hashCode()` と区別できる（prh） |
-| ハッシュ表 | ハッシュ表（Javadoc） | ハッシュテーブル | 一般的な技術用語（prh） |
-| 集合、セット、マップ | セット、マップ（Javadoc） | Set、Map | インタフェース名と一致させる（prh） |
-| 共有された参照 | — | 共有参照 | 用語として固定する（prh） |
-| バック参照、逆参照 | 後方参照（Javadoc） | 後方参照 | 公式の語 |
-| クラスディスクリプタ | クラス記述子（Javadoc） | クラス記述子 | 公式の語 |
-| オブジェクト・グラフ | オブジェクト・グラフ（Javadoc） | オブジェクトグラフ | 公式の語。中黒は使わない |
-| プロセス全体のフィルタ | JVM全体のフィルタ（Javadoc、ガイド） | JVM全体のフィルタ | 公式の語 |
-| ストリームごとのフィルタ、1つのストリームのフィルタ | ストリーム固有のフィルタ（Javadoc、ガイド） | ストリーム固有のフィルタ | 公式の語 |
-| 要素（パターンの1項目として） | パターンの文字列、一連のパターン | 全体はパターン文字列、1項目はパターン | 公式の語 |
-| フィルタ・ファクトリ | フィルタ・ファクトリ（Javadoc） | フィルタのファクトリ | 公式の語。中黒は使わない |
-| 参照の数（`maxrefs`） | 内部参照の最大数（`Config.createFilter`） | 内部参照数 | 公式の語。何を数えるかを併記する（prh） |
-| 否認 | 否認済（`Status`）、拒否（ガイド） | 拒否 | ガイドの語 |
-| ホワイトリスト、ブラックリスト | 許可リスト、拒否リスト（ガイド） | 許可リスト、拒否リスト | 公式の語 |
-| アイデンティティ | 参照の同一性（Javadoc） | 同一性 | 公式の語 |
-| 割込み | 割込み（Javadoc） | 割り込み | 送り仮名の付け方の本則に従う |
-| 上書き（メソッドについて） | オーバーライド（Javadoc） | オーバーライド | 公式の語 |
-| 子再帰的な | — | child-recursive な | 論文の語を訳さない（prh） |
-| 計算量（処理の総量として） | — | 処理量 | 計算量は計算量理論の語と紛らわしい |
-| 他の | — | ほかの | 公用文作成の考え方（法令に倣い「外・他」は仮名で書く） |
-| インターフェース | インタフェース（Javadoc） | インタフェース | 公式の語。長音の方針（下記）にも合う |
-| ワーカー、サーバー、メモリー | — | ワーカ、サーバ、メモリ | 長音の方針（下記） |
+| デシリアライズ、デシリアライゼーション、直列化復元 | 直列化復元 (Javadoc)、デシリアライズ (ガイド) | 逆直列化 | 公式の文書間で揺れているため、リポジトリで1つに決めた (prh) |
+| シリアライズ | 直列化 (Javadoc)、シリアライズ (ガイド) | 直列化 | 逆直列化と対にする (prh) |
+| 逆直列化攻撃 | Insecure Deserialization (OWASP) | 安全でないデシリアライゼーション | 脆弱性の分類名として定着した語 (prh) |
+| シリアライザー、デシリアライザ | — | シリアライザ | 読み書きの両方を担う部品の名前 (prh) |
+| ハッシュコード、ハッシュ・コード | ハッシュ・コード (Javadoc) | ハッシュ値 | 一般的な技術用語。メソッド名 `hashCode()` と区別できる (prh) |
+| ハッシュ表 | ハッシュ表 (Javadoc) | ハッシュテーブル | 一般的な技術用語 (prh) |
+| 集合、セット、マップ | セット、マップ (Javadoc) | Set、Map | インタフェース名と一致させる (prh) |
+| 共有された参照 | — | 共有参照 | 用語として固定する (prh) |
+| バック参照、逆参照 | 後方参照 (Javadoc) | 後方参照 | 公式の語 |
+| クラスディスクリプタ | クラス記述子 (Javadoc) | クラス記述子 | 公式の語 |
+| オブジェクト・グラフ | オブジェクト・グラフ (Javadoc) | オブジェクトグラフ | 公式の語。中黒は使わない |
+| プロセス全体のフィルタ | JVM全体のフィルタ (Javadoc、ガイド) | JVM全体のフィルタ | 公式の語 |
+| ストリームごとのフィルタ、1つのストリームのフィルタ | ストリーム固有のフィルタ (Javadoc、ガイド) | ストリーム固有のフィルタ | 公式の語 |
+| 要素 (パターンの1項目として) | パターンの文字列、一連のパターン | 全体はパターン文字列、1項目はパターン | 公式の語 |
+| フィルタ・ファクトリ | フィルタ・ファクトリ (Javadoc) | フィルタのファクトリ | 公式の語。中黒は使わない |
+| 参照の数 (`maxrefs`) | 内部参照の最大数 (`Config.createFilter`) | 内部参照数 | 公式の語。何を数えるかを併記する (prh) |
+| 否認 | 否認済 (`Status`)、拒否 (ガイド) | 拒否 | ガイドの語 |
+| ホワイトリスト、ブラックリスト | 許可リスト、拒否リスト (ガイド) | 許可リスト、拒否リスト | 公式の語 |
+| アイデンティティ | 参照の同一性 (Javadoc) | 同一性 | 公式の語 |
+| 割込み | 割込み (Javadoc) | 割り込み | 送り仮名の付け方の本則に従う |
+| 上書き (メソッドについて) | オーバーライド (Javadoc) | オーバーライド | 公式の語 |
+| 子再帰的な | — | child-recursive な | 論文の語を訳さない (prh) |
+| 計算量 (処理の総量として) | — | 処理量 | 計算量は計算量理論の語と紛らわしい |
+| 他の | — | ほかの | 公用文作成の考え方 (法令に倣い「外・他」は仮名で書く) |
+| インターフェース | インタフェース (Javadoc) | インタフェース | 公式の語。長音の方針 (下記) にも合う |
+| ワーカー、サーバー、メモリー | — | ワーカ、サーバ、メモリ | 長音の方針 (下記) |
 
 ## Katakana
 
@@ -124,6 +124,7 @@ Where a word can be written in kana or in kanji, the jōyō table decides: if it
 | 3 か所, 7 か月, not ヶ所 or カ月 | `banned-words` |
 | 、 and 。, not ， and ． | `banned-words` |
 | Half-width Latin letters and digits | `banned-words` |
+| Half-width parentheses (see below) | `banned-words` |
 | No repetition marks other than 々 | `banned-words` |
 | である, not だ, in the plain style | local rule `dearu-style` |
 | すべき, not するべき; no べく or べし | `banned-words` |
@@ -139,6 +140,7 @@ This repository departs from 公用文作成の考え方 in these points:
 - **Long vowel marks** are dropped at the end of a word of three or more morae (see [Katakana](#katakana)).
 - **Sentence length** is limited to 100 characters. 公用文作成の考え方 suggests checking a sentence once it reaches 50 to 60 characters; that is a prompt for review, not a limit.
 - **脆弱** is allowed in 脆弱性 and 脆弱な, as the established term for a vulnerability, although 脆 isn't a jōyō kanji.
+- **Parentheses** are half-width ( ), not full-width （ ）, as the maintainer prefers. Like other half-width text, they take a space on the outside next to Japanese text (処理系の知識 (メモリ割り当てなど) と), but not next to 、, 。, ： or inside them. Code spans and quoted source text keep their own characters.
 - **Numbers counted with つ** are written in Arabic numerals (1つ, 2つ), not in kanji (一つ, 二つ), as the maintainer prefers; the preset rule `arabic-kanji-numbers` of `preset-ja-technical-writing` checks this.
 
 **Okurigana** follow the main rule (本則) of 送り仮名の付け方, also for the 186 compound nouns that official notices write without okurigana (呼び出し, 組み合わせ, not 呼出し, 組合せ). 公用文作成の考え方 allows this in explanatory documents for general readers; it isn't a departure.

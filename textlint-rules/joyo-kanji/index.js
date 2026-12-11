@@ -18,7 +18,7 @@ module.exports = function (context, options = {}) {
       const text = getSource(node);
       for (const m of text.matchAll(KANJI)) {
         if (JOYO.has(m[0]) || allow.has(m[0])) continue;
-        report(node, new RuleError(`「${m[0]}」は常用漢字表にありません。仮名で書くか、常用漢字の語に言い換えてください（公用文作成の考え方）。`, {
+        report(node, new RuleError(`「${m[0]}」は常用漢字表にありません。仮名で書くか、常用漢字の語に言い換えてください (公用文作成の考え方)。`, {
           padding: locator.range([m.index, m.index + m[0].length]),
         }));
       }
