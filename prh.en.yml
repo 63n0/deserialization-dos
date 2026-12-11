@@ -19,3 +19,10 @@ rules:
     pattern: /child recursive/i
   - expected: many-to-many
     pattern: /many to many/i
+  # Serialization filters, as named in the Javadoc of ObjectInputFilter (see templates/style-guide.md)
+  - expected: JVM-wide filter
+    pattern: /(?:process-wide|global) filter/i
+  - expected: stream-specific filter
+    pattern: /per-stream filter/i
+  - expected: class path
+    pattern: /\bclasspath\b/i

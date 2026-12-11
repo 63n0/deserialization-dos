@@ -106,3 +106,12 @@ rules:
     pattern: /わか([らりるれろっ])/
   - expected: Coekaerts のペイロード
     pattern: 元のペイロード
+  # Serialization filters, as named in the Japanese Javadoc of ObjectInputFilter (see templates/style-guide.md)
+  - expected: JVM全体のフィルタ
+    pattern: /プロセス全体のフィルタ/
+  - expected: ストリーム固有のフィルタ
+    pattern: /ストリームごとのフィルタ|1つのストリームのフィルタ/
+  - expected: 後方参照
+    pattern: /バック参照|逆参照/
+  - expected: クラス記述子
+    pattern: /クラスディスクリプタ/

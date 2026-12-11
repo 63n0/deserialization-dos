@@ -1,0 +1,72 @@
+# Style guide
+
+This guide fixes the terms used in `docs/`, `README.md` and `README.ja.md`, and records why each was chosen. It complements [`AGENTS.md`](../AGENTS.md), which states the rules for structure and style; it is not part of the published site. Where a term is also enforced by textlint, the rule lives in [`prh.en.yml`](../prh.en.yml) or [`prh.ja.yml`](../prh.ja.yml); add it there too when it can be checked mechanically.
+
+The tables list, for each concept, the variants to avoid, the term the specification or official documentation uses, the term this repository uses, and the reason. Where this repository deviates from the official term, the reason says why. Add a row before using a new term for a concept that already has one, or a term that an official document translates differently.
+
+## Sources
+
+The official terms below were taken from these documents:
+
+- **Java (English)**: the Javadoc of `java.io.ObjectInputFilter` and `java.io.ObjectInputStream` in the OpenJDK source, and the Java SE Core Libraries guide, *Serialization Filtering* (<https://docs.oracle.com/en/java/javase/21/core/serialization-filtering1.html>).
+- **Java (Japanese)**: the Japanese Java SE 21 API documentation (<https://docs.oracle.com/javase/jp/21/docs/api/>) and the Japanese guide, シリアライズ・フィルタリング (<https://docs.oracle.com/javase/jp/21/core/serialization-filtering1.html>). Oracle's Japanese documents are not consistent with each other: the API documentation says 直列化復元, the guide デシリアライズ.
+- **Techniques**: Dietrich et al., *Evil Pickles: DoS Attacks Based on Object-Graph Engineering*, ECOOP 2017 (<https://doi.org/10.4230/LIPIcs.ECOOP.2017.10>).
+- **Japanese orthography**: 外来語の表記 (1991 Cabinet notice).
+
+## English
+
+These terms apply to the English documents.
+
+| Avoid | Official term | Use | Why |
+|---|---|---|---|
+| process-wide filter, global filter | JVM-wide filter (Javadoc) | JVM-wide filter | Official term |
+| per-stream filter, a filter set on a stream | stream-specific filter (Javadoc, guide) | stream-specific filter | Official term; "set on a stream" stays where it describes the act of setting one |
+| pattern (for the whole string), element (for one entry) | string of patterns, pattern string; pattern for one entry (`Config.createFilter`) | pattern string for the whole, pattern for one entry | Official term |
+| serial filter factory | filter factory, serial filter factory (Javadoc) | filter factory | Shorter of the official terms |
+| (for `maxrefs`) number of references | maximum number of internal references (`Config.createFilter`) | internal references, explained as objects and back-references | Official name, with what is counted |
+| back reference | back reference, back-reference (Javadoc, both) | back-reference | One of the official spellings, used consistently |
+| class-descriptor | class descriptor (Javadoc) | class descriptor | Official term |
+| hashcode, hash-code | hash code (Javadoc) | hash code; `hashCode()` only for the method | Official term |
+| classpath | class path (Oracle documents) | class path | Official term |
+| whitelist, blacklist, reject-list | allow-list, reject-list (guide) | allowlist, denylist | Technique pages are runtime-neutral and use the general terms; avoid whitelist and blacklist |
+| deserialisation filter | deserialization filter (Javadoc), serialization filter (guide, JEP 290) | serialization filter | Official, as in the guide and JEP 290 |
+| self-recursive, recursive method (for the requirement) | child-recursive method (Evil Pickles) | child-recursive method | Term of the paper that defines the requirement |
+| entry, callback (for the requirement) | trampoline (Evil Pickles) | trampoline | Term of the paper |
+| shared graph | many-to-many pattern (Evil Pickles) | many-to-many pattern | Term of the paper |
+| language, platform | — | runtime | Repository term: a language implementation with its standard library |
+| endpoint (for any input) | — | entry point | Repository term: any place where untrusted data reaches a deserializer |
+
+## Japanese
+
+These terms apply to the Japanese documents. The Japanese term for a concept above follows the English choice unless a row here says otherwise.
+
+| 避ける語 | 公式の語 | 使う語 | 理由 |
+|---|---|---|---|
+| デシリアライズ、デシリアライゼーション、直列化復元 | 直列化復元（Javadoc）、デシリアライズ（ガイド） | 逆直列化 | 公式の文書間で揺れているため、リポジトリで1つに決めた（prh） |
+| シリアライズ | 直列化（Javadoc）、シリアライズ（ガイド） | 直列化 | 逆直列化と対にする（prh） |
+| 逆直列化攻撃 | Insecure Deserialization（OWASP） | 安全でないデシリアライゼーション | 脆弱性の分類名として定着した語（prh） |
+| シリアライザー、デシリアライザ | — | シリアライザ | 読み書きの両方を担う部品の名前（prh） |
+| ハッシュコード、ハッシュ・コード | ハッシュ・コード（Javadoc） | ハッシュ値 | 一般的な技術用語。メソッド名 `hashCode()` と区別できる（prh） |
+| ハッシュ表 | ハッシュ表（Javadoc） | ハッシュテーブル | 一般的な技術用語（prh） |
+| 集合、セット、マップ | セット、マップ（Javadoc） | Set、Map | インターフェース名と一致させる（prh） |
+| 共有された参照 | — | 共有参照 | 用語として固定する（prh） |
+| バック参照、逆参照 | 後方参照（Javadoc） | 後方参照 | 公式の語 |
+| クラスディスクリプタ | クラス記述子（Javadoc） | クラス記述子 | 公式の語 |
+| オブジェクト・グラフ | オブジェクト・グラフ（Javadoc） | オブジェクトグラフ | 公式の語。中黒は使わない |
+| プロセス全体のフィルタ | JVM全体のフィルタ（Javadoc、ガイド） | JVM全体のフィルタ | 公式の語 |
+| ストリームごとのフィルタ、1つのストリームのフィルタ | ストリーム固有のフィルタ（Javadoc、ガイド） | ストリーム固有のフィルタ | 公式の語 |
+| 要素（パターンの1項目として） | パターンの文字列、一連のパターン | 全体はパターン文字列、1項目はパターン | 公式の語 |
+| フィルタ・ファクトリ | フィルタ・ファクトリ（Javadoc） | フィルタのファクトリ | 公式の語。中黒は使わない |
+| 参照の数（`maxrefs`） | 内部参照の最大数（`Config.createFilter`） | 内部参照数 | 公式の語。何を数えるかを併記する（prh） |
+| 否認 | 否認済（`Status`）、拒否（ガイド） | 拒否 | ガイドの語 |
+| ホワイトリスト、ブラックリスト | 許可リスト、拒否リスト（ガイド） | 許可リスト、拒否リスト | 公式の語 |
+| アイデンティティ | 参照の同一性（Javadoc） | 同一性 | 公式の語 |
+| 割込み | 割込み（Javadoc） | 割り込み | リポジトリで統一する |
+| 上書き（メソッドについて） | オーバーライド（Javadoc） | オーバーライド | 公式の語 |
+| 子再帰的な | — | child-recursive な | 論文の語を訳さない（prh） |
+| 計算量（処理の総量として） | — | 処理量 | 計算量は計算量理論の語と紛らわしい |
+| 他の | — | ほかの | リポジトリで統一する |
+
+## Katakana
+
+Small kana in loanwords follow 外来語の表記: the first table (ファ, フィ, フェ, フォ, ティ, ディ, ジェ, チェ, ...) is used freely, and the second table (ウィ, ウェ, ウォ, ヴァ, ...) only where the word is established in that form, such as ミドルウェア. Loanwords are written without a middle dot (オブジェクトグラフ, not オブジェクト・グラフ).

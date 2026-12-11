@@ -40,7 +40,7 @@ labs/                          Deliberately vulnerable applications (see labs/RE
 examples/                      Programs that reproduce a measurement or mitigation in docs/ (see examples/README.md)
   <runtime>/<example>/
 site/                          Hugo configuration and layouts for GitHub Pages
-templates/                     Templates for new documents
+templates/                     Templates for new documents, and the style guide for terms (style-guide.md)
 ```
 
 ### Identifiers
@@ -94,6 +94,10 @@ Every document starts with YAML front matter that has at least `title`. Do not r
 - **Serializer (`runtimes/<runtime>/<serializer>.md`)**: how deserialization works and where it is reachable, the methods it runs on the objects it rebuilds, which classes it can deserialize, its type validation and how to configure it, its complexity limits and how to configure them, and a table of the techniques with whether each applies and a short note. Group the methods by what they do (reading the state, replacing the object, running after deserialization, such as finalizers or destructors), not by whether the serializer calls them directly.
 
 Start new documents from [`templates/`](templates/).
+
+### Terms
+
+Use the terms in [`templates/style-guide.md`](templates/style-guide.md). It lists, for each concept, the variants to avoid, the term of the specification or official documentation, the term to use and why. Prefer the official term; where this repository deviates, record the reason there. Add a row before introducing a term for a concept that already has one.
 
 ### Writing style
 
