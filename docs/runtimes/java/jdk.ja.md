@@ -1,6 +1,6 @@
 ---
 title: jdk (Java)
-source-commit: 6caf7a8e6518
+source-commit: 1c74f921b13d
 ---
 
 `jdk` は、JDK に組み込まれた直列化です。`java.io.ObjectOutputStream` がオブジェクトグラフを書き出し、`java.io.ObjectInputStream` がそれを読み戻します[[4]](#参考文献)。
@@ -18,10 +18,15 @@ Java の直列化は、アプリケーションが直接使うだけでなく、
 標準ライブラリの多くのコレクションは、ストリームを読んでいる途中で要素のメソッドを呼び出します。クラスは private な `readObject(ObjectInputStream)` メソッドを定義でき、`ObjectInputStream` はオブジェクトの状態を読むためにこれを呼び出します。多くのコレクションは、内部構造をストリームから読む代わりに、このメソッドで要素から作り直します。
 
 - `java.util.HashSet.readObject` は、空の `HashMap`（`LinkedHashSet` では `LinkedHashMap`）を作り、要素を1つずつ読んではそこに入れます。要素を入れると、その `hashCode()` が呼ばれます。同じハッシュ値の要素がほかにあれば、`equals()` も呼ばれます。
-- `HashMap`、`LinkedHashMap`、`Hashtable`、`ConcurrentHashMap` は、キーについて同じことをします。
-- `PriorityQueue.readObject` は、要素を配列に読み込んでからヒープの順序を復元します。その際、`compareTo` またはキューのコンパレータで要素を比較します。
+- `HashMap`、`LinkedHashMap`、`Hashtable`、`Properties`、`ConcurrentHashMap` は、キーについて同じことをします。`ConcurrentHashMap.newKeySet()` の Set も同じです。値はハッシュしません。
+- `Set.of` と `Map.of` の不変のコレクション（Java 9 以降）は、要素から新たに作られます。要素が3つ以上、またはエントリが2つ以上なら要素をハッシュします。要素が2つの Set は、代わりに `equals()` を呼びます。
+- `PriorityQueue`、`PriorityBlockingQueue`、`ConcurrentSkipListSet` は、`compareTo` またはコンパレータで要素を比較します。
+- `CopyOnWriteArraySet` は、要素の `equals()` を呼びます。
 - `TreeMap` と `TreeSet` は、要素を整列済みの順序で読み、比較せずに木を作ります。
-- `ArrayList`、`LinkedList`、`Vector` などのリストは、要素のメソッドを呼び出しません。
+- `IdentityHashMap` は同一性のハッシュ値を使い、キーのメソッドを呼びません。
+- `ArrayList`、`LinkedList`、`Vector`、`ArrayDeque` などの List とキューは、要素のメソッドを呼びません。`Collections.singleton` も同じです。
+
+これらのコレクションをフィールドに持つクラスも、そのフィールドと一緒に再構築されるので、同じメソッドを呼びます。これらの呼び出しは、呼び出しを数える要素を使い、Java 8、11、17、21、25 で同じように観測しました。
 
 `HashSet.readObject` は、要素を読む前に、容量、負荷係数、要素の数を読みます。そして、要素の数に応じた長さの `java.util.Map$Entry` の配列をストリームに検証させます（[複雑さの制限](#複雑さの制限)を参照）。`HashMap` が受け取る時点で、各要素は配下も含めて完成しています[[7]](#参考文献)。
 
@@ -67,7 +72,7 @@ JEP 290 のパターンでは、制限も設定できます。プロセス全体
 - `maxbytes` は、ストリームから読むバイト数を制限します。検査は読みながら行うので、上限までに読んだ部分が引き起こす処理は実行されてしまいます。
 - `maxarray` は、配列の長さを制限します。
 
-各制限は独立に検査されますが、ペイロードのコストはそれらの組み合わせで決まります。幅が広く浅いグラフは深さの制限を通り、幅が狭く深いグラフは参照の数の制限を通ります。組み合わせで何が抑えられ、何が抑えられないかは、[Java における SerialDOS](../../techniques/serialdos/java.ja.md#グラフの制限) を参照してください。
+各制限は独立に検査されますが、ペイロードのコストはそれらの組み合わせで決まります。幅が広く浅いグラフは深さの制限を通り、幅が狭く深いグラフは参照の数の制限を通ります。組み合わせで何が抑えられ、何が抑えられないかは、[Java における SerialDOS](../../techniques/serialdos/java.ja.md#グラフの大きさを制限する) を参照してください。
 
 `maxarray` が対象とする配列は2種類あり、2つ目は標準のクラスでしか検査されません。
 
