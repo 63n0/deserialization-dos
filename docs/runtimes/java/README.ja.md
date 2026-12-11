@@ -1,7 +1,7 @@
 ---
 title: Java
 weight: 10
-source-commit: afa4092cf9b3
+source-commit: 5987aeebb78c
 ---
 
 このページは、逆直列化の手法が依存する Java の処理系と標準ライブラリの知識をまとめます。シリアライザは、[シリアライザ](#シリアライザ)に挙げた個別のページで説明します。パッケージを書いていないクラスは、`java.util` 又は `java.util.concurrent` のクラスです。
@@ -52,13 +52,21 @@ Java のオブジェクトグラフは、ノードを共有でき、循環も含
 
 これは `Exception` ではなく `Error` ですが、捕捉できます。大きなオブジェクトが到達不能になれば、JVM は通常どおり動き続けます。
 
-OpenJDK の JVM である HotSpot では、次の3つの場合に振る舞いが変わります[[17]](#参考文献)。
+OpenJDK の JVM である HotSpot では、次の2種類の配列の割り当てが、ヒープを埋めずにすぐ失敗します[[17]](#参考文献)。
 
-**ヒープより大きい配列**の割り当ては、ヒープを埋めずに、すぐ `OutOfMemoryError`（Java heap space）で失敗します。そのため、ほかのスレッドは影響を受けず、次の割り当ては成功します。宣言された長さが最も害をなすのは、配列がヒープに収まる場合です。そのとき配列はヒープの大半を占め、又はそうした配列がいくつか集まってヒープを使い果たします。
+**ヒープより大きい配列**の割り当ては、`OutOfMemoryError`（Java heap space）で失敗します。そのため、ほかのスレッドは影響を受けず、次の割り当ては成功します。宣言された長さが最も害をなすのは、配列がヒープに収まる場合です。そのとき配列はヒープの大半を占め、又はそうした配列がいくつか集まってヒープを使い果たします。
 
 **VM の上限を超える長さ**（`Integer.MAX_VALUE` など）の割り当ては、ヒープの大きさにかかわらず失敗します。このときの `OutOfMemoryError` は Requested array size exceeds VM limit です。上限は `Integer.MAX_VALUE` の数要素手前です。
 
-**オプション `-XX:+ExitOnOutOfMemoryError`** を指定すると、JVM は最初の `OutOfMemoryError` で終了します[[18]](#参考文献)。この場合、収まらない割り当てが1つあるだけで、スレッドではなくプロセス全体が終わります。
+次の表のオプションは、ヒープの大きさを決めるか、`OutOfMemoryError` が起きたときの動作を変えます[[18]](#参考文献)。後者は、上の2つの場合も含め、全ての `OutOfMemoryError` に働きます。例えば `-XX:+ExitOnOutOfMemoryError` を指定すると、ヒープより大きい配列1つでプロセスが終了します。
+
+| オプション | 効果 |
+|---|---|
+| `-Xmx`、`-XX:MaxRAMPercentage` | ヒープの最大サイズを、バイト数又は使えるメモリに対する割合で指定する |
+| `-XX:+ExitOnOutOfMemoryError` | 最初の `OutOfMemoryError` で JVM を終了する |
+| `-XX:+CrashOnOutOfMemoryError` | 最初の `OutOfMemoryError` で JVM を異常終了させ、クラッシュログを書く |
+| `-XX:+HeapDumpOnOutOfMemoryError`、`-XX:HeapDumpPath` | `OutOfMemoryError` が起きたときに、指定したパスへヒープダンプを書く |
+| `-XX:OnOutOfMemoryError` | `OutOfMemoryError` が起きたときに、指定したコマンドを実行する |
 
 ## 再帰とスタックの深さ
 
