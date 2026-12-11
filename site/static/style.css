@@ -4,13 +4,15 @@
   body { background: #0d1117; }
 }
 * { box-sizing: border-box; }
-body { margin: 0; color: var(--fg); font: 16px/1.7 system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Noto Sans JP", sans-serif; }
+body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; color: var(--fg); font: 16px/1.7 system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Noto Sans JP", sans-serif; }
 a { color: var(--accent); }
-header { display: flex; justify-content: space-between; align-items: center; padding: .75rem 1.5rem; border-bottom: 1px solid var(--border); }
+.container { width: 100%; max-width: 72rem; margin: 0 auto; padding: 0 1rem; }
+header { padding: .75rem 0; border-bottom: 1px solid var(--border); }
+.header-inner { display: flex; justify-content: space-between; align-items: center; }
 .site-title { font-weight: 600; text-decoration: none; color: var(--fg); }
 .languages > * { margin-left: .75rem; }
 .languages span { color: var(--muted); }
-.layout { display: flex; max-width: 72rem; margin: 0 auto; }
+.layout { flex: 1; display: flex; width: 100%; max-width: 72rem; margin: 0 auto; }
 .sidebar { flex: 0 0 16rem; padding: 1.5rem 1rem; border-right: 1px solid var(--border); font-size: .9rem; }
 .sidebar ul { list-style: none; padding-left: .9rem; margin: .2rem 0; }
 .sidebar > ul { padding-left: 0; }
@@ -23,5 +25,5 @@ pre { padding: 1rem; overflow-x: auto; background: var(--bg-soft); border-radius
 blockquote { margin: 1rem 0; padding: .25rem 1rem; border-left: 4px solid var(--border); color: var(--muted); }
 table { border-collapse: collapse; } th, td { border: 1px solid var(--border); padding: .3rem .6rem; }
 .toc { margin-bottom: 1.5rem; font-size: .9rem; }
-footer { padding: 1rem 1.5rem; border-top: 1px solid var(--border); color: var(--muted); font-size: .85rem; }
-@media (max-width: 48rem) { .layout { flex-direction: column; } .sidebar { border-right: 0; border-bottom: 1px solid var(--border); } }
+footer { padding: 1rem 0; border-top: 1px solid var(--border); color: var(--muted); font-size: .85rem; }
+@media (max-width: 48rem) { .layout { flex-direction: column; } .sidebar { flex: none; border-right: 0; border-bottom: 1px solid var(--border); } }
