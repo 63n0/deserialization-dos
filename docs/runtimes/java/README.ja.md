@@ -56,7 +56,7 @@ OpenJDK の JVM である HotSpot では、次の2種類の配列の割り当て
 
 **ヒープより大きい配列**の割り当ては、`OutOfMemoryError`（Java heap space）で失敗します。そのため、ほかのスレッドは影響を受けず、次の割り当ては成功します。宣言された長さが最も害をなすのは、配列がヒープに収まる場合です。そのような配列は1つでヒープの大半を占めるか、いくつか集まってヒープを使い果たします。
 
-**VM の上限を超える長さ**（`Integer.MAX_VALUE` など）の割り当ては、ヒープの大きさにかかわらず失敗します。このときの `OutOfMemoryError` は Requested array size exceeds VM limit です。上限は `Integer.MAX_VALUE` の数要素手前です。
+**VM の上限を超える長さ**（`Integer.MAX_VALUE` など）の割り当ては、ヒープの大きさに関わらず失敗します。このときの `OutOfMemoryError` は Requested array size exceeds VM limit です。上限は `Integer.MAX_VALUE` の数要素手前です。
 
 次の表のオプションは、ヒープの大きさを決めるか、`OutOfMemoryError` が起きたときの動作を変えます[[18]](#参考文献)。後者は、上の2つの場合も含め、全ての `OutOfMemoryError` に働きます。例えば `-XX:+ExitOnOutOfMemoryError` を指定すると、ヒープより大きい配列1つでプロセスが終了します。
 
