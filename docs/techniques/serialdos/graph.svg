@@ -1,37 +1,32 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 370 300" width="370" height="300" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 290" width="300" height="290" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13">
 <style>
   .n { fill: #f6f8fa; stroke: #1f2328; stroke-width: 1.2; }
   .e { stroke: #59636e; stroke-width: 1.2; fill: none; marker-end: url(#a); }
   .t { fill: #1f2328; text-anchor: middle; dominant-baseline: central; }
-  .l { fill: #59636e; text-anchor: end; dominant-baseline: central; }
   #a path { fill: #59636e; }
   @media (prefers-color-scheme: dark) {
     .n { fill: #151b23; stroke: #e6edf3; }
     .e { stroke: #9198a1; }
     .t { fill: #e6edf3; }
-    .l { fill: #9198a1; }
     #a path { fill: #9198a1; }
   }
 </style>
 <defs><marker id="a" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker></defs>
-<line class="e" x1="220" y1="40.0" x2="150" y2="83.0"/>
-<line class="e" x1="220" y1="40.0" x2="290" y2="83.0"/>
-<line class="e" x1="150" y1="116.0" x2="150" y2="163.0"/>
-<line class="e" x1="150" y1="116.0" x2="290" y2="163.0"/>
-<line class="e" x1="290" y1="116.0" x2="150" y2="163.0"/>
-<line class="e" x1="290" y1="116.0" x2="290" y2="163.0"/>
-<line class="e" x1="150" y1="196.0" x2="150" y2="243.0"/>
-<line class="e" x1="150" y1="196.0" x2="290" y2="243.0"/>
-<line class="e" x1="290" y1="196.0" x2="150" y2="243.0"/>
-<line class="e" x1="290" y1="196.0" x2="290" y2="243.0"/>
-<text class="l" x="88.0" y="100">level&#160;1</text>
-<rect class="n" x="102.0" y="84.0" width="96" height="32" rx="6"/><text class="t" x="150" y="100">n1,0</text>
-<rect class="n" x="242.0" y="84.0" width="96" height="32" rx="6"/><text class="t" x="290" y="100">n1,1</text>
-<text class="l" x="88.0" y="180">level&#160;2</text>
-<rect class="n" x="102.0" y="164.0" width="96" height="32" rx="6"/><text class="t" x="150" y="180">n2,0</text>
-<rect class="n" x="242.0" y="164.0" width="96" height="32" rx="6"/><text class="t" x="290" y="180">n2,1</text>
-<text class="l" x="88.0" y="260">level&#160;3</text>
-<rect class="n" x="102.0" y="244.0" width="96" height="32" rx="6"/><text class="t" x="150" y="260">n3,0</text>
-<rect class="n" x="242.0" y="244.0" width="96" height="32" rx="6"/><text class="t" x="290" y="260">n3,1</text>
-<rect class="n" x="172.0" y="8.0" width="96" height="32" rx="6"/><text class="t" x="220" y="24">root</text>
+<line class="e" x1="140.7" y1="46.6" x2="117.8" y2="87.5"/>
+<line class="e" x1="159.3" y1="46.6" x2="182.2" y2="87.5"/>
+<line class="e" x1="105.0" y1="123.8" x2="99.2" y2="160.3"/>
+<line class="e" x1="123.0" y1="116.7" x2="188.2" y2="167.7"/>
+<line class="e" x1="177.0" y1="116.7" x2="111.8" y2="167.7"/>
+<line class="e" x1="195.0" y1="123.8" x2="200.8" y2="160.3"/>
+<line class="e" x1="93.0" y1="198.8" x2="87.2" y2="235.3"/>
+<line class="e" x1="112.1" y1="190.1" x2="199.0" y2="244.4"/>
+<line class="e" x1="187.9" y1="190.1" x2="101.0" y2="244.4"/>
+<line class="e" x1="207.0" y1="198.8" x2="212.8" y2="235.3"/>
+<circle class="n" cx="150" cy="30" r="19"/><text class="t" x="150" y="30">r</text>
+<circle class="n" cx="108" cy="105" r="19"/><text class="t" x="108" y="105">n<tspan font-size="9" dy="4">1,1</tspan></text>
+<circle class="n" cx="192" cy="105" r="19"/><text class="t" x="192" y="105">n<tspan font-size="9" dy="4">1,2</tspan></text>
+<circle class="n" cx="96" cy="180" r="19"/><text class="t" x="96" y="180">n<tspan font-size="9" dy="4">2,1</tspan></text>
+<circle class="n" cx="204" cy="180" r="19"/><text class="t" x="204" y="180">n<tspan font-size="9" dy="4">2,2</tspan></text>
+<circle class="n" cx="84" cy="255" r="19"/><text class="t" x="84" y="255">n<tspan font-size="9" dy="4">3,1</tspan></text>
+<circle class="n" cx="216" cy="255" r="19"/><text class="t" x="216" y="255">n<tspan font-size="9" dy="4">3,2</tspan></text>
 </svg>
