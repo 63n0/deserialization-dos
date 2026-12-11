@@ -1,7 +1,7 @@
 ---
 title: SerialDOS
 weight: 10
-source-commit: aed468b494a1
+source-commit: 347440441f90
 ---
 
 ## 概要
