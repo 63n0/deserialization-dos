@@ -11,7 +11,7 @@ source-commit: 6caf7a8e6518
 
 オブジェクトは深さ優先で読まれます。フィールドや内容にほかのオブジェクトがあれば、それらを完全に読んでから、外側のオブジェクトの読み込みを続けます。
 
-Java の直列化は、アプリケーションが直接使うだけでなく、プラットフォームの機能の下でも使われます。RMI、JMX、JMS などがその例で、これらのプロトコルも入口になります[[3]](#参考文献)。
+Java の直列化は、アプリケーションが直接使うだけでなく、プラットフォームの機能の下でも使われます。RMI、JMX、JMS などがその例で、これらのプロトコルもエントリポイントになります[[3]](#参考文献)。
 
 ## 再構築中のコールバック
 
@@ -56,7 +56,7 @@ Java の直列化は、アプリケーションが直接使うだけでなく、
 
 配列の扱いのため、`java.util.HashSet` を受け付けるパターンは `java.util.Map$Entry` も受け付ける必要があります。`HashSet.readObject` がこの型の配列を検証させるからです。同様に、`java.util.ArrayList` を受け付けるパターンは `java.lang.Object` も受け付ける必要があります。
 
-**JEP 415**（Java 17）は、フィルタのファクトリを追加しました。ファクトリを使うと、アプリケーションはプロセス全体で1つのフィルタを使う代わりに、コンテキストごとにフィルタを選べます。たとえば、スレッドや入口ごとに選べます。ファクトリは関数で、プロパティ `jdk.serialFilterFactory` か `ObjectInputFilter.Config.setSerialFilterFactory` で設定します。新しい `ObjectInputStream` ごとに呼ばれ、ストリーム固有のフィルタが設定されたときにも呼ばれます。そして、そのストリームで使うフィルタを返します。同じ JEP は、フィルタを作ったり組み合わせたりするメソッドも追加しました。`ObjectInputFilter.allowFilter`、`rejectFilter`、`merge`、`rejectUndecidedClass` です。Java 11 にはどれもなく、プロパティ `jdk.serialFilterFactory` は警告なしに無視されます。
+**JEP 415**（Java 17）は、フィルタのファクトリを追加しました。ファクトリを使うと、アプリケーションはプロセス全体で1つのフィルタを使う代わりに、コンテキストごとにフィルタを選べます。たとえば、スレッドやエントリポイントごとに選べます。ファクトリは関数で、プロパティ `jdk.serialFilterFactory` か `ObjectInputFilter.Config.setSerialFilterFactory` で設定します。新しい `ObjectInputStream` ごとに呼ばれ、ストリーム固有のフィルタが設定されたときにも呼ばれます。そして、そのストリームで使うフィルタを返します。同じ JEP は、フィルタを作ったり組み合わせたりするメソッドも追加しました。`ObjectInputFilter.allowFilter`、`rejectFilter`、`merge`、`rejectUndecidedClass` です。Java 11 にはどれもなく、プロパティ `jdk.serialFilterFactory` は警告なしに無視されます。
 
 ## 複雑さの制限
 
