@@ -1,6 +1,6 @@
 ---
 title: jdk (Java)
-source-commit: 6c3d602eeb81
+source-commit: 6caf7a8e6518
 ---
 
 `jdk` は、JDK に組み込まれた直列化です。`java.io.ObjectOutputStream` がオブジェクトグラフを書き出し、`java.io.ObjectInputStream` がそれを読み戻します[[4]](#参考文献)。
@@ -17,11 +17,13 @@ Java の直列化は、アプリケーションが直接使うだけでなく、
 
 標準ライブラリの多くのコレクションは、ストリームを読んでいる途中で要素のメソッドを呼び出します。クラスは private な `readObject(ObjectInputStream)` メソッドを定義でき、`ObjectInputStream` はオブジェクトの状態を読むためにこれを呼び出します。多くのコレクションは、内部構造をストリームから読む代わりに、このメソッドで要素から作り直します。
 
-- `java.util.HashSet.readObject` は、まず容量、負荷係数、要素の数を読みます。次に、要素の数に応じた長さの `java.util.Map$Entry` の配列をストリームに検証させます（[複雑さの制限](#複雑さの制限)を参照）。そして空の `HashMap`（`LinkedHashSet` では `LinkedHashMap`）を作り、要素を1つずつ読んではマップに入れます。要素を入れると、その `hashCode()` が呼ばれます。同じハッシュ値の要素がほかにあれば、`equals()` も呼ばれます。その時点で、各要素は配下も含めて完成しています[[7]](#参考文献)。
+- `java.util.HashSet.readObject` は、空の `HashMap`（`LinkedHashSet` では `LinkedHashMap`）を作り、要素を1つずつ読んではマップに入れます。要素を入れると、その `hashCode()` が呼ばれます。同じハッシュ値の要素がほかにあれば、`equals()` も呼ばれます。
 - `HashMap`、`LinkedHashMap`、`Hashtable`、`ConcurrentHashMap` は、キーについて同じことをします。
 - `PriorityQueue.readObject` は、要素を配列に読み込んでからヒープの順序を復元します。その際、`compareTo` またはキューのコンパレータで要素を比較します。
 - `TreeMap` と `TreeSet` は、要素を整列済みの順序で読み、比較せずに木を作ります。
 - `ArrayList`、`LinkedList`、`Vector` などのリストは、要素のメソッドを呼び出しません。
+
+`HashSet.readObject` は、要素を読む前に、容量、負荷係数、要素の数を読みます。そして、要素の数に応じた長さの `java.util.Map$Entry` の配列をストリームに検証させます（[複雑さの制限](#複雑さの制限)を参照）。マップが受け取る時点で、各要素は配下も含めて完成しています[[7]](#参考文献)。
 
 ## 生成可能なクラス
 
@@ -72,10 +74,14 @@ JEP 290 のパターンでは、制限も設定できます。プロセス全体
 - ストリームに書かれた配列は、読まれるときに検査されます。
 - クラスが `readObject` の中で、ストリームから読んだ長さで割り当てる配列は、先に長さを検証させた場合だけ検査されます。そのためのメソッド（`checkArray`）は JDK 内部のもので、公開 API ではありません[[8]](#参考文献)。
 
-Java 21 で長さを検証させる標準のクラスは、次のとおりです。
+Java 21 の `java.base` で長さを検証させる標準のクラスは、次のとおりです。
 
-- `java.base`：`ArrayDeque`、`ArrayList`、`HashMap`、`HashSet`、`Hashtable`、`IdentityHashMap`、`PriorityQueue`、`Properties`。`java.util.concurrent` の `CopyOnWriteArrayList` と `PriorityBlockingQueue`。不変コレクションと `Collections.nCopies` の直列化形式。
-- `java.base` 以外：`javax.management.openmbean.TabularDataSupport`、`javax.smartcardio.CommandAPDU`。
+- リストとキューの `ArrayDeque`、`ArrayList`、`PriorityQueue`
+- マップと集合の `HashMap`、`HashSet`、`Hashtable`、`IdentityHashMap`、`Properties`
+- `CopyOnWriteArrayList` と `PriorityBlockingQueue`
+- 不変コレクションと `Collections.nCopies` の直列化形式
+
+`java.base` 以外では、次の2つも検証させます。`javax.management.openmbean.TabularDataSupport` と `javax.smartcardio.CommandAPDU` です。
 
 JDK の外のクラスは、このメソッドを使えません。そのため、宣言された長さから配列を割り当てるクラスは対象外です。ほかのライブラリのコレクションも、アプリケーションのクラスも同様です。`maxarray=1000` のもとで、そのようなクラスの 47 バイトのストリームを試しました。長さ1億バイトを宣言すると 100 MB が割り当てられ、10億バイトでは `OutOfMemoryError` になりました。
 

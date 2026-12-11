@@ -1,6 +1,6 @@
 ---
 title: Java における SerialDOS
-source-commit: 59b604cbaef8
+source-commit: 6caf7a8e6518
 ---
 
 識別子：`java/jdk/serialdos`
@@ -12,8 +12,10 @@ Java では、標準ライブラリのコレクションだけで [SerialDOS](RE
 [要件](README.ja.md#要件)は次のように満たされます。
 
 - **多対多パターン**：[`ObjectOutputStream`](../../runtimes/java/jdk.ja.md#逆直列化の仕組み) は各コレクションを一度だけ書き、以降は後方参照で指します。そのため、幅 2 のペイロードは1段あたり約 57 バイトしか増えません。
-- **child-recursive なメソッド**：ノードのクラスの `hashCode()` です。`Set` と `List` の契約はハッシュ値を内容から定義しています。`java.util` の実装は、呼び出しのたびに要素をたどって計算します[[6]](#参考文献)（[ハッシュと等価性](../../runtimes/java/README.ja.md#ハッシュと等価性)を参照）。ノードには次の6つが使えます。`HashSet`、`LinkedHashSet`、`ArrayList`、`LinkedList`、`Vector`、`CopyOnWriteArrayList` です。
-- **トランポリン**：ハッシュに基づくコレクションの `readObject` メソッドです。各要素やキーをハッシュ表へ入れるので、その `hashCode()` を呼び出します[[5]](#参考文献)（[再構築中のコールバック](../../runtimes/java/jdk.ja.md#再構築中のコールバック)を参照）。トランポリンには次の6つが使えます。`HashSet`、`LinkedHashSet`、`HashMap`、`LinkedHashMap`、`Hashtable`、`ConcurrentHashMap` です。マップの場合、ノードはそのキーです。
+- **child-recursive なメソッド**：ノードのクラスの `hashCode()` です。`Set` と `List` の契約はハッシュ値を内容から定義しています。`java.util` の実装は、呼び出しのたびに要素をたどって計算します[[6]](#参考文献)（[ハッシュと等価性](../../runtimes/java/README.ja.md#ハッシュと等価性)を参照）。
+- **トランポリン**：ハッシュに基づくコレクションの `readObject` メソッドです。各要素やキーをハッシュ表へ入れるので、その `hashCode()` を呼び出します[[5]](#参考文献)（[再構築中のコールバック](../../runtimes/java/jdk.ja.md#再構築中のコールバック)を参照）。
+
+ノードには `HashSet`、`LinkedHashSet`、`ArrayList`、`LinkedList`、`Vector`、`CopyOnWriteArrayList` の6つが使えます。トランポリンには `HashSet`、`LinkedHashSet`、`HashMap`、`LinkedHashMap`、`Hashtable`、`ConcurrentHashMap` の6つが使えます。マップの場合、ノードはそのキーです。
 
 これらのノードとトランポリンのクラスは、どの組み合わせでも Java 8、11、17、21、25 で逆直列化され、再帰します。どれを選ぶかは、2つの理由で重要です。
 
@@ -76,7 +78,7 @@ self.add(self);
 
 ルートを再構築すると `self` がハッシュされ、再帰が始まります。再帰の各段がグラフ全体をハッシュし、逆直列化は最後に `java.lang.StackOverflowError` で終わります。
 
-自分自身を含むコレクションは、自分自身より先にグラフをたどる必要があります。リストと `LinkedHashSet` は挿入の順序でたどるので、`self` を最後に加えれば十分です。ハッシュに基づく `self` は、受け取った要素をハッシュします。そのため、下の集合がまだほとんど空のうち、つまり最初の段の直後に自分自身を受け取る必要があります。`HashSet` では、順序がハッシュ値によって決まります。幅 2 のとき、深さ 12 は増幅されずに 27 ミリ秒でスタックオーバーフローになりました。深さ 14 と 16 は増幅されました。
+自分自身を含むコレクションは、自分自身より先にグラフをたどる必要があります。リストと `LinkedHashSet` は挿入の順序でたどるので、`self` を最後に加えれば十分です。ハッシュに基づく `self` は、受け取った要素をハッシュします。そのため、下の集合がまだほとんど空のうち、つまり最初の段の直後に自分自身を受け取る必要があります。`HashSet` では、順序がハッシュ値によって決まります。幅 2 のとき、深さ 12 は増幅されずに 27 ミリ秒で `StackOverflowError` になりました。深さ 14 と 16 は増幅されました。
 
 ## 再現
 
@@ -87,7 +89,7 @@ self.add(self);
 ./dsdos java test java/jdk/serialdos --param node=arraylist --param cycle=self --param width=3 --param depth=10
 ```
 
-パラメータは [Java のツール](../../../tools/java/README.md#parameters)で説明しています。`node`、`trampoline`、`width`、`depth`、`cycle`、`marker` で、上で説明したグラフの各部分を選びます。選択肢は `./dsdos java describe java/jdk/serialdos` で表示されます。ほかの JDK のバージョンは、別の `JDK_VERSION` でイメージをビルドすれば試せます。
+パラメータは [Java 向けの dsdos](../../../tools/java/README.md#parameters-of-javajdkserialdos) で説明しています。`node`、`trampoline`、`width`、`depth`、`cycle`、`marker` で、上で説明したグラフの各部分を選びます。選択肢は `./dsdos java describe java/jdk/serialdos` で表示されます。ほかの JDK のバージョンは、別の `JDK_VERSION` でイメージをビルドすれば試せます。
 
 ## 影響
 
@@ -193,7 +195,7 @@ java.util.HashMap;java.util.ArrayList;java.util.Map$Entry;java.lang.Object;!*
 
 両方を組み合わせると、処理量は両方に収まる最大のグラフで決まり、そこに循環の増幅が掛かります。
 
-- `maxdepth=10;maxrefs=100` は、幅 8・深さ 9 を 72 ミリ秒以内に拒否しました。幅 3・深さ 8 は通り、29 ミリ秒で完了しました。同じ形の `ArrayList` のノードに循環を加えると、スタックオーバーフローまで 612 ミリ秒かかりました。
+- `maxdepth=10;maxrefs=100` は、幅 8・深さ 9 を 72 ミリ秒以内に拒否しました。幅 3・深さ 8 は通り、29 ミリ秒で完了しました。同じ形の `ArrayList` のノードに循環を加えると、`StackOverflowError` まで 612 ミリ秒かかりました。
 - `maxdepth=12;maxrefs=200` は、`ArrayList` のノードの幅 4・深さ 10 を受け付けました。循環なしでは 86 ミリ秒で完了し、循環ありでは 60 秒以内に終わりませんでした（1,452 バイト）。
 - `maxdepth=15;maxrefs=500` は、循環ありの幅 3・深さ 13 を受け付け、これは 60 秒以内に終わりませんでした。
 - `maxdepth=10;maxrefs=10000` は、循環なしでも幅 16・深さ 9 を受け付け、これは 20 秒以内に終わりませんでした。
