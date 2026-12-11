@@ -1,6 +1,6 @@
 ---
 title: jdk (Java)
-source-commit: 5554c709f23e
+source-commit: 63560bc87829
 ---
 
 `jdk` は、JDK に組み込まれた直列化です。`java.io.ObjectOutputStream` がオブジェクトグラフを書き出し、`java.io.ObjectInputStream` がそれを読み戻します[[4]](#参考文献)。
@@ -36,21 +36,23 @@ Java 21 では、別のオブジェクトを保持するオブジェクトの場
 
 ### コレクション
 
-標準ライブラリの多くのコレクションは、`readObject` で内部の構造をストリームから読まず、要素から作り直します。そのため、ストリームを読んでいる途中で要素のメソッドを呼びます。呼ぶのは要素（Map ではキー）の次のメソッドです。
+標準ライブラリの多くのコレクションは、`readObject` で内部の構造をストリームから読まず、要素から作り直します。そのため、ストリームを読んでいる途中で要素のメソッドを呼びます。要素（Map ではキー）のどのメソッドを呼ぶかは、次の表のとおりです。
 
-- **`hashCode()`（Set）**：`HashSet`、`LinkedHashSet`、`ConcurrentHashMap$KeySetView`
-- **`hashCode()`（Map）**：`HashMap`、`LinkedHashMap`、`Hashtable`、`Properties`、`ConcurrentHashMap`
-- **`hashCode()`（不変コレクション）**：`ImmutableCollections$SetN`、`ImmutableCollections$MapN`
-- **`equals()`**：`CopyOnWriteArraySet`、要素が2つの `ImmutableCollections$Set12`
-- **`compareTo()` 又はコンパレータ**：`PriorityQueue`、`PriorityBlockingQueue`、`ConcurrentSkipListSet`
-- **自身では呼ばない（Set と Map）**：`TreeMap`、`TreeSet`、`IdentityHashMap`、`Collections$SingletonSet`
-- **自身では呼ばない（List とキュー）**：`ArrayList`、`LinkedList`、`Vector`、`ArrayDeque`
+| コレクション | `readObject` で呼ぶメソッド |
+|---|---|
+| `HashSet`、`LinkedHashSet`、`ConcurrentHashMap$KeySetView` | `hashCode()` |
+| `HashMap`、`LinkedHashMap`、`Hashtable`、`Properties`、`ConcurrentHashMap` | `hashCode()` |
+| `ImmutableCollections$SetN`、`ImmutableCollections$MapN` | `hashCode()` |
+| `CopyOnWriteArraySet`、要素が2つの `ImmutableCollections$Set12` | `equals()` |
+| `PriorityQueue`、`PriorityBlockingQueue`、`ConcurrentSkipListSet` | `compareTo()` 又はコンパレータ |
+| `TreeMap`、`TreeSet`、`IdentityHashMap`、`Collections$SingletonSet` | なし |
+| `ArrayList`、`LinkedList`、`Vector`、`ArrayDeque` | なし |
 
 ハッシュに基づくコレクションが `hashCode()` を呼ぶのは、ハッシュテーブルを作り直すからです。等しいハッシュ値の要素があれば、`equals()` も呼びます。`HashSet.readObject` は、空の `HashMap`（`LinkedHashSet` では `LinkedHashMap`）を作り、要素を1つずつ読んではそこに入れます[[7]](#参考文献)。Map がハッシュするのはキーで、値ではありません。
 
 ほかのコレクションは、作り直し方が異なります。不変コレクションは、`java.util.CollSer` が新たに作ります。`TreeMap` と `TreeSet` は要素を整列済みの順序で読み、比較せずに木を作ります。`IdentityHashMap` は同一性のハッシュ値を使います。
 
-最後の2項目のコレクションも、中身ごと安全なわけではありません。自身では要素のメソッドを呼びませんが、各要素はそれぞれのコールバックで再構築されます。そのため、`ArrayList` や `TreeMap` の中の `HashSet` は、やはり要素をハッシュします。また、逆直列化が終わった後、アプリケーションがコレクションを使えば、要素のメソッドが呼ばれます。例えば `TreeMap.get` は比較をします[[14]](#参考文献)。
+メソッドを呼ばないのはこれらのクラスの性質で、それを受け取る入力点の性質ではありません。各オブジェクトのクラスはストリームが指定します[[4]](#参考文献)。そのため、`Map` と宣言したフィールドやキャストのように任意の `Map` を受け付ける入力点は、`TreeMap` と同じように `HashMap` も受け取ります。アプリケーションがそこで `TreeMap` を想定していても、ハッシュは防げません。防ぐのは、[型の検証](#型の検証)で述べるクラスの制限です。
 
 これらのコレクションをフィールドに持つクラスも、同じメソッドを呼びます。そのフィールドと一緒に再構築されるからです。これらの呼び出しは、呼ばれた回数を数える要素を使って、Java 8、11、17、21、25 のどれでも同じように観測しました。コレクションが要素を受け取る時点で、要素はそれが含むものも含めて完成しています[[7]](#参考文献)。
 
@@ -145,4 +147,3 @@ Java 21 で `maxarray=1000`、ヒープ 256 MiB のもと、要素数を1億と�
 11. Guava, `AtomicDoubleArray` source: <https://github.com/google/guava/blob/master/guava/src/com/google/common/util/concurrent/AtomicDoubleArray.java>
 12. `java.lang.Object.finalize()` (Java SE API): <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Object.html#finalize()>
 13. JEP 421, *Deprecate Finalization for Removal*: <https://openjdk.org/jeps/421>
-14. `java.util.TreeMap` (Java SE API): <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/TreeMap.html>
