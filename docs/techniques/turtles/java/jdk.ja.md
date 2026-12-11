@@ -1,7 +1,7 @@
 ---
 title: Java の jdk における Turtles all the way down
 linkTitle: jdk
-source-commit: e9ac1964ba1f
+source-commit: 041d6894e06d
 ---
 
 識別子：`java/jdk/turtles`
@@ -26,15 +26,16 @@ source-commit: e9ac1964ba1f
 
 ### ペイロードの書き出し
 
-[Java における Turtles all the way down](README.ja.md#循環の組み立て) のグラフは、`new ObjectOutputStream(out).writeObject(root)` で書き出します。自分自身を含むコレクションは1回だけ書き出され、その要素は自身への後方参照になります。`HashSet` の下の `ArrayList` ではストリームは 112 バイト、`HashSet` の下の `HashSet` では 79 バイトです。
+[Java における Turtles all the way down](README.ja.md#循環の組み立て) のグラフは、`new ObjectOutputStream(out).writeObject(root)` で書き出します。自分自身を含むコレクションは1回だけ書き出され、その要素は自身への後方参照になります。`HashSet` の下の `ArrayList` ではストリームは 112 バイト、`HashSet` の下の `HashSet` では 79 バイトです。Dietrich らの論文のペイロードは `HashMap` のキーにした `ArrayList` で[[3]](#参考文献)、144 バイトです。`--param trampoline=hashmap` で生成できます。
 
 ## 再現
 
-dsdos はペイロードを生成し、子プロセスで試します。次のコマンドは最小のペイロードを生成し、そのペイロード、ほかのクラス、長い循環を試します。
+dsdos はペイロードを生成し、子プロセスで試します。次のコマンドは最小のペイロードを生成し、そのペイロード、論文のペイロード、ほかのクラス、長い循環を試します。
 
 ```bash
 ./dsdos java generate java/jdk/turtles --out turtles.bin
 ./dsdos java test java/jdk/turtles
+./dsdos java test java/jdk/turtles --param trampoline=hashmap
 ./dsdos java test java/jdk/turtles --param node=linkedlist --param trampoline=hashtable
 ./dsdos java test java/jdk/turtles --param depth=100
 ```
@@ -100,3 +101,4 @@ OpenJDK 21.0.13 (Temurin) で、`HashSet` のトランポリンの下に `ArrayL
 
 1. *Java Object Serialization Specification*, section 6.4, *Grammar for the Stream Format*: <https://docs.oracle.com/en/java/javase/21/docs/specs/serialization/protocol.html>
 2. `java.io.ObjectInputFilter` (Java SE API): <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/io/ObjectInputFilter.html>
+3. Jens Dietrich et al., *Evil Pickles: DoS Attacks Based on Object-Graph Engineering*, ECOOP 2017, section 2.2: <https://doi.org/10.4230/LIPIcs.ECOOP.2017.10>

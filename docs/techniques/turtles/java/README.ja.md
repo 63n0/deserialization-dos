@@ -1,7 +1,7 @@
 ---
 title: Java における Turtles all the way down
 linkTitle: Java
-source-commit: e9ac1964ba1f
+source-commit: 041d6894e06d
 ---
 
 このページでは、Java における Turtles all the way down のうち、処理系だけで決まる部分を扱います。ノードになるクラス、循環の組み立て方、`StackOverflowError` の扱いのようにシリアライザに依存しない対策です。トランポリン、ペイロードの形式、測定結果、シリアライザ自身の対策は、シリアライザごとのページで扱います。
@@ -10,7 +10,7 @@ source-commit: e9ac1964ba1f
 
 ## 実現方法
 
-Java では、[Turtles all the way down](../README.ja.md#仕組み) の循環を、自分自身を含む標準ライブラリのコレクション1つで組み立てられます。
+Java では、[Turtles all the way down](../README.ja.md#仕組み) の循環を、自分自身を含む標準ライブラリのコレクション1つで組み立てられます。Dietrich らの論文のペイロードでは、それは `HashMap` のキーにした `ArrayList` です[[8]](#参考文献)。
 
 [要件](../README.ja.md#要件)は次のように満たされます。
 
@@ -35,7 +35,7 @@ root.add(self);  // while self is still empty
 self.add(self);
 ```
 
-ルートは、`self` が何も保持していないうちに `self` を受け取ります。そのため、グラフを組み立てる間に循環のハッシュ値は計算されません。$k$ 個のコレクションからなる長い循環も、同じ方法で組み立てます。ルートが最初のコレクションを受け取り、各コレクションは次のコレクションを空のうちに受け取り、最後のコレクションが最初のコレクションを受け取ります。ハッシュに基づくノードでは、循環を閉じるときに連鎖のハッシュ値を1回求めますが、循環はその後に閉じるので、計算は終わります。
+ルートは、`self` が何も保持していないうちに `self` を受け取ります。そのため、グラフを組み立てる間に循環のハッシュ値は計算されません。論文のペイロードも同じ方法で組み立てます。List は Map に入れた後で自分自身に加えられ、そのときハッシュ値は求め直されません[[8]](#参考文献)。$k$ 個のコレクションからなる長い循環も、同じ方法で組み立てます。ルートが最初のコレクションを受け取り、各コレクションは次のコレクションを空のうちに受け取り、最後のコレクションが最初のコレクションを受け取ります。ハッシュに基づくノードでは、循環を閉じるときに連鎖のハッシュ値を1回求めますが、循環はその後に閉じるので、計算は終わります。
 
 ## 対策
 
@@ -60,7 +60,7 @@ Java では、エラーが数ミリ秒で逆直列化を終わらせるので、
 - エラーは 1,024 個のフレームを持ち、`printStackTrace()` はペイロードごとに約 60,000 文字を書き出した
 - `catch (StackOverflowError e)` では、同じスレッドが 1,000 個のペイロードを続けて逆直列化し、その後に普通のストリームも逆直列化した。ペイロード1つ当たり 0.8～2.1 ms であった
 
-プールがワーカを置き換えるのは、タスクが投げたエラーでワーカが異常終了するからです[[6]](#参考文献)。このようなプールに属さないスレッドは、終わったままです。置き換えのたびに新しいスレッドが作られ、トレースを記録するたびにログが増えるので、エラーを通すアプリケーションは、ペイロードごとにスレッド又はログの分の負担を負います。呼び出し箇所で `StackOverflowError` を捕捉し、ログを1行にとどめるハンドラは、その両方を避けます。
+プールがワーカを置き換えるのは、タスクが投げたエラーでワーカが異常終了するからです[[6]](#参考文献)。このようなプールに属さないスレッドは、終わったままです。置き換えのたびに新しいスレッドが作られ、トレースを記録するたびにログが増えるので、エラーを通すアプリケーションは、ペイロードごとにスレッド又はログの分の負担を負います。呼び出し箇所で `StackOverflowError` を捕捉し、ログを1行にとどめるハンドラは、その両方を避けます。Dietrich らの *SecureObjectInputStream* は、executor フレームワークのワーカスレッドでこれを行います。`Future` はエラーを `ExecutionException` で包み、SecureObjectInputStream はそれをセキュリティ例外に変えます[[8]](#参考文献)。
 
 このハンドラでは、エラーより前の処理は止まりません。[SerialDOS のグラフを囲む循環](../../serialdos/java/README.ja.md#循環による増幅)では、エラーは数秒の計算の後に起きるので、捕捉しても何も抑えられません。
 
@@ -89,3 +89,4 @@ Java では、エラーが数ミリ秒で逆直列化を終わらせるので、
 5. `java.util.Hashtable` source (OpenJDK): <https://github.com/openjdk/jdk/blob/master/src/java.base/share/classes/java/util/Hashtable.java>
 6. `java.util.concurrent.ThreadPoolExecutor` (Java SE API): <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/ThreadPoolExecutor.html>
 7. `java.lang.StackOverflowError` (Java SE API): <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/StackOverflowError.html>
+8. Jens Dietrich et al., *Evil Pickles: DoS Attacks Based on Object-Graph Engineering*, ECOOP 2017, sections 2.2 and 5.3: <https://doi.org/10.4230/LIPIcs.ECOOP.2017.10>
