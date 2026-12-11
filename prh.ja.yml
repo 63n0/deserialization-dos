@@ -104,3 +104,5 @@ rules:
     pattern: すこし
   - expected: 分か$1
     pattern: /わか([らりるれろっ])/
+  - expected: Coekaerts のペイロード
+    pattern: 元のペイロード
