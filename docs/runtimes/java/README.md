@@ -49,13 +49,21 @@ When an allocation does not fit in the heap (`-Xmx`), the JVM throws `java.lang.
 
 This `Error` is not an `Exception`, but code can catch it, and once the large objects are unreachable the JVM continues normally.
 
-HotSpot, the JVM of OpenJDK, behaves differently in three cases [[17]](#references):
+HotSpot, the JVM of OpenJDK, fails two kinds of array allocation at once, without filling the heap [[17]](#references):
 
-**An array larger than the heap** fails at once with `OutOfMemoryError` ("Java heap space") without filling the heap, so other threads are not affected and the next allocation succeeds. A declared length does the most harm when the array fits: it then holds most of the heap, or several such arrays exhaust it together.
+**An array larger than the heap** fails with `OutOfMemoryError` ("Java heap space"), so other threads are not affected and the next allocation succeeds. A declared length does the most harm when the array fits: it then holds most of the heap, or several such arrays exhaust it together.
 
 **A length beyond the VM limit**, such as `Integer.MAX_VALUE`, fails with `OutOfMemoryError` ("Requested array size exceeds VM limit") whatever the size of the heap. The limit lies a few elements below `Integer.MAX_VALUE`.
 
-**The option `-XX:+ExitOnOutOfMemoryError`** makes the JVM exit at the first `OutOfMemoryError` [[18]](#references). With it, one allocation that does not fit ends the whole process instead of one thread.
+The options in the table below set the size of the heap or change what happens at an `OutOfMemoryError` [[18]](#references). The latter act on every `OutOfMemoryError`, including those of the two cases above: with `-XX:+ExitOnOutOfMemoryError`, a single array larger than the heap ends the process.
+
+| Option | Effect |
+|---|---|
+| `-Xmx`, `-XX:MaxRAMPercentage` | Set the maximum heap size, in bytes or as a share of the available memory |
+| `-XX:+ExitOnOutOfMemoryError` | Exits the JVM at the first `OutOfMemoryError` |
+| `-XX:+CrashOnOutOfMemoryError` | Aborts the JVM at the first `OutOfMemoryError` and writes a crash log |
+| `-XX:+HeapDumpOnOutOfMemoryError`, `-XX:HeapDumpPath` | Write a heap dump at an `OutOfMemoryError`, to the given path |
+| `-XX:OnOutOfMemoryError` | Runs the given commands at an `OutOfMemoryError` |
 
 ## Recursion and stack depth
 
