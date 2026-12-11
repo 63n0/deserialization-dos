@@ -159,3 +159,9 @@ rules:
     pattern: /(?<!その|この)(?<![一-龯])他(?=[のにはもを])/
   - expected: あふれ
     pattern: /溢れ/
+  # Verbs whose reading the jōyō table gives, written in kanji
+  # (see templates/style-guide.md).
+  - expected: 掛か$1
+    pattern: /かか([らりるれろっ])/
+  - expected: 関わ$1
+    pattern: /かかわ([らりるれろっ])/

@@ -89,9 +89,12 @@ Loanwords are written without a middle dot (オブジェクトグラフ, not オ
 
 The Japanese documents follow 公用文作成の考え方 as explanatory documents for general readers (解説・広報等). The table lists the rules that textlint checks and where each is configured.
 
+Where a word can be written in kana or in kanji, the jōyō table decides: if it gives the kanji with that reading, write the kanji (掛かる, 関わる), unless 公用文作成の考え方 writes the word in kana, as it does for formal nouns, auxiliary verbs and some adverbs and conjunctions (こと, とき, ていく, ただし). When the synonym check finds both spellings in a document, add the word to prh.ja.yml following this rule.
+
 | Rule | Checked by |
 |---|---|
 | Kanji only from the jōyō list | local rule `joyo-kanji` |
+| A word in kanji where the jōyō table gives its reading, unless one of the rules below writes it in kana | prh for each word; `@textlint-ja/no-synonyms` (Sudachi synonym dictionary) finds both spellings in one document |
 | Formal nouns, auxiliary verbs and other words in kana (こと, とき, ていく, ない, できる, ほか) | `ja-hiragana-keishikimeishi`, `ja-hiragana-hojodoushi`, prh |
 | Conjunctions and adverbs in kanji (及び, 又は, 並びに, 若しくは, 例えば, 既に, 全て) | prh |
 | Small kana, ヴ | local rule `katakana-orthography` |

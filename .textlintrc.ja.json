@@ -106,6 +106,7 @@
       ]
     },
     "joyo-kanji": true,
+    "@textlint-ja/no-synonyms": true,
     "dearu-style": true
   }
 }
