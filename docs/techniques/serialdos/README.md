@@ -100,7 +100,7 @@ If a payload is rejected quickly, or its delay stops growing with the depth, a c
 
 #### Confirming on the server
 
-Where the CPU use or the threads of the server can be observed, they confirm the result independently of the response time. This also helps when the response time does not show the delay, for example when the server deserializes after it has responded. While a payload is being processed, the process uses a full CPU core per pending request and its memory use stays unchanged. A thread dump shows threads deep in hash code computations called from the deserialization of a collection. With a cycle, the request may instead end in a stack overflow error after a long delay.
+Where the CPU use or the threads of the server can be observed, they confirm the result independently of the response time. This also helps when the response time does not show the delay, for example when the server deserializes after it has responded. While a payload is being processed, the process uses a full CPU core per pending request and its memory use stays unchanged. A thread dump shows threads deep in hash code computations called from the deserialization of a collection. With a cycle, the request may instead end in an error at the limit of the stack after a long delay.
 
 ### White-box review
 
