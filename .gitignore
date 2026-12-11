@@ -1,0 +1,9 @@
+# Hugo build output
+site/build/
+site/public/
+site/resources/
+site/.hugo_build.lock
+
+# Generated payloads
+*.payload
+payload.bin

@@ -1,0 +1,13 @@
+{{- /* Recursive section tree for the sidebar. */ -}}
+{{- $current := .current -}}
+<ul>
+  {{- range .section.Sections }}
+  <li>
+    <a href="{{ .RelPermalink }}"{{ if eq . $current }} aria-current="page"{{ end }}>{{ .Title }}</a>
+    {{- if or .Sections .RegularPages }}{{ partial "nav.html" (dict "section" . "current" $current) }}{{ end }}
+  </li>
+  {{- end }}
+  {{- range .section.RegularPages }}
+  <li><a href="{{ .RelPermalink }}"{{ if eq . $current }} aria-current="page"{{ end }}>{{ .Title }}</a></li>
+  {{- end }}
+</ul>

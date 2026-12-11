@@ -1,0 +1,12 @@
+# Labs pin vulnerable dependency versions on purpose.
+# Every package ecosystem added here must exclude them:
+#   exclude-paths:
+#     - "labs/**"
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: monthly
+    exclude-paths:
+      - "labs/**"

@@ -1,0 +1,62 @@
+# Deserialization DoS
+
+[日本語](README.ja.md)
+
+> [!NOTE]
+> **AI usage:** This repository is built with AI assistance. Large parts of its documentation, code and configuration are written with AI coding agents. Read it with that in mind, and please report anything wrong through an issue.
+
+A body of knowledge and tooling on **denial of service through deserialization**: CPU, memory and stack exhaustion that happens while native serialization mechanisms and object-graph serialization libraries reconstruct untrusted input.
+
+It is written for **testers** who need to show that an endpoint is affected, and for **developers** who need to understand why and what to do about it.
+
+> [!IMPORTANT]
+> **Status:** scaffolding only. The structure and conventions are in place; documents, tools and labs are not written yet.
+
+## What is in this repository
+
+- **[`docs/`](docs/README.md)**: the documentation, published with GitHub Pages at <https://63n0.github.io/Deserialization-DoS/>.
+  - `techniques/` is the main axis. A technique, such as a nested hash collection, is described once, independently of any runtime, together with the runtimes and serializers where it works and why it does not work elsewhere.
+  - `runtimes/` holds runtime knowledge (memory allocation, hashing, recursion, ...) and serializer knowledge (callbacks, type validation, complexity limits, ...).
+- **[`tools/`](tools/SPEC.md)**: payload generators, one per runtime, each written in the language of its runtime and shipped as a Docker image with a common command line. They only generate payloads and deserialize them locally (`test`). They never send anything over the network.
+- **[`labs/`](labs/README.md)**: deliberately vulnerable applications built on real frameworks and middleware, run with Docker Compose, for reproducing the techniques.
+
+Documents, tools and labs share one identifier per technique and runtime: `<runtime>/<serializer>/<technique>`, for example `java/jdk/nested-hash-collection`.
+
+## Scope
+
+In scope:
+
+- Native serialization mechanisms, such as Java `ObjectInputStream`, .NET `BinaryFormatter`, Python `pickle`, PHP `unserialize` and Ruby `Marshal`.
+- Third-party libraries that reconstruct object graphs, such as Kryo, Hessian, XStream, polymorphic Jackson and SnakeYAML, including their specific behavior.
+
+Out of scope:
+
+- Formats that carry only data, as a rule.
+- ReDoS, XXE and XML parser issues in general.
+- Remote code execution gadget chains.
+- A catalog of known vulnerabilities (CVEs).
+
+Java comes first; other runtimes follow.
+
+## Quick start (planned)
+
+```bash
+./dsdos java list
+./dsdos java generate java/jdk/nested-hash-collection --param depth=30 --out payload.bin
+./dsdos java test java/jdk/nested-hash-collection --param depth=30 --timeout 30 --memory 512m
+```
+
+Each image can also be used without the wrapper. See [`tools/SPEC.md`](tools/SPEC.md).
+
+## Responsible use
+
+Use the payloads and labs only on systems you own or are explicitly authorized to test. Run the labs locally; they are vulnerable by design.
+
+## Contributing with AI agents
+
+Rules for AI coding agents (and humans) working on this repository are in [`AGENTS.md`](AGENTS.md).
+
+## License
+
+- Code, tools, labs and configuration: [MIT](LICENSE)
+- Documentation under `docs/`: [CC BY 4.0](docs/LICENSE)
