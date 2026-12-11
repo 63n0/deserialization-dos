@@ -1,0 +1,8 @@
+{{- /*
+  Chroma's Java lexer gives class names the same token as variables (Name).
+  Mark the names that follow Java's naming convention for types (UpperCamelCase,
+  with a lowercase letter, so that constants are left alone) as NameClass, so
+  that the style can color types apart from variables.
+*/ -}}
+{{- $h := transform.Highlight .Inner .Type .Options -}}
+{{- replaceRE `<span class="n">([A-Z][A-Za-z0-9_]*[a-z][A-Za-z0-9_]*)</span>` `<span class="nc">$1</span>` $h | safeHTML -}}
