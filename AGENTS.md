@@ -41,7 +41,7 @@ templates/                     Templates for new documents
 
 ### Identifiers
 
-A technique on a runtime and serializer is identified as `<runtime>/<serializer>/<technique>`, for example `java/jdk/nested-hash-collection`. Use exactly this form in documents, tools and labs.
+A technique on a runtime and serializer is identified as `<runtime>/<serializer>/<technique>`, for example `java/jdk/serialdos`. Use exactly this form in documents, tools and labs.
 
 - `<technique>` is the directory name under `docs/techniques/`. It names the technique, not a runtime.
 - `<serializer>` is the file name under `docs/runtimes/<runtime>/`. The runtime's built-in mechanism has a concrete name, such as `jdk`, not `native`.

@@ -30,7 +30,7 @@ Knowledge about one serializer. Runtime-level behavior belongs in README.md of t
 ## Techniques
 
 <!--
-Links to the techniques that apply, e.g. [Nested hash collection](../../techniques/nested-hash-collection/README.md).
+Links to the techniques that apply, e.g. [SerialDOS](../../techniques/serialdos/README.md).
 For techniques that do not apply, link to the Applicability section of the technique instead of restating the reason.
 -->
 

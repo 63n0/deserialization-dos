@@ -10,7 +10,7 @@
 想定読者は、エンドポイントが影響を受けることを示す必要がある**テスター**と、その原因と対処を理解する必要がある**開発者**です。
 
 > [!IMPORTANT]
-> **現状：** 雛形のみです。構成と規約は用意してありますが、ドキュメント・ツール・ラボの中身はまだありません。
+> **現状：** 初期段階です。最初の手法として [SerialDOS](docs/techniques/serialdos/README.ja.md) を、Java 向けのツールとあわせて記述しています。ラボはまだありません。
 
 ## 構成
 
@@ -20,7 +20,7 @@
 - **[`tools/`](tools/SPEC.md)**：ペイロードの生成ツールです。処理系ごとに、その処理系の言語で実装し、共通のコマンドラインを持つ Docker イメージとして提供します。できるのは、ペイロードの生成と、手元でのデシリアライズ（`test`）だけです。ネットワークへの送信は一切行いません。
 - **[`labs/`](labs/README.md)**：手法を再現するための、意図的に脆弱なアプリケーションです。実際のフレームワークやミドルウェアで構成し、Docker Compose で動かします。
 
-ドキュメント・ツール・ラボでは、手法と処理系の組ごとに共通の識別子 `<runtime>/<serializer>/<technique>` を使います（例：`java/jdk/nested-hash-collection`）。
+ドキュメント・ツール・ラボでは、手法と処理系の組ごとに共通の識別子 `<runtime>/<serializer>/<technique>` を使います（例：`java/jdk/serialdos`）。
 
 ## 扱う範囲
 
@@ -38,15 +38,15 @@
 
 Java から着手し、他の処理系を順次追加します。
 
-## クイックスタート（予定）
+## クイックスタート
 
 ```bash
 ./dsdos java list
-./dsdos java generate java/jdk/nested-hash-collection --param depth=30 --out payload.bin
-./dsdos java test java/jdk/nested-hash-collection --param depth=30 --timeout 30 --memory 512m
+./dsdos java generate java/jdk/serialdos --param depth=100 --out serialdos.bin
+./dsdos java test java/jdk/serialdos --param depth=26 --timeout 30 --memory 512m
 ```
 
-各イメージは、ラッパーを使わずに単体でも利用できます。詳しくは [`tools/SPEC.md`](tools/SPEC.md) を参照してください。
+ラッパーの実行には Docker が必要です。各イメージは、ラッパーを使わずに単体でも利用できます。詳しくは [`tools/SPEC.md`](tools/SPEC.md) を参照してください。
 
 ## 責任ある利用
 
