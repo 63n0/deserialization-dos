@@ -75,12 +75,12 @@
           "message": "Avoid words that date the text; state the version or condition instead (Google developer documentation style guide)."
         },
         {
-          "pattern": "\\bwill\\b",
-          "message": "Use the present tense (Google developer documentation style guide)."
-        },
-        {
           "pattern": "\\\"[^\\\"]+\\\"[.,?]",
           "message": "Put commas and periods inside quotation marks, unless the quoted text is code or a literal value (then use a code span) (Google developer documentation style guide)."
+        },
+        {
+          "pattern": "\\bvia\\b",
+          "message": "Do not use via; say through, by or by using (Google developer documentation style guide)."
         }
       ]
     }

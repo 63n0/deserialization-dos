@@ -94,21 +94,19 @@ The English documents follow the Google developer documentation style guide for 
 |---|---|
 | American spelling (serialization, behavior) | `common-misspellings`, prh for the -ise forms |
 | Word list: preceding for above, email, filename, open source, regular expression, to for in order to | prh |
-| for example, that is, and so on instead of e.g., i.e., etc. | prh |
+| for example and that is instead of e.g. and i.e.; no via | prh, `banned-words` |
 | No human qualities for software (sees, tells) | `banned-words` |
 | No words that date the text (currently, latest, soon) | `banned-words` |
-| Present tense, not will | `banned-words` |
 | Commas and periods inside quotation marks | `banned-words` |
 | Sentence case for headings | `en-capitalization` |
 
 This repository departs from the guide in these points:
 
-- **application** stays, instead of app. The documents mean server-side programs, as the Javadoc and the advisories they cite do; app suggests a mobile or desktop program.
-- **killed** and **terminate** stay where they name what the operating system or the JVM does to a process.
-- **JVM, JDK and JRE** are not spelled out. Every page that uses them is about Java, and their readers know them. Other abbreviations are spelled out on first use on each page, for example JDK Enhancement Proposal (JEP) 290.
 - **Contractions** are not used, and **lists of three or more items** do not take a comma before and or or (no serial comma). The guide recommends both; this repository has written without them so far.
 
-The other rules are left to review, because a pattern cannot tell when they apply. Examples are preferring the active voice, using parentheses and semicolons sparingly, and spelling out an abbreviation on its first use on a page.
+Some choices apply the guide rather than depart from it. **application** stays, as the word list allows for complex software such as servers. **killed** stays where it names what the operating system does to a process, since the word list only asks to avoid kill when possible. **JVM, JDK and JRE** are not spelled out, because the guide spells out only abbreviations that are likely to be unfamiliar to the audience and every page that uses them is about Java; other abbreviations are spelled out on first use on each page, for example JDK Enhancement Proposal (JEP) 290.
+
+The other rules are left to review, because a pattern cannot tell when they apply. Examples are preferring the active voice, using will only for an action that happens later, spelling out numbers from zero through nine except technical quantities such as a width or a depth, starting the text after a colon in lowercase, using parentheses and semicolons sparingly, avoiding etc., and spelling out an unfamiliar abbreviation on its first use on a page.
 
 ## 公用文作成の考え方
 

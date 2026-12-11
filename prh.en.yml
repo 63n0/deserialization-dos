@@ -34,8 +34,6 @@ rules:
     pattern: /\be\.g\.(?=[\s,;]|$)/
   - expected: that is
     pattern: /\bi\.e\.(?=[\s,;]|$)/
-  - expected: and so on
-    pattern: /\betc\./
   - expected: versus
     pattern: /\bvs\./
   - expected: also known as
@@ -46,8 +44,6 @@ rules:
     pattern: /\be-mail\b/i
   - expected: to
     pattern: /\bin order to\b/i
-  - expected: capability
-    pattern: /\bfunctionality\b/i
   - expected: data is
     pattern: /\bdata are\b/i
   - expected: filename
