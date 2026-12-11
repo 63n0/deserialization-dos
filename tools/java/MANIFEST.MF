@@ -1,0 +1,2 @@
+Main-Class: dsdos.Main
+Add-Exports: java.xml/com.sun.org.apache.xpath.internal.objects

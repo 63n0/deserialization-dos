@@ -168,6 +168,7 @@ JDK の外のクラスはこのメソッドを使えないので、それらが�
 | 手法 | 成立 | 備考 |
 |---|---|---|
 | [SerialDOS](../../techniques/serialdos/java/jdk.ja.md) (`java/jdk/serialdos`) | する | - |
+| [Pufferfish](../../techniques/pufferfish/java/jdk.ja.md) (`java/jdk/pufferfish`) | する | - |
 
 ## 参考文献
 

@@ -1,0 +1,70 @@
+---
+title: Java における Pufferfish
+linkTitle: Java
+source-commit: 46f06c85f509
+---
+
+このページでは、Java での Pufferfish のうち、処理系だけで決まる部分を扱います。文字列への変換を通じてノードになるクラス、グラフの組み立て方、シリアライザに依存しない対策です。トランポリン、ペイロードの形式、測定結果、シリアライザ固有の対策は、各シリアライザのページで扱います。
+
+- [`jdk`](jdk.ja.md) (`java/jdk/pufferfish`)
+
+## 実現方法
+
+Java では、[Pufferfish](../README.ja.md#仕組み) のグラフは [Java における SerialDOS](../../serialdos/java/README.ja.md#グラフの組み立て) のグラフです。resource-monotonic なメソッドはノードのクラスの `toString()` です。グラフの組み立て方は同じで、文字列への変換のためにノードとトランポリンを選ぶ点だけが異なります。
+
+[要件](../README.ja.md#要件)は次のように満たされます。
+
+- **多対多パターン**：共有参照を保持するシリアライザは各コレクションを一度だけ書く。[Java における SerialDOS](../../serialdos/java/README.ja.md#実現方法) と同じ
+- **resource-monotonic な child-recursive なメソッド**：ノードのクラスの `toString()`。呼び出しのたびに要素から文字列を組み立てる ([文字列変換と比較](../../../runtimes/java/README.ja.md#文字列変換と比較)を参照)
+- **トランポリン**：`ObjectInputStream` が再構築中に呼び出し、等価性のテストを通じて `toString()` に達するメソッド。[`jdk` のページ](jdk.ja.md#トランポリン)を参照
+
+`AbstractCollection.toString()` と `AbstractMap.toString()` は、全ての要素の `toString()` から文字列を組み立てます[[2]](#参考文献)。キャッシュせず、共有要素への対策もないので、結果は共有ノードの文字列を経路ごとに繰り返します。Java には要素に対して `toString()` を直接呼ぶ標準の `readObject` がないので、トランポリンは別のメソッドを通じて達します。
+
+### ノード
+
+呼び出しのたびに要素から文字列を組み立てるコレクションなら、どれでもノードになります ([文字列変換と比較](../../../runtimes/java/README.ja.md#文字列変換と比較)を参照)。`ArrayDeque`、`ArrayList`、`LinkedList`、`HashSet` など `java.util` の List、Set、Queue、Deque が含まれます。`AbstractCollection.toString()` が要素から変換を定義し、これらのクラスはキャッシュや対策のために上書きしないからです[[2]](#参考文献)。
+
+ノードの選択はトランポリンと関係します。トランポリンがハッシュに基づくコレクションを通じて `toString()` に達する場合 ([トランポリンの選び方](../README.ja.md#トランポリンの選び方)を参照)、そのコレクションの再構築は先にトップのノードをハッシュします。`HashSet` や `ArrayList` のように `hashCode()` が child-recursive なノードは、そこで文字列への変換より前に [SerialDOS](../../serialdos/README.ja.md) の計算を走らせます。そのため、ペイロードはメモリより先に時間を使い切ります。`ArrayDeque` はこれを避けます。`Object` の `hashCode()` を保ち、内容をたどりません[[4]](#参考文献)。そのため、トップのノードのハッシュは同一性のハッシュ値1つで済み、文字列への変換にすぐ達します。同じ理由で `ArrayDeque` が dsdos の既定のノードです。
+
+### グラフの組み立て
+
+グラフは、[Java における SerialDOS](../../serialdos/java/README.ja.md#グラフの組み立て) と全く同じく、ルートからコレクションの公開メソッドで組み立てます。トップのノードは、トランポリンが `toString()` に達する対象のオブジェクトで、その組み立てのルートの位置に置きます。段のコレクションを互いに不等にするマーカは、そこでもハッシュに基づくノードの下でだけ必要です。ここで使う List や Deque の下では不要です。
+
+Java における Pufferfish は循環を加えません。SerialDOS の[循環による増幅](../../serialdos/README.ja.md#循環による増幅)はスタックの上限に達します。それがハッシュ値の計算を抑えるのと同じように文字列への変換も抑えるので、既に浅い深さでヒープを使い切る手法には何も加えません。
+
+## 対策
+
+Java では、メモリはヒープの上限か別プロセスで、時間は別プロセスで抑えます。[Pufferfish](../README.ja.md#対策) が記述するとおりです。アプリケーション自身のクラスは child-recursive な文字列への変換を避けられますが、標準のコレクションには当てはめられず、ほかの対策はシリアライザによります。
+
+### メモリを制限する
+
+ヒープの上限 (`-Xmx`、[メモリ割り当て](../../../runtimes/java/README.ja.md#メモリ割り当て)を参照) は、結果が空きヒープを超えると変換を `java.lang.OutOfMemoryError` で失敗させます。途中までの結果は回収可能になるので、JVM は続きます[[3]](#参考文献)。`-XX:+ExitOnOutOfMemoryError` など `OutOfMemoryError` 時の動作を変えるオプションは、その失敗をプロセスの終了に変えます。
+
+この上限は、失敗を逆直列化するスレッドだけにとどめません。ヒープが満杯の間は、別のスレッドの割り当てが代わりに `OutOfMemoryError` を投げます。そのため、ペイロードを運ぶリクエストが無関係なリクエストを失敗させることがあります ([メモリ割り当て](../../../runtimes/java/README.ja.md#メモリ割り当て)を参照)。独立したヒープを持つ別プロセスは、この影響なしにメモリを制限します。
+
+### 別プロセスで時間とメモリを制限する
+
+時間とメモリの上限で終了する別プロセスは、どの Java のバージョンでも両方の資源を抑えます。これは [Java における SerialDOS](../../serialdos/java/README.ja.md#時間を制限する) が時間を制限する対策として記述するもので、そこの測定結果が当てはまります。加えて、メモリの上限 (子のヒープや、オペレーティングシステムの上限) が、結果によるアプリケーションのヒープの消費を止めます。JVM の内側から逆直列化するスレッドを終了させてもメモリは抑えられません。タイムアウトが発火する前に結果がヒープを埋めうるからです。`Thread.stop()` も Java 20 以降は投げます ([計算の停止](../../../runtimes/java/README.ja.md#計算の停止)を参照)。
+
+### child-recursive なメソッドを避ける
+
+アプリケーション自身のクラスは、`toString()` が保持するコレクションへ再帰しなくなると、ノードでなくなります。例えば、そのフィールドを変換から外します。標準のコレクションはこの方法では変えられません。`AbstractCollection.toString()` と `AbstractMap.toString()` は、呼び出しのたびに要素から結果を組み立てます[[2]](#参考文献)。そのため、この対策は、シリアライザが標準のコレクションもノードとして拒む場合にだけ保護します。
+
+### シリアライザによる対策
+
+手法の残りの対策はシリアライザに関わり、[Pufferfish](../README.ja.md#対策) と [SerialDOS](../../serialdos/README.ja.md#対策) がそれらに付けた名前で、各シリアライザのページで扱います。
+
+**[信頼できないデータを逆直列化しない](../README.ja.md#serialdos-と共有する対策)**ことは、別プロセス以外でペイロードの形によらない唯一の対策です：[`jdk`](jdk.ja.md#信頼できないデータを逆直列化しない)
+
+**[クラスを制限する](../README.ja.md#serialdos-と共有する対策)**ことは、シリアライザの型の検証によります：[`jdk`](jdk.ja.md#クラスを制限する)
+
+**[グラフの大きさを制限する](../README.ja.md#serialdos-と共有する対策)**ことは、シリアライザの複雑さの制限によります：[`jdk`](jdk.ja.md#グラフの大きさを制限する)
+
+**[共有参照を拒否する](../README.ja.md#serialdos-と共有する対策)**ことと**[経路の数を数える](../README.ja.md#serialdos-と共有する対策)**ことは、`jdk` が提供しないフックによります：[`jdk`](jdk.ja.md#jdk-では使えない対策)
+
+## 参考文献
+
+1. Jens Dietrich et al., *Evil Pickles: DoS Attacks Based on Object-Graph Engineering*, ECOOP 2017, sections 2 and 5: <https://doi.org/10.4230/LIPIcs.ECOOP.2017.10>
+2. `java.util.AbstractCollection.toString()` (Java SE API): <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/AbstractCollection.html#toString()>
+3. `java.lang.OutOfMemoryError` (Java SE API): <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/OutOfMemoryError.html>
+4. `java.util.ArrayDeque` source (OpenJDK): <https://github.com/openjdk/jdk/blob/master/src/java.base/share/classes/java/util/ArrayDeque.java>

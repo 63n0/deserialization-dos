@@ -41,6 +41,18 @@ size() { "$dsdos" java generate java/jdk/serialdos "$@" --out - | wc -c; }
   && echo "ok: marker=needed keeps every marker under sets" || { echo "FAIL: marker=needed with hashset" >&2; exit 1; }
 [ "$(size --param node=arraylist --param marker=needed)" -lt "$(size --param node=arraylist)" ] \
   && echo "ok: marker=needed drops markers under lists" || { echo "FAIL: marker=needed with arraylist" >&2; exit 1; }
+for node in arraydeque arraylist linkedlist vector copyonwritearraylist hashset linkedhashset; do
+  for trampoline in jcomponent hashmap hashtable concurrenthashmap; do
+    "$dsdos" java test java/jdk/pufferfish --param node=$node --param trampoline=$trampoline --param width=3 --param depth=4 --timeout 30 \
+      | check "test pufferfish node=$node trampoline=$trampoline" 'd["outcome"] == "completed"'
+  done
+done
+"$dsdos" java test java/jdk/pufferfish --param node=arraydeque --param marker=needed --param width=3 --param depth=4 --timeout 30 \
+  | check "test pufferfish marker=needed" 'd["outcome"] == "completed"'
+"$dsdos" java test java/jdk/pufferfish --param node=arraydeque --param trampoline=jcomponent --param depth=30 --memory 256m --timeout 60 \
+  | check "test pufferfish exhausts memory" 'd["outcome"] in ("exception", "oom-killed") and (d["exception"] is None or "OutOfMemoryError" in d["exception"])'
+"$dsdos" java generate java/jdk/pufferfish --param depth=10 --out pf.bin
+"$dsdos" java test java/jdk/pufferfish --in pf.bin | check "test pufferfish --in" 'd["outcome"] == "completed" and d["payload_bytes"] == '"$(wc -c < pf.bin)"
 "$dsdos" java test java/jdk/serialdos --param depth=60 --timeout 3 | check "test timeout" 'd["outcome"] == "timeout"'
 "$dsdos" java generate java/jdk/serialdos --param depth=10 --out p.bin
 "$dsdos" java test java/jdk/serialdos --in p.bin | check "test --in" 'd["outcome"] == "completed" and d["payload_bytes"] == '"$(wc -c < p.bin)"

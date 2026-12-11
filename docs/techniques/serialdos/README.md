@@ -5,7 +5,7 @@ weight: 10
 
 ## Summary
 
-SerialDOS is a technique that makes a deserializer rebuild an object graph with shared references and then traverse every path of that graph with a recursive method, such as a hash code computation. The number of paths, and with it the CPU time, grows exponentially with the depth of the graph, while the graph itself grows only polynomially. Attacks whose method also accumulates memory along the paths are classified separately, as *Pufferfish* (see [Requirements](#requirements)). On Java, a payload of a few kilobytes keeps a thread busy for longer than any server waits.
+SerialDOS is a technique that makes a deserializer rebuild an object graph with shared references and then traverse every path of that graph with a recursive method, such as a hash code computation. The number of paths, and with it the CPU time, grows exponentially with the depth of the graph, while the graph itself grows only polynomially. Attacks whose method also accumulates memory along the paths are classified separately, as [Pufferfish](../pufferfish/README.md) (see [Requirements](#requirements)). On Java, a payload of a few kilobytes keeps a thread busy for longer than any server waits.
 
 Wouter Coekaerts published the technique for Java in 2015 [[1]](#references). Dietrich et al. analyzed it as a combination of general features and drew the distinction from Pufferfish [[2]](#references). This page follows their abstraction.
 
@@ -47,7 +47,7 @@ The graph itself must be acyclic, or the child-recursive method reaches the limi
 
 Invoking a child-recursive method on an object invokes it on the objects that the object refers to. Here the program also holds no more memory after the method returns than before. The method computes the hash code of a collection from the hash codes of its elements every time the hash code is requested, without caching and without a guard against repeated visits. Any class with such a hash code can serve as a node: hash-based sets, but also lists, whose hash code depends on their elements as well.
 
-A child-recursive method that does accumulate resources, called *resource-monotonic* in the paper, makes a different technique. *Pufferfish* uses string conversion, whose result grows with every path, and exhausts memory as well as time [[2]](#references). This repository counts a payload as SerialDOS only when its method isn't resource-monotonic, and doesn't document Pufferfish yet. One payload can have the features of both: if its trampoline asks for the hash codes of the nodes before converting them to strings, and their hash codes are child-recursive too, the computation of SerialDOS runs first.
+A child-recursive method that does accumulate resources, called *resource-monotonic* in the paper, makes a different technique. [Pufferfish](../pufferfish/README.md) uses string conversion, whose result grows with every path, and exhausts memory as well as time [[2]](#references). This repository counts a payload as SerialDOS only when its method isn't resource-monotonic. One payload can have the features of both: if its trampoline asks for the hash codes of the nodes before converting them to strings, and their hash codes are child-recursive too, the computation of SerialDOS runs first.
 
 ### Trampoline
 
