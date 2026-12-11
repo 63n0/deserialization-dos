@@ -41,3 +41,5 @@ rules:
     pattern: /イテレーター/
   - expected: ワーカー
     pattern: /ワーカ(?!ー)/
+  - expected: child-recursive な
+    pattern: 子に再帰する

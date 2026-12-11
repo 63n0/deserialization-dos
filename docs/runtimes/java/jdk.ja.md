@@ -1,6 +1,6 @@
 ---
 title: jdk (Java)
-source-commit: 9473c58f51a5
+source-commit: 66a9a7bfb18e
 ---
 
 `jdk` は、JDK に組み込まれた直列化です。`java.io.ObjectOutputStream` がオブジェクトグラフを書き出し、`java.io.ObjectInputStream` がそれを読み戻します。
