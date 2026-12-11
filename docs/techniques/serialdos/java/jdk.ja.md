@@ -1,6 +1,6 @@
 ---
 title: Java の jdk における SerialDOS
-source-commit: eda8a1c9ff59
+source-commit: 6aae621321d5
 ---
 
 識別子：`java/jdk/serialdos`
@@ -19,11 +19,7 @@ source-commit: eda8a1c9ff59
 
 ### トランポリン
 
-`jdk` では、`ObjectInputStream` がオブジェクトを再構築する際に実行するコールバックがトランポリンになります。クラスが private な `readObject` メソッドを持てば、`ObjectInputStream.readObject` はそれを呼び出します（[再構築中のコールバック](../../../runtimes/java/jdk.ja.md#再構築中のコールバック)を参照）。標準ライブラリのハッシュに基づくコレクションは、このメソッドで要素やキーをハッシュテーブルへ入れ直します。そのため、下のスレッドダンプのとおり、`ObjectInputStream.readObject` から各ノードの `hashCode()` まで呼び出しがつながります。
-
-このようなコレクションは、`HashSet`、`LinkedHashSet`、`HashMap`、`LinkedHashMap`、`Hashtable`、`Properties`、`ConcurrentHashMap` です。Java 9 以降では、`ImmutableCollections$SetN` と `ImmutableCollections$MapN` もトランポリンです。これらは `java.util.CollSer` として書かれ、その `readResolve` が要素から新たに作り直します。Map の場合、ノードはそのキーです。これらをフィールドに持つクラスもトランポリンになります。`ObjectInputStream` は、そのクラスを読む途中でフィールドを再構築し、フィールドのコールバックを実行するからです。逆直列化の際にどのコレクションがハッシュ、比較、等価性の判定をするかは、[`jdk` のページ](../../../runtimes/java/jdk.ja.md#再構築中のコールバック)にまとめています。
-
-dsdos が提供するノードとトランポリンのクラス（[Java 向けの dsdos](../../../../tools/java/README.md#parameters-of-javajdkserialdos)）は、どの組み合わせでも Java 8、11、17、21、25 で逆直列化され、再帰します。クラスの選択が主に効くのは、[クラスの許可リスト](#クラスを制限する)に対してです。処理量も定数倍変わります。ハッシュに基づくノードは再構築の際に自分の要素もハッシュしますが、List のノードはしません。
+`jdk` では、`ObjectInputStream` がオブジェクトを再構築する際に実行するコールバックがトランポリンになります。クラスが private な `readObject` メソッドを持てば、`ObjectInputStream.readObject` はそれを呼び出します（[再構築中のコールバック](../../../runtimes/java/jdk.ja.md#再構築中のコールバック)を参照）。標準ライブラリのハッシュに基づくコレクションは、このメソッドで要素やキーをハッシュテーブルへ入れ直します。そのため、`ObjectInputStream.readObject` から各ノードの `hashCode()` まで呼び出しがつながります。
 
 元のペイロード[[1]](#参考文献)を逆直列化している最中のスレッドダンプは、次の呼び出し経路を示します。`AbstractSet.hashCode` が段ごとに1回ずつ繰り返されます。
 
@@ -37,6 +33,10 @@ java.util.HashSet.readObject(HashSet.java:354)
 ...
 java.io.ObjectInputStream.readObject(...)
 ```
+
+このようなコレクションは、`HashSet`、`LinkedHashSet`、`HashMap`、`LinkedHashMap`、`Hashtable`、`Properties`、`ConcurrentHashMap` です。Java 9 以降では、`ImmutableCollections$SetN` と `ImmutableCollections$MapN` もトランポリンです。これらは `java.util.CollSer` として書かれ、その `readResolve` が要素から新たに作り直します。Map の場合、ノードはそのキーです。これらをフィールドに持つクラスもトランポリンになります。`ObjectInputStream` は、そのクラスを読む途中でフィールドを再構築し、フィールドのコールバックを実行するからです。逆直列化の際にどのコレクションがハッシュ、比較、等価性の判定をするかは、[`jdk` のページ](../../../runtimes/java/jdk.ja.md#再構築中のコールバック)にまとめています。
+
+dsdos が提供するノードとトランポリンのクラス（[Java 向けの dsdos](../../../../tools/java/README.md#parameters-of-javajdkserialdos)）は、どの組み合わせでも Java 8、11、17、21、25 で逆直列化され、再帰します。クラスの選択が主に効くのは、[クラスの許可リスト](#クラスを制限する)に対してです。処理量も定数倍変わります。ハッシュに基づくノードは再構築の際に自分の要素もハッシュしますが、List のノードはしません。
 
 ### ペイロードの書き出し
 
