@@ -33,6 +33,10 @@ DSDOS_IMAGE=dsdos-java:jdk8 ./dsdos java test java/jdk/serialdos --param depth=2
 
 `cycle=self` wraps the graph in a collection that contains itself, which multiplies the cost until the stack overflows (see [Amplification with a cycle](../../docs/techniques/serialdos/README.md#amplification-with-a-cycle)).
 
+The graph is built from the root down through the public methods of the collections, so building it never computes the exponential hash codes. With `cycle=self`, the collection that contains itself receives the first level and then itself, so that it iterates the graph first when it is a list or a `LinkedHashSet`.
+
+`marker` chooses which nodes carry a string that makes them unequal to their siblings (`"1"`, `"2"`, ... in every node but the first of a level). A set or a map keeps one of several equal elements, and the nodes of a level are equal while they are being built. `all` (the default) adds the strings to every level; `needed` adds them only where the parent is a set or a map, which removes them below list nodes and reduces the number of objects a filter counts. See [Building the payload](../../docs/techniques/serialdos/java.md#building-the-payload).
+
 ## Running the image directly
 
 ```bash

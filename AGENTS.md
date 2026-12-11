@@ -120,7 +120,7 @@ Follow [`tools/SPEC.md`](tools/SPEC.md). In short:
 
 - One implementation per runtime, written in that runtime's language, under `tools/<runtime>/`, shipped as a Docker image whose entrypoint is the tool.
 - Subcommands `list`, `describe`, `generate` and `test`, with the same options on every runtime.
-- Technique parameters are passed as `--param key=value`. Reuse the shared names in the SPEC's vocabulary (`depth`, `width`, `count`, `declared-length`, `size`, `node`, `trampoline`, `cycle`). Where the class of a part of the payload can vary, expose it as a choice parameter, so that a payload can be shaped to what a target admits. Add a new name to the vocabulary in the same change that introduces it.
+- Technique parameters are passed as `--param key=value`. Reuse the shared names in the SPEC's vocabulary (`depth`, `width`, `count`, `declared-length`, `size`, `node`, `trampoline`, `cycle`, `marker`). Where the class of a part of the payload can vary, expose it as a choice parameter, so that a payload can be shaped to what a target admits. Add a new name to the vocabulary in the same change that introduces it.
 - `test` deserializes in a child process with its own time and memory limits, so the image is safe even when run without the wrapper's Docker limits.
 
 ## Labs (`labs/`)

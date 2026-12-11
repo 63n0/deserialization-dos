@@ -30,6 +30,17 @@ for node in hashset linkedhashset arraylist linkedlist vector copyonwritearrayli
 done
 "$dsdos" java test java/jdk/serialdos --param node=arraylist --param cycle=self --param depth=4 --timeout 30 \
   | check "test cycle=self ends in a stack overflow" 'd["outcome"] == "exception" and "StackOverflowError" in d["exception"]'
+for node in hashset linkedhashset arraylist linkedlist vector copyonwritearraylist; do
+  "$dsdos" java test java/jdk/serialdos --param node=$node --param marker=needed --param width=3 --param depth=4 --timeout 30 \
+    | check "test node=$node marker=needed" 'd["outcome"] == "completed"'
+done
+"$dsdos" java test java/jdk/serialdos --param node=arraylist --param marker=needed --param cycle=self --param depth=4 --timeout 30 \
+  | check "test marker=needed cycle=self ends in a stack overflow" 'd["outcome"] == "exception" and "StackOverflowError" in d["exception"]'
+size() { "$dsdos" java generate java/jdk/serialdos "$@" --out - | wc -c; }
+[ "$(size --param node=hashset --param marker=needed)" -eq "$(size --param node=hashset)" ] \
+  && echo "ok: marker=needed keeps every marker under sets" || { echo "FAIL: marker=needed with hashset" >&2; exit 1; }
+[ "$(size --param node=arraylist --param marker=needed)" -lt "$(size --param node=arraylist)" ] \
+  && echo "ok: marker=needed drops markers under lists" || { echo "FAIL: marker=needed with arraylist" >&2; exit 1; }
 "$dsdos" java test java/jdk/serialdos --param depth=60 --timeout 3 | check "test timeout" 'd["outcome"] == "timeout"'
 "$dsdos" java generate java/jdk/serialdos --param depth=10 --out p.bin
 "$dsdos" java test java/jdk/serialdos --in p.bin | check "test --in" 'd["outcome"] == "completed" and d["payload_bytes"] == '"$(wc -c < p.bin)"
