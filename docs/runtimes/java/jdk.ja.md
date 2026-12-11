@@ -20,7 +20,7 @@ Java の直列化は、アプリケーションが直接使うだけでなく、
 - `java.util.HashSet.readObject` は、空の `HashMap`（`LinkedHashSet` では `LinkedHashMap`）を作り、要素を1つずつ読んではそこに入れます。要素を入れると、その `hashCode()` が呼ばれます。同じハッシュ値の要素がほかにあれば、`equals()` も呼ばれます。
 - `HashMap` などの Map は、キーについて同じことをします。対象は `HashMap`、`LinkedHashMap`、`Hashtable`、`Properties`、`ConcurrentHashMap`、`ConcurrentHashMap$KeySetView` です。値はハッシュしません。
 - Java 9 以降の `ImmutableCollections$SetN` と `$MapN` は、`java.util.CollSer` として書かれます。要素から新たに作られるので、要素をハッシュします。要素が2つの `$Set12` は、代わりに `equals()` を呼びます。
-- `PriorityQueue`、`PriorityBlockingQueue`、`ConcurrentSkipListSet` は、`compareTo` またはコンパレータで要素を比較します。
+- `PriorityQueue`、`PriorityBlockingQueue`、`ConcurrentSkipListSet` は、`compareTo` 又はコンパレータで要素を比較します。
 - `CopyOnWriteArraySet` は、要素の `equals()` を呼びます。
 - `TreeMap` と `TreeSet` は、要素を整列済みの順序で読み、比較せずに木を作ります。
 - `IdentityHashMap` は同一性のハッシュ値を使い、キーのメソッドを呼びません。
@@ -55,17 +55,17 @@ Java の直列化は、アプリケーションが直接使うだけでなく、
 
 - クラス名は、そのクラスを受け付けます。`!` を前に付けると、そのクラスを拒否します。
 - `.*` で終わる名前はパッケージに、`.**` で終わる名前はパッケージとそのサブパッケージに一致します。
-- `!*` は、それより前で受け付けなかったものをすべて拒否します。
+- `!*` は、それより前で受け付けなかったものを全て拒否します。
 - 配列は、要素の型でパターンと照合します。
 - 文字列は、クラスのパターンと照合しません。
 
 配列の扱いのため、`java.util.HashSet` を受け付けるパターンは `java.util.Map$Entry` も受け付ける必要があります。`HashSet.readObject` がこの型の配列を検証させるからです。同様に、`java.util.ArrayList` を受け付けるパターンは `java.lang.Object` も受け付ける必要があります。
 
-**JEP 415**（Java 17）は、フィルタのファクトリを追加しました。ファクトリを使うと、アプリケーションはプロセス全体で1つのフィルタを使う代わりに、コンテキストごとにフィルタを選べます。たとえば、スレッドや入力点ごとに選べます。ファクトリは関数で、プロパティ `jdk.serialFilterFactory` か `ObjectInputFilter.Config.setSerialFilterFactory` で設定します。新しい `ObjectInputStream` ごとに呼ばれ、ストリーム固有のフィルタが設定されたときにも呼ばれます。そして、そのストリームで使うフィルタを返します。同じ JEP は、フィルタを作ったり組み合わせたりするメソッドも追加しました。`ObjectInputFilter.allowFilter`、`rejectFilter`、`merge`、`rejectUndecidedClass` です。Java 11 にはどれもなく、プロパティ `jdk.serialFilterFactory` は警告なしに無視されます。
+**JEP 415**（Java 17）は、フィルタのファクトリを追加しました。ファクトリを使うと、アプリケーションはプロセス全体で1つのフィルタを使う代わりに、コンテキストごとにフィルタを選べます。例えば、スレッドや入力点ごとに選べます。ファクトリは関数で、プロパティ `jdk.serialFilterFactory` か `ObjectInputFilter.Config.setSerialFilterFactory` で設定します。新しい `ObjectInputStream` ごとに呼ばれ、ストリーム固有のフィルタが設定されたときにも呼ばれます。そして、そのストリームで使うフィルタを返します。同じ JEP は、フィルタを作ったり組み合わせたりするメソッドも追加しました。`ObjectInputFilter.allowFilter`、`rejectFilter`、`merge`、`rejectUndecidedClass` です。Java 11 にはどれもなく、プロパティ `jdk.serialFilterFactory` は警告なしに無視されます。
 
 ## 複雑さの制限
 
-JEP 290 のパターンでは、制限も設定できます。プロセス全体のパターンは、制限をすべてのストリームに適用します。制限は、フィルタが呼ばれるたびに検査されます。
+JEP 290 のパターンでは、制限も設定できます。プロセス全体のパターンは、制限を全てのストリームに適用します。制限は、フィルタが呼ばれるたびに検査されます。
 
 - `maxdepth` は、オブジェクトの入れ子の深さを制限します。ルートのオブジェクトが深さ 1 で、別のオブジェクトの中で読まれるオブジェクトは1段深くなります。
 - `maxrefs` は、オブジェクトと後方参照数を制限します。

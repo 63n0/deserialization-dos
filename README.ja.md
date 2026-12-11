@@ -49,7 +49,7 @@ dsdos で、処理系の手法の一覧、手法の説明、ペイロードの�
 ./dsdos java test java/jdk/serialdos --param depth=26 --timeout 30 --memory 512m
 ```
 
-ラッパーの実行には Docker が必要です。各イメージは、ラッパーを使わずに単体でも利用できます。コマンドラインは [`tools/README.md`](tools/README.md)、すべての実装が従う仕様は [`tools/SPEC.md`](tools/SPEC.md) を参照してください。
+ラッパーの実行には Docker が必要です。各イメージは、ラッパーを使わずに単体でも利用できます。コマンドラインは [`tools/README.md`](tools/README.md)、全ての実装が従う仕様は [`tools/SPEC.md`](tools/SPEC.md) を参照してください。
 
 ## 責任ある利用
 

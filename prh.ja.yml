@@ -62,3 +62,45 @@ rules:
     pattern: 参照の数
   - expected: 非チェック例外
     pattern: /非検査例外|未チェック例外/
+  # Adverbs and conjunctions that the Japanese official document rules
+  # (公用文における漢字使用等について, 2010) write in kanji. Words whose kana
+  # form is also correct in another use, such as さらに (conjunction) and
+  # もっとも (conjunction), are left out.
+  - expected: 例えば
+    pattern: たとえば
+  - expected: 既に
+    pattern: すでに
+  - expected: 全て
+    pattern: すべて
+  - expected: 及び
+    pattern: および
+  - expected: 又は
+    pattern: または
+  - expected: 若しくは
+    pattern: もしくは
+  - expected: 並びに
+    pattern: ならびに
+  - expected: 特に
+    pattern: とくに
+  - expected: 必ず
+    pattern: かならず
+  - expected: 再び
+    pattern: ふたたび
+  - expected: 全く
+    pattern: まったく
+  - expected: 僅か
+    pattern: わずか
+  - expected: 恐らく
+    pattern: おそらく
+  - expected: 極めて
+    pattern: きわめて
+  - expected: 常に
+    pattern: つねに
+  - expected: 直ちに
+    pattern: ただちに
+  - expected: 互いに
+    pattern: たがいに
+  - expected: 少し
+    pattern: すこし
+  - expected: 分か$1
+    pattern: /わか([らりるれろっ])/
