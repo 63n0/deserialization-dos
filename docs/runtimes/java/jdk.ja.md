@@ -1,6 +1,6 @@
 ---
 title: jdk (Java)
-source-commit: 64e1a7e6c2ad
+source-commit: 5554c709f23e
 ---
 
 `jdk` は、JDK に組み込まれた直列化です。`java.io.ObjectOutputStream` がオブジェクトグラフを書き出し、`java.io.ObjectInputStream` がそれを読み戻します[[4]](#参考文献)。
@@ -43,11 +43,14 @@ Java 21 では、別のオブジェクトを保持するオブジェクトの場
 - **`hashCode()`（不変コレクション）**：`ImmutableCollections$SetN`、`ImmutableCollections$MapN`
 - **`equals()`**：`CopyOnWriteArraySet`、要素が2つの `ImmutableCollections$Set12`
 - **`compareTo()` 又はコンパレータ**：`PriorityQueue`、`PriorityBlockingQueue`、`ConcurrentSkipListSet`
-- **呼ばない**：`TreeMap`、`TreeSet`、`IdentityHashMap`、`ArrayList`、`LinkedList`、`Vector`、`ArrayDeque`、`Collections$SingletonSet`
+- **自身では呼ばない（Set と Map）**：`TreeMap`、`TreeSet`、`IdentityHashMap`、`Collections$SingletonSet`
+- **自身では呼ばない（List とキュー）**：`ArrayList`、`LinkedList`、`Vector`、`ArrayDeque`
 
 ハッシュに基づくコレクションが `hashCode()` を呼ぶのは、ハッシュテーブルを作り直すからです。等しいハッシュ値の要素があれば、`equals()` も呼びます。`HashSet.readObject` は、空の `HashMap`（`LinkedHashSet` では `LinkedHashMap`）を作り、要素を1つずつ読んではそこに入れます[[7]](#参考文献)。Map がハッシュするのはキーで、値ではありません。
 
 ほかのコレクションは、作り直し方が異なります。不変コレクションは、`java.util.CollSer` が新たに作ります。`TreeMap` と `TreeSet` は要素を整列済みの順序で読み、比較せずに木を作ります。`IdentityHashMap` は同一性のハッシュ値を使います。
+
+最後の2項目のコレクションも、中身ごと安全なわけではありません。自身では要素のメソッドを呼びませんが、各要素はそれぞれのコールバックで再構築されます。そのため、`ArrayList` や `TreeMap` の中の `HashSet` は、やはり要素をハッシュします。また、逆直列化が終わった後、アプリケーションがコレクションを使えば、要素のメソッドが呼ばれます。例えば `TreeMap.get` は比較をします[[14]](#参考文献)。
 
 これらのコレクションをフィールドに持つクラスも、同じメソッドを呼びます。そのフィールドと一緒に再構築されるからです。これらの呼び出しは、呼ばれた回数を数える要素を使って、Java 8、11、17、21、25 のどれでも同じように観測しました。コレクションが要素を受け取る時点で、要素はそれが含むものも含めて完成しています[[7]](#参考文献)。
 
@@ -142,3 +145,4 @@ Java 21 で `maxarray=1000`、ヒープ 256 MiB のもと、要素数を1億と�
 11. Guava, `AtomicDoubleArray` source: <https://github.com/google/guava/blob/master/guava/src/com/google/common/util/concurrent/AtomicDoubleArray.java>
 12. `java.lang.Object.finalize()` (Java SE API): <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Object.html#finalize()>
 13. JEP 421, *Deprecate Finalization for Removal*: <https://openjdk.org/jeps/421>
+14. `java.util.TreeMap` (Java SE API): <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/TreeMap.html>
