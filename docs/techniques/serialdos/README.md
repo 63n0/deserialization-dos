@@ -45,7 +45,7 @@ The graph itself must be acyclic, or the child-recursive method reaches the limi
 
 ### Child-recursive method
 
-Invoking a child-recursive method on an object invokes it on the object's successors in the graph. Here the program also holds no more memory after the method returns than before. The method computes the hash code of a collection from the hash codes of its elements every time the hash code is requested, without caching and without a guard against repeated visits. Any class with such a hash code can serve as a node: hash-based sets, but also lists, whose hash code depends on their elements as well.
+Invoking a child-recursive method on an object invokes it on the objects that the object refers to. Here the program also holds no more memory after the method returns than before. The method computes the hash code of a collection from the hash codes of its elements every time the hash code is requested, without caching and without a guard against repeated visits. Any class with such a hash code can serve as a node: hash-based sets, but also lists, whose hash code depends on their elements as well.
 
 A child-recursive method that does accumulate resources, called *resource-monotonic* in the paper, makes a different technique. *Pufferfish* uses string conversion, whose result grows with every path, and exhausts memory as well as time [[2]](#references). This repository counts a payload as SerialDOS only when its method is not resource-monotonic, and does not document Pufferfish yet. One payload can have the features of both: if its trampoline asks for the hash codes of the nodes before converting them to strings, and their hash codes are child-recursive too, the computation of SerialDOS runs first.
 
@@ -183,13 +183,13 @@ A limit on the size of the stream is not effective against this technique, becau
 
 A time limit on deserialization bounds how long a payload occupies a thread, if the computation actually stops at the limit. Whether it stops depends on the cancellation model of the runtime.
 
-Under cooperative cancellation, a timeout often leaves the computation running. Cooperative cancellation means that the running code itself checks for a request to stop and ends its work when it finds one. If the child-recursive method has no such check, the deserializing thread keeps running after the timeout.
+**Cooperative cancellation** often leaves the computation running after a timeout. It means that the running code itself checks for a request to stop and ends its work when it finds one. If the child-recursive method has no such check, the deserializing thread keeps running after the timeout.
 
-Forced termination of a thread or task, where the runtime offers it, stops the computation at any point. It can leave shared state, such as locks and partly updated objects, inconsistent.
+**Forced termination** of a thread or task, where the runtime offers it, stops the computation at any point. It can leave shared state, such as locks and partly updated objects, inconsistent.
 
-A separate process that is killed after the limit stops the work on any runtime. It costs a process per call and a way to pass the result back.
+**A separate process** that is killed after the limit stops the work on any runtime. It costs a process per call and a way to pass the result back.
 
-Inserting a check for a request to stop into the child-recursive methods makes them stoppable under cooperative cancellation, as shown for Java with AspectJ [[2]](#references). Only the methods that receive the check are stopped, so a node class without the check keeps running, and the runtime library of the whole application is modified.
+**Inserting a check** for a request to stop into the child-recursive methods makes them stoppable under cooperative cancellation, as shown for Java with AspectJ [[2]](#references). Only the methods that receive the check are stopped, so a node class without the check keeps running, and the runtime library of the whole application is modified.
 
 > **Note:** A time limit does not bound memory. A child-recursive method that accumulates memory, as in Pufferfish, can exhaust the memory of the process before the time limit is reached; only a separate process also isolates that.
 
