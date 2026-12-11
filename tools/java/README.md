@@ -1,6 +1,6 @@
-# Java tool
+# dsdos for Java
 
-Payload generator for Java, written in Java, compiled for Java 8 and without dependencies. For the command line shared by all tools, see [Tools](../README.md).
+Payload generator for Java, written in Java, compiled for Java 8 and without dependencies. For the command line shared by all runtimes, see [dsdos](../README.md).
 
 ## Techniques
 
@@ -50,7 +50,8 @@ Any `node` works with any `trampoline`, so a payload can be shaped to the classe
 How the generator builds the graph:
 
 - From the root down, through the public methods of the collections, so that building it never computes the exponential hash codes.
-- With `marker=all`, every collection but the first of a level holds a string (`"1"`, `"2"`, ...). A set or a map keeps one of several equal elements, and the collections of a level are equal while they are built. `marker=needed` adds the strings only where the parent is a set or a map, which removes them below list nodes and lowers the number of objects a filter counts.
+- With `marker=all`, every collection but the first of a level holds a string (`"1"`, `"2"`, ...), because a set or a map keeps one of several equal elements and the collections of a level are equal while they are built.
+- With `marker=needed`, only collections whose parent is a set or a map hold the strings. This removes them below list nodes and lowers the number of objects a filter counts.
 - With `cycle=self`, the root holds one collection of the `node` class, which receives the first level and then itself, so that a list or a `LinkedHashSet` iterates the graph before itself (see [Amplification with a cycle](../../docs/techniques/serialdos/java.md#amplification-with-a-cycle)).
 
 ## Build and JDK versions
@@ -76,10 +77,12 @@ DSDOS_IMAGE=dsdos-java:jdk8 ./dsdos java test java/jdk/serialdos --param depth=2
 | Item | On Java |
 |---|---|
 | Deserialization | `ObjectInputStream.readObject` in a child JVM |
-| `--memory` | The child's maximum heap (`-Xmx`). Exceeding it gives `exception` with `java.lang.OutOfMemoryError`. The JVM needs memory beyond the heap, so a container limit should leave room for it. |
+| `--memory` | The child's maximum heap (`-Xmx`); exceeding it gives `exception` with `java.lang.OutOfMemoryError` |
 | `--timeout` | Kills the child JVM; the outcome is `timeout` |
 | `elapsed_ms` | Measured inside the child around `readObject`; for `timeout`, from the start of the child |
 | `peak_memory_bytes` | Peak resident set size (`VmHWM`) of the child JVM, sampled every 50 ms |
+
+The JVM needs memory beyond the heap, so a container limit for `test` should leave room above `--memory`.
 
 The child inherits `JAVA_TOOL_OPTIONS`, so serialization filters can be applied to it:
 

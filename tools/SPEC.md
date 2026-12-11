@@ -1,18 +1,18 @@
-# Tool specification
+# dsdos specification
 
-Every payload generator in `tools/` follows this specification, whatever its language. The goal is that a user who knows one runtime's tool can use every other one.
+Every implementation of dsdos in `tools/` follows this specification, whatever its language. The goal is that a user who knows dsdos on one runtime can use it on every other one.
 
 ## Principles
 
-- **Generate and test only.** A tool writes payloads to files and can deserialize them locally. It never opens a network connection and never sends a payload anywhere.
+- **Generate and test only.** dsdos writes payloads to files and can deserialize them locally. It never opens a network connection and never sends a payload anywhere.
 - **Same command line everywhere.** Subcommands, options, output formats and exit codes are identical across runtimes. Only the techniques and their parameters differ.
-- **The image is the tool.** Each runtime is a Docker image whose entrypoint is the tool. The wrapper `./dsdos` is a convenience; the image works without it.
+- **The image is dsdos.** Each runtime is a Docker image whose entrypoint is dsdos. The wrapper `./dsdos` is a convenience; the image works without it.
 
 ## Layout
 
 ```
 tools/
-  README.md          How to use the tools
+  README.md          How to use dsdos
   SPEC.md            This file
   <runtime>/
     Dockerfile       Builds the image dsdos-<runtime>
@@ -44,8 +44,8 @@ docker run --rm --network none -v "$PWD:/work" dsdos-java <subcommand> [options]
 ```
 
 - The working directory inside the image is `/work`. Relative paths in `--out` and `--in` are resolved against it.
-- The tool runs as a non-root user. To make output files belong to you, add `--user "$(id -u):$(id -g)"`.
-- For `test`, the recommended flags are `--network none --memory <size> --cpus <n>`. The tool also enforces its own limits (see [`test`](#test)), so it stays bounded without them.
+- dsdos runs as a non-root user. To make output files belong to you, add `--user "$(id -u):$(id -g)"`.
+- For `test`, the recommended flags are `--network none --memory <size> --cpus <n>`. dsdos also enforces its own limits (see [`test`](#test)), so it stays bounded without them.
 
 Image tags and registry publishing are not decided yet.
 
@@ -53,7 +53,7 @@ Image tags and registry publishing are not decided yet.
 
 Techniques are addressed as `<runtime>/<serializer>/<technique>`, for example `java/jdk/serialdos`. The same identifier is used in `docs/` and `labs/`.
 
-A tool accepts only identifiers of its own runtime. Any other identifier is an unknown technique (exit code 3).
+Each implementation accepts only identifiers of its own runtime. Any other identifier is an unknown technique (exit code 3).
 
 ## Subcommands
 
@@ -63,7 +63,7 @@ A tool accepts only identifiers of its own runtime. Any other identifier is an u
 list [--json]
 ```
 
-Lists the techniques the tool supports: identifier, one-line summary and the path of its document.
+Lists the techniques the implementation supports: identifier, one-line summary and the path of its document.
 
 ### `describe`
 
@@ -96,13 +96,13 @@ test <id> [--param <key>=<value> ...] [--in <path>] [--timeout <seconds>] [--mem
 
 Deserializes a payload inside the image and reports what happened.
 
-- Without `--in`, the tool generates the payload from `<id>` and `--param`, then deserializes it. With `--in`, it reads a payload produced earlier by `generate` (raw encoding).
-- Deserialization runs in a **child process** with limits enforced by the tool: wall-clock time (`--timeout`, default `30`) and memory (`--memory`, default `512m`). Each runtime uses its own way to enforce the memory limit, for example `-Xmx` for Java or `setrlimit` for Python.
-- The tool reports one of these outcomes:
+- Without `--in`, dsdos generates the payload from `<id>` and `--param`, then deserializes it. With `--in`, it reads a payload produced earlier by `generate` (raw encoding).
+- Deserialization runs in a **child process** with limits enforced by dsdos: wall-clock time (`--timeout`, default `30`) and memory (`--memory`, default `512m`). Each runtime uses its own way to enforce the memory limit, for example `-Xmx` for Java or `setrlimit` for Python.
+- dsdos reports one of these outcomes:
   - `completed`: deserialization returned.
   - `exception`: it threw. The exception type is reported (for example `java.lang.StackOverflowError` or `java.lang.OutOfMemoryError`).
   - `timeout`: the time limit was reached and the child was killed.
-  - `oom-killed`: the child was killed for exceeding memory (by the tool's limit or by the operating system).
+  - `oom-killed`: the child was killed for exceeding memory (by the limit of dsdos or by the operating system).
 
 `test` always prints its result as JSON.
 
@@ -132,7 +132,7 @@ Parameters differ from technique to technique, but a parameter that means one of
 | `node` | Class of the objects that make up the repeated part of the graph (a choice) |
 | `trampoline` | Class whose deserialization callback starts the expensive computation (a choice) |
 | `cycle` | Whether and how the payload adds a cycle to the graph, e.g. `none` or `self` (a choice) |
-| `marker` | Which nodes carry a value that only makes them unequal to their siblings, e.g. `all` or `needed` (a choice) |
+| `marker` | Which nodes carry a value that makes them unequal to their siblings, e.g. `all` or `needed` (a choice) |
 
 To introduce a new name, add it to this table in the same change. Technique-specific parameters are expected; keep their names consistent across runtimes when they mean the same thing.
 

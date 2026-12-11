@@ -32,7 +32,10 @@
     "en-capitalization": {
       "allowHeading": true,
       "allowLists": true,
-      "allowFigures": true
+      "allowFigures": true,
+      "allowWords": [
+        "dsdos"
+      ]
     },
     "no-start-duplicated-conjunction": true,
     "common-misspellings": true,
@@ -49,6 +52,15 @@
       "rulePaths": [
         "./prh.en.yml"
       ]
+    },
+    "list-size": {
+      "maxItems": 8,
+      "maxItemLength": 300
+    },
+    "table-size": {
+      "maxRows": 12,
+      "maxColumns": 7,
+      "maxCellLength": 100
     }
   }
 }

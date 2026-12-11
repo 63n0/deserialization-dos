@@ -1,14 +1,14 @@
-# Tools
+# dsdos
 
-The tools generate deserialization payloads and deserialize them locally, to measure what a payload does. They never open a network connection and never send a payload anywhere. Each runtime has its own tool, written in that runtime's language and shipped as a Docker image, and every tool has the same command line.
+dsdos generates deserialization payloads and deserializes them locally, to measure what a payload does. It never opens a network connection and never sends a payload anywhere. Each runtime has its own implementation, written in that runtime's language and shipped as a Docker image, and every tool has the same command line.
 
-This page explains how to use the tools. [`SPEC.md`](SPEC.md) is the contract that every implementation follows.
+This page explains how to use dsdos. [`SPEC.md`](SPEC.md) is the contract that every implementation follows.
 
 ## Runtimes
 
 | Runtime | Image | Techniques | Notes |
 |---|---|---|---|
-| Java | `dsdos-java` | `java/jdk/serialdos` | [Java tool](java/README.md) |
+| Java | `dsdos-java` | `java/jdk/serialdos` | [dsdos for Java](java/README.md) |
 
 ## Quick start
 
@@ -32,7 +32,7 @@ The wrapper `./dsdos` at the repository root builds the image on first use and r
 | `list` | Lists the techniques of the runtime, with a summary and the document of each |
 | `describe <id>` | Shows one technique and its parameters: type, default, range or choices |
 | `generate <id>` | Writes a payload to a file or to standard output |
-| `test <id>` | Deserializes a payload in a child process with time and memory limits, and reports the outcome as JSON |
+| `test <id>` | Deserializes a payload in a limited child process and reports the outcome as JSON |
 
 A technique is addressed as `<runtime>/<serializer>/<technique>`, the same identifier as in the [documentation](../docs/README.md), for example `java/jdk/serialdos`.
 
@@ -96,11 +96,11 @@ The object also reports the payload size (`payload_bytes`), the time (`elapsed_m
 
 ## Running an image without the wrapper
 
-The image's entrypoint is the tool, so it takes the same subcommands and options:
+The image's entrypoint is dsdos, so it takes the same subcommands and options:
 
 ```bash
 docker run --rm --network none --user "$(id -u):$(id -g)" -v "$PWD:/work" \
   dsdos-java generate java/jdk/serialdos --out serialdos.bin
 ```
 
-For `test`, add `--memory` and `--cpus` to the container. The tool enforces its own time and memory limits on the child process as well, so it stays bounded without them. Run payloads only in these containers or in the [labs](../labs/README.md) on your own machine.
+For `test`, add `--memory` and `--cpus` to the container. dsdos enforces its own time and memory limits on the child process as well, so it stays bounded without them. Run payloads only in these containers or in the [labs](../labs/README.md) on your own machine.

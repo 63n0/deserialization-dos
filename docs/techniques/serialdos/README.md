@@ -31,21 +31,31 @@ A cycle multiplies the cost of a SerialDOS graph by the number of recursion leve
 
 The order of the elements decides whether the amplification happens. In the figure, `s` is drawn as its slots of references: the first two refer to the first level of the graph and the last one to `s` itself. If `s` visits the graph first, each level of the recursion pays the full cost of the graph before it recurses. If `s` visits itself first, the recursion reaches the end of the stack before it hashes any of the graph, and the cost stays small. A collection that keeps the order of its elements makes the order predictable.
 
-The recursion ends with a stack overflow error, but only after every level of it has paid the full cost of the graph. On Java, a graph that takes less than a tenth of a second on its own, such as width 3 and depth 10, then takes seconds. The amplification needs only one more object and one back-reference, so it barely changes the depth and the number of references that a filter sees.
+The recursion ends with `StackOverflowError`, but only after every level of it has paid the full cost of the graph. On Java, a graph that takes less than a tenth of a second on its own, such as width 3 and depth 10, then takes seconds. The amplification needs only one more object and one back-reference, so it barely changes the depth and the number of references that a filter sees.
 
 ## Requirements
 
-The technique combines the following features [[2]](#references). The technique works only when every one of them is present.
+The technique combines three features [[2]](#references): a many-to-many pattern in the object graph, a child-recursive method that does not accumulate resources, and a trampoline. It works only when every one of them is present.
 
-- **A many-to-many pattern in the object graph.** Objects of the same type have more than one predecessor and more than one successor. Here every collection below the root is an element of $w$ collections and contains $w$ collections. This needs a serializer that preserves shared references. A serializer that writes every occurrence of an object separately would make the payload grow as fast as the computation.
-- **A child-recursive method that does not accumulate resources.** Invoking it on an object invokes it on the object's successors in the graph, and after it returns, the program holds no more memory than before. Here the method computes the hash code of a collection from the hash codes of its elements every time the hash code is requested, without caching and without a guard against repeated visits. Any class with such a hash code can serve as a node: hash-based sets, but also lists, whose hash code depends on their elements as well.
-- **A trampoline.** Deserialization itself must invoke the child-recursive method on the rebuilt objects. Here the trampoline is the rebuilding of a hash-based collection, a set or a map, which hashes its elements or keys. Only the root of the graph needs to be a trampoline. When the nodes are hash-based too, each of them also hashes its own elements during its own rebuilding, which adds a constant factor to the work.
+### Many-to-many pattern
 
-The node class and the trampoline class are independent choices. An attacker who faces a class allowlist picks, among the allowed classes, any collection with a content-based hash code as the node and any hash-based collection as the trampoline. If the depth is limited, the attacker widens the graph.
+Objects of the same type have more than one predecessor and more than one successor. Here every collection below the root is an element of $w$ collections and contains $w$ collections. This needs a serializer that preserves shared references. A serializer that writes every occurrence of an object separately would make the payload grow as fast as the computation.
 
-The graph itself must be acyclic, or the child-recursive method ends in a stack overflow instead of running for a long time. A cycle outside the graph, as in [Amplification with a cycle](#amplification-with-a-cycle), multiplies the cost instead.
+The graph itself must be acyclic, or the child-recursive method ends in `StackOverflowError` instead of running for a long time. A cycle outside the graph, as in [Amplification with a cycle](#amplification-with-a-cycle), multiplies the cost instead.
+
+### Child-recursive method without accumulation
+
+Invoking a child-recursive method on an object invokes it on the object's successors in the graph. Here the program also holds no more memory after the method returns than before. The method computes the hash code of a collection from the hash codes of its elements every time the hash code is requested, without caching and without a guard against repeated visits. Any class with such a hash code can serve as a node: hash-based sets, but also lists, whose hash code depends on their elements as well.
 
 A child-recursive method that does accumulate resources, called *resource-monotonic* in the paper, makes a different technique. *Pufferfish* uses string conversion, whose result grows with every path, and exhausts memory as well as time [[2]](#references). This repository counts a payload as SerialDOS only when its method is not resource-monotonic, and does not document Pufferfish yet. The two can meet in one payload: the paper notes that if the collections of a Pufferfish payload were hash sets, their hash codes would be computed, as in SerialDOS, before the string conversion.
+
+### Trampoline
+
+Deserialization itself must invoke the child-recursive method on the rebuilt objects. Here the trampoline is the rebuilding of a hash-based collection, a set or a map, which hashes its elements or keys. Only the root of the graph needs to be a trampoline. When the nodes are hash-based too, each of them also hashes its own elements during its own rebuilding, which adds a constant factor to the work.
+
+### Choosing the classes
+
+The node class and the trampoline class are independent choices. An attacker who faces a class allowlist picks, among the allowed classes, any collection with a content-based hash code as the node and any hash-based collection as the trampoline. If the depth is limited, the attacker widens the graph.
 
 ## Applicability
 
@@ -65,25 +75,44 @@ The thread stays busy without failing or logging anything. Each request that car
 
 A black-box test first confirms that an entry point deserializes, then sends payloads of increasing cost and watches the response time. The payload keeps a thread busy after the response has timed out, so the test has to raise the cost in small steps and stop as soon as the trend is clear.
 
-1. **Confirm deserialization.** Look for serialized data in requests, cookies, parameters and headers; each serializer has a recognizable format (on Java, a stream starts with the bytes `AC ED 00 05`, which is `rO0AB` in Base64; see [How deserialization works](../../runtimes/java/jdk.md#how-deserialization-works)). Then send a well-formed payload of negligible cost, such as a SerialDOS graph a few levels deep. Compare the response with the one for malformed data. A different response, or an error that names the serializer, shows that the entry point reads the data.
-2. **Raise the cost in small steps.** With width 2, every level doubles the work, so a step of one or two levels doubles or quadruples the response time on an affected entry point. Start from a depth whose cost is lost in the noise of the response time (on Java, about 15) and measure a baseline. Then add one or two levels at a time. Stop at the first depth that adds a clear, repeatable delay: deeper payloads only occupy the target longer.
-3. **Adapt to the countermeasures.** A payload that is rejected quickly, or whose delay stops growing, meets a countermeasure. Vary the parts that the countermeasure sees:
-   - The node and trampoline classes against a class allowlist.
-   - A larger width and a smaller depth against a depth limit.
-   - Fewer objects per level against a reference limit.
-   - [A cycle](#amplification-with-a-cycle) against limits that still leave a few levels.
+#### Confirming deserialization
 
-   The [tools](../../../tools/README.md) expose these choices as parameters.
+Find an entry point that deserializes untrusted data, and confirm it with a well-formed payload of negligible cost, such as a SerialDOS graph a few levels deep.
 
-Where the server can be observed, it confirms the result. While a payload is being processed, the process uses a full CPU core per pending request and its memory use stays unchanged. A thread dump shows threads deep in hash code computations called from the deserialization of a collection. With a cycle, the request may instead end in a stack overflow error after a long delay.
+#### Raising the cost in small steps
+
+With width 2, every level doubles the work, so a step of one or two levels doubles or quadruples the response time on an affected entry point. Start from a depth whose cost is lost in the noise of the response time (on Java, about 15) and measure a baseline. Then add one or two levels at a time. Stop at the first depth that adds a clear, repeatable delay: deeper payloads only occupy the target longer.
+
+#### Adapting to the countermeasures
+
+A payload that is rejected quickly, or whose delay stops growing, meets a countermeasure. Vary the parts that the countermeasure sees:
+
+- The node and trampoline classes against a class allowlist.
+- A larger width and a smaller depth against a depth limit.
+- Fewer objects per level against a reference limit.
+- [A cycle](#amplification-with-a-cycle) against limits that still leave a few levels.
+
+[dsdos](../../../tools/README.md) exposes these choices as parameters.
+
+#### Observing the server
+
+Where the server can be observed, it confirms the result. While a payload is being processed, the process uses a full CPU core per pending request and its memory use stays unchanged. A thread dump shows threads deep in hash code computations called from the deserialization of a collection. With a cycle, the request may instead end in `StackOverflowError` after a long delay.
 
 ### White-box review
 
 A white-box review starts from the places where untrusted data reaches a deserializer that can rebuild hash-based collections, and checks, in order, which classes it admits, which limits it applies and whether its time limit stops the work.
 
-1. **Classes.** The deserializer is affected if it admits a trampoline and a node. Starting from the standard library, look for a hash-based set or map, and for a collection whose hash code is computed from its contents and that can hold shared references. Then look at third-party and application classes: a data class whose hash code is computed from fields that hold collections or other data classes is a node, and a class that puts its contents into a hash table during rebuilding is a trampoline. On Java, the [allowlists on the Java page](java.md#class-allowlists) show how small an admitting allowlist can be.
-2. **Limits.** Check which limits apply to the entry point: depth, number of objects and references, and size. Then check whether they hold against the variations above: a wider graph against a depth limit, fewer objects per level against a reference limit, and a cycle against both. Running the tools' `test` with the same limits shows what passes.
-3. **Time limits.** If the entry point relies on a timeout, check that the deserializing thread actually stops. Run a payload that exceeds the timeout and watch the CPU use of the process after the timeout has fired: a thread that keeps a core busy has not been stopped (see [Limiting the time](#limiting-the-time)).
+#### Classes
+
+The deserializer is affected if it admits a trampoline and a node. Starting from the standard library, look for a hash-based set or map, and for a collection whose hash code is computed from its contents and that can hold shared references. Then look at third-party and application classes: a data class whose hash code is computed from fields that hold collections or other data classes is a node, and a class that puts its contents into a hash table during rebuilding is a trampoline. On Java, the [allowlists on the Java page](java.md#class-allowlists) show how small an admitting allowlist can be.
+
+#### Limits
+
+Check which limits apply to the entry point: depth, number of objects and references, and size. Then check whether they hold against the variations above: a wider graph against a depth limit, fewer objects per level against a reference limit, and a cycle against both. Running `dsdos test` with the same limits shows what passes.
+
+#### Time limits
+
+If the entry point relies on a timeout, check that the deserializing thread actually stops. Run a payload that exceeds the timeout and watch the CPU use of the process after the timeout has fired: a thread that keeps a core busy has not been stopped (see [Limiting the time](#limiting-the-time)).
 
 ## Mitigation
 
@@ -140,9 +169,11 @@ Limiting the size of the stream is weaker still. The payload is small, and hash 
 
 A time limit helps only if the runtime can stop the computation. The cancellation model of the runtime decides this.
 
-- **Cooperative cancellation** stops a computation only at points where the running code checks for a request to stop. A child-recursive method of a standard library usually has no such point, so a timeout leaves the deserializing thread running. Instrumenting the child-recursive methods with checks makes them stoppable, as shown for Java with AspectJ [[2]](#references). Only the instrumented methods are stopped, so a node class outside the instrumented set is not, and the runtime library of the whole application is modified.
+- **Cooperative cancellation** stops a computation only at points where the running code checks for a request to stop. A child-recursive method of a standard library usually has no such point, so a timeout leaves the deserializing thread running.
 - **Forced termination** of a thread or task, where the runtime offers it, stops the computation at any point. It can leave shared state, such as locks and partly updated objects, inconsistent.
 - **A separate process** that is killed after the limit stops the work on any runtime, at the cost of a process per call and of passing the result back.
+
+Instrumenting the child-recursive methods with checks makes them stoppable under cooperative cancellation, as shown for Java with AspectJ [[2]](#references). Only the instrumented methods are stopped, so a node class outside the instrumented set is not, and the runtime library of the whole application is modified.
 
 > **Note:** A time limit does not bound memory. A child-recursive method that accumulates memory, as in Pufferfish, can exhaust the memory of the process before the time limit is reached; only a separate process also isolates that.
 

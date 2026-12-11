@@ -16,11 +16,13 @@ Java serialization is used directly by applications and underneath platform feat
 
 A class can define a private `readObject(ObjectInputStream)` method, which `ObjectInputStream` invokes to read the object's state. Many collections of the standard library use it to rebuild their internal structure from their elements instead of reading that structure from the stream, and so call methods of the elements while the stream is still being read.
 
-- `java.util.HashSet.readObject` reads the capacity, load factor and number of elements. It asks the stream to validate an array of `java.util.Map$Entry` sized for that number of elements (see [Complexity limits](#complexity-limits)) and creates an empty `HashMap` (or `LinkedHashMap` for a `LinkedHashSet`). Then it reads the elements one by one, putting each into the map. Putting an element calls its `hashCode()`, and `equals()` when another element has the same hash code. Each element is complete at that point, including everything it contains [[7]](#references).
+- `java.util.HashSet.readObject` creates an empty `HashMap` (or `LinkedHashMap` for a `LinkedHashSet`) and reads the elements one by one, putting each into the map. Putting an element calls its `hashCode()`, and `equals()` when another element has the same hash code.
 - `HashMap`, `LinkedHashMap`, `Hashtable` and `ConcurrentHashMap` do the same with their keys.
 - `PriorityQueue.readObject` reads its elements into an array and then restores the heap order, which compares them with `compareTo` or the queue's comparator.
 - `TreeMap` and `TreeSet` read their elements in sorted order and build the tree without comparing them.
 - Lists such as `ArrayList`, `LinkedList` and `Vector` call no method of their elements.
+
+Before reading the elements, `HashSet.readObject` reads the capacity, the load factor and the number of elements, and asks the stream to validate an array of `java.util.Map$Entry` sized for that number (see [Complexity limits](#complexity-limits)). Each element is complete, including everything it contains, by the time the map receives it [[7]](#references).
 
 ## Instantiable classes
 

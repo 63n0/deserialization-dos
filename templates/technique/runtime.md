@@ -20,7 +20,7 @@ Link to the runtime and serializer documents, e.g. [jdk](../../runtimes/java/jdk
 ## Reproduction
 
 <!--
-Keep it short: the tool commands and the lab to use.
+Keep it short: the dsdos commands and the lab to use.
 
     ./dsdos <runtime> generate <runtime>/<serializer>/<technique> --param ... --out payload.bin
     ./dsdos <runtime> test <runtime>/<serializer>/<technique> --param ...

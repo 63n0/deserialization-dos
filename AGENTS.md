@@ -10,9 +10,9 @@ These rules apply to everything you write here: documents, code, labs, commit me
 
 1. **Only publicly documented techniques.** Do not write techniques, variants or payloads that are not already publicly documented. This includes pull request descriptions and review comments. If you think you found something new, stop and tell the maintainer privately instead of writing it down here.
 2. **Always cite public sources.** Every technique document and every realization of a technique must link to public references (papers, talks, advisories, blog posts, upstream documentation or source code) that support what it says.
-3. **No unverified content.** Everything stated in `docs/` must be verified, normally with the tool's `test` subcommand or a lab. Do not add content you have not verified. Do not mark content as "verified" or "unverified" in documents either: verification is an internal step, not something to publish.
-4. **No network delivery in tools.** Tools generate payloads and deserialize them locally. They never open network connections or send payloads anywhere.
-5. **Never target systems you are not authorized to test.** Run payloads only in the tools' containers or in the labs on your own machine.
+3. **No unverified content.** Everything stated in `docs/` must be verified, normally with `dsdos test` or a lab. Do not add content you have not verified. Do not mark content as "verified" or "unverified" in documents either: verification is an internal step, not something to publish.
+4. **No network delivery in dsdos.** dsdos generates payloads and deserializes them locally. They never open network connections or send payloads anywhere.
+5. **Never target systems you are not authorized to test.** Run payloads only in the dsdos containers or in the labs on your own machine.
 6. **No generated payloads in git.** Commit the generators, never their output. Large or harmful binaries do not belong in the repository.
 
 ## Scope
@@ -31,7 +31,7 @@ docs/                          Documentation (Hugo source, CC BY 4.0)
   runtimes/<runtime>/
     README.md                  Runtime knowledge only (no serializer knowledge)
     <serializer>.md            One serializer, e.g. jdk.md, kryo.md, binaryformatter.md, pickle.md
-tools/                         Payload generators, one Docker image per runtime (usage: tools/README.md, contract: tools/SPEC.md)
+tools/                         dsdos, the payload generator, one Docker image per runtime (usage: tools/README.md, contract: tools/SPEC.md)
   <runtime>/
 labs/                          Deliberately vulnerable applications (see labs/README.md)
   <runtime>/<lab>/
@@ -41,7 +41,7 @@ templates/                     Templates for new documents
 
 ### Identifiers
 
-A technique on a runtime and serializer is identified as `<runtime>/<serializer>/<technique>`, for example `java/jdk/serialdos`. Use exactly this form in documents, tools and labs.
+A technique on a runtime and serializer is identified as `<runtime>/<serializer>/<technique>`, for example `java/jdk/serialdos`. Use exactly this form in documents, dsdos and labs.
 
 - `<technique>` is the directory name under `docs/techniques/`. It names the technique, not a runtime.
 - `<serializer>` is the file name under `docs/runtimes/<runtime>/`. The runtime's built-in mechanism has a concrete name, such as `jdk`, not `native`.
@@ -54,7 +54,7 @@ A technique on a runtime and serializer is identified as `<runtime>/<serializer>
 - English is the source. Every document is `name.md`.
 - The Japanese translation sits next to it as `name.ja.md`, with the same sections in the same order.
 - A Japanese file records the commit of the English file it was translated from, in its front matter: `source-commit: <sha>`.
-- Documents in both languages are checked with [textlint](https://textlint.github.io/): `npm ci && npm run lint` (or `lint:en` / `lint:ja`). The configurations are [`.textlintrc.en.json`](.textlintrc.en.json) and [`.textlintrc.ja.json`](.textlintrc.ja.json), and the required terms are in [`prh.en.yml`](prh.en.yml) and [`prh.ja.yml`](prh.ja.yml): for example 逆直列化 for deserialization, ハッシュ値 for a hash code, and child-recursive な for a child-recursive method. Add a term there before using it in a new way. Fix a finding by rewording; do not disable a rule to silence one.
+- Documents in both languages are checked with [textlint](https://textlint.github.io/): `npm ci && npm run lint` (or `lint:en` / `lint:ja`). The configurations are [`.textlintrc.en.json`](.textlintrc.en.json) and [`.textlintrc.ja.json`](.textlintrc.ja.json), and the required terms are in [`prh.en.yml`](prh.en.yml) and [`prh.ja.yml`](prh.ja.yml): for example 逆直列化 for deserialization, ハッシュ値 for a hash code, and child-recursive な for a child-recursive method. Add a term there before using it in a new way. Fix a finding by rewording; do not disable a rule to silence one. Two local rules in [`textlint-rules/`](textlint-rules/) keep lists and tables short: `list-size` limits the items of a list and the length of an item (300 characters in English, 170 in Japanese; reference lists are exempt), and `table-size` limits the rows, columns and cell length of a table. When an item or a cell is too long, write a paragraph or a subsection instead.
 - Headings are translated too. Links to a section of a Japanese document use the anchor of the translated heading, for example `java.ja.md#仕組み`. Translate the standard section headings consistently:
 
   | English | Japanese |
@@ -114,11 +114,11 @@ sh site/prepare.sh && hugo --source site
 
 `site/prepare.sh` copies `docs/` into `site/build/content/`, renaming `README.md` to `_index.md`. Do not edit `site/build/`.
 
-## Tools (`tools/`)
+## dsdos (`tools/`)
 
 Follow [`tools/SPEC.md`](tools/SPEC.md), and keep [`tools/README.md`](tools/README.md) (usage) and `tools/<runtime>/README.md` (parameters, in tables) up to date with every change to the command line or a technique. In short:
 
-- One implementation per runtime, written in that runtime's language, under `tools/<runtime>/`, shipped as a Docker image whose entrypoint is the tool.
+- One implementation per runtime, written in that runtime's language, under `tools/<runtime>/`, shipped as a Docker image whose entrypoint is dsdos.
 - Subcommands `list`, `describe`, `generate` and `test`, with the same options on every runtime.
 - Technique parameters are passed as `--param key=value`. Reuse the shared names in the SPEC's vocabulary (`depth`, `width`, `count`, `declared-length`, `size`, `node`, `trampoline`, `cycle`, `marker`). Where the class of a part of the payload can vary, expose it as a choice parameter, so that a payload can be shaped to what a target admits. Add a new name to the vocabulary in the same change that introduces it.
 - `test` deserializes in a child process with its own time and memory limits, so the image is safe even when run without the wrapper's Docker limits.
@@ -137,8 +137,8 @@ Follow [`labs/README.md`](labs/README.md). In short:
 ## Git
 
 - Write commit messages in English, in the imperative mood.
-- Keep a change focused: one technique, one tool feature or one lab at a time.
+- Keep a change focused: one technique, one dsdos feature or one lab at a time.
 
 ## Licenses
 
-Code, tools, labs and configuration are MIT ([`LICENSE`](LICENSE)). Everything under `docs/` is CC BY 4.0 ([`docs/LICENSE`](docs/LICENSE)). Do not copy text from sources whose license does not allow it; cite and summarize instead.
+Code (including dsdos), labs and configuration are MIT ([`LICENSE`](LICENSE)). Everything under `docs/` is CC BY 4.0 ([`docs/LICENSE`](docs/LICENSE)). Do not copy text from sources whose license does not allow it; cite and summarize instead.
