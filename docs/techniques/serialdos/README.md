@@ -81,7 +81,7 @@ Find an entry point that deserializes untrusted data, and confirm it with a well
 
 #### Confirming exponential growth
 
-An affected entry point shows a time that grows exponentially with the depth. With width 2, the response time at depth $n$ is about $t_0 + c \cdot 2^n$, where $t_0$ is everything that does not depend on the depth. The difference between consecutive depths, $c \cdot 2^n$, cancels $t_0$ and doubles with each level.
+On an affected entry point, the time grows exponentially with the depth: with width 2, each extra level doubles it. Compare each depth with the previous one rather than looking at a single response time. The part of the response time that does not depend on the depth, such as the network, then drops out, and the added time doubles with each level.
 
 Start from a depth whose cost is lost in the noise of the response time (on Java, about 15), and measure several responses per depth. Add one or two levels at a time and compare each depth with the previous one. The differences become visible once the cost exceeds the noise, on Java around depth 20. Stop when the differences have doubled, or quadrupled for steps of two levels, over a few consecutive steps, and the last depth adds a clear, repeatable delay over the first. Deeper payloads only occupy the target longer.
 
