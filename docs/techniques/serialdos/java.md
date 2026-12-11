@@ -6,7 +6,7 @@ Identifier: `java/jdk/serialdos`
 
 ## Realization
 
-On Java, the payload is the graph described in [SerialDOS](README.md#mechanism), built from collections of the standard library with `String` markers and written with `java.io.ObjectOutputStream`. Nothing else from the class path is needed. In the original by Coekaerts, every collection is a `java.util.HashSet` and the width is 2.
+On Java, the payload is the graph described in [SerialDOS](README.md#mechanism), built from collections of the standard library and written with `java.io.ObjectOutputStream`. Nothing else from the class path is needed. In the original by Coekaerts, every collection is a `java.util.HashSet` and the width is 2.
 
 The [requirements](README.md#requirements) are met as follows:
 
@@ -14,7 +14,9 @@ The [requirements](README.md#requirements) are met as follows:
 - **Child-recursive method**: the `hashCode()` of the node class. The `Set` and `List` contracts define the hash code from the contents, and the implementations in `java.util` compute it on every call by visiting the elements (see [Hashing and equality](../../runtimes/java/README.md#hashing-and-equality)). `HashSet`, `LinkedHashSet`, `ArrayList`, `LinkedList`, `Vector` and `java.util.concurrent.CopyOnWriteArrayList` all work as nodes.
 - **Trampoline**: the `readObject` method of a hash-based collection, which puts every element (or key) into a hash table and so calls its `hashCode()` (see [Callbacks during reconstruction](../../runtimes/java/jdk.md#callbacks-during-reconstruction)). `HashSet`, `LinkedHashSet`, `HashMap`, `LinkedHashMap`, `Hashtable` and `java.util.concurrent.ConcurrentHashMap` all work as the trampoline; with a map, the nodes are its keys.
 
-Every pair of these node and trampoline classes deserializes and recurses on Java 8, 11, 17, 21 and 25. The choice matters for two reasons. First, the classes that a [filter](../../runtimes/java/jdk.md#type-validation) sees differ, so an attacker can pick a pair that a given allowlist admits:
+Every pair of these node and trampoline classes deserializes and recurses on Java 8, 11, 17, 21 and 25. The choice matters for two reasons.
+
+First, a [filter](../../runtimes/java/jdk.md#type-validation) sees different classes, so an attacker can pick a pair that a given allowlist admits:
 
 - Every hash-based class except `ConcurrentHashMap` validates an array of `java.util.Map$Entry` in its `readObject`, and the filter checks that array against the pattern by its element type.
 - `ArrayList`, `Vector` and `CopyOnWriteArrayList` make the filter check an array of `java.lang.Object`. `LinkedList` does not.
@@ -36,23 +38,44 @@ java.util.HashSet.readObject(HashSet.java:354)
 java.io.ObjectInputStream.readObject(...)
 ```
 
+### Building the payload
+
+The tool builds the graph through the public methods of the collections, from the root down, and adds a short string to all collections of a level but one. The strings are needed only because of how the payload is built: a set or a map keeps only one of several equal elements, and the collections of a level are equal while they are still empty. The original uses the string `"foo"` for the same reason. A payload built with reflection does not need them, and neither do nodes that are held only by lists.
+
+Building from the root down also avoids computing the exponential hash codes while building: each collection is added to its parents while it is still almost empty.
+
+### Amplification with a cycle
+
+The tool's `cycle=self` adds the [cycle](README.md#amplification-with-a-cycle) of *Turtles all the way down*. The root then contains one collection of the node class, and that collection contains the first level of the graph and itself. The trampoline hashes it, every level of the resulting recursion hashes the whole graph, and the deserialization ends with `java.lang.StackOverflowError`.
+
+The collection that contains itself must iterate the graph before itself. Lists and `LinkedHashSet` keep the order in which the tool adds the elements. With `HashSet`, the order depends on the hash codes: with width 2, depth 12 ended in a stack overflow after 27 ms, without the amplification, while depth 14 and 16 were amplified.
+
 ## Reproduction
 
 ```bash
 ./dsdos java generate java/jdk/serialdos --param depth=100 --out serialdos.bin
 ./dsdos java test java/jdk/serialdos --param depth=26
 ./dsdos java test java/jdk/serialdos --param node=linkedlist --param trampoline=hashtable --param width=8 --param depth=9
+./dsdos java test java/jdk/serialdos --param node=arraylist --param cycle=self --param width=3 --param depth=10
 ```
 
-`depth` is the number of levels (default 100), `width` the number of collections per level (default 2), `node` the class of the collections in the levels and `trampoline` the class of the root; `./dsdos java describe java/jdk/serialdos` lists the choices. Other JDK versions can be tested by building the image with another `JDK_VERSION`; see the [Java tool](../../../tools/java/README.md).
+The parameters are:
+
+- `depth`: the number of levels (default 100).
+- `width`: the number of collections per level (default 2).
+- `node`: the class of the collections in the levels.
+- `trampoline`: the class of the root.
+- `cycle`: `self` to add a collection that contains itself (default `none`).
+
+`./dsdos java describe java/jdk/serialdos` lists the choices. Other JDK versions can be tested by building the image with another `JDK_VERSION`; see the [Java tool](../../../tools/java/README.md).
 
 ## Impact
 
-Deserializing the payload keeps one thread busy computing hash codes. The time grows as `width^depth`, and memory use stays flat. `readObject` neither throws nor returns for any practical size, and nothing is logged.
+Deserializing the payload keeps one thread busy computing hash codes. The time grows as `width^depth`, and memory use stays flat. Without a cycle, `readObject` neither throws nor returns for any practical size, and nothing is logged. With a cycle, it throws `StackOverflowError` after a time that the attacker chooses through the width and depth.
 
 ### Observed results
 
-All results are from `test` on OpenJDK 21.0.13 (Temurin), in a container limited to one CPU (Intel Xeon @ 2.30 GHz) and 1 GiB of memory, with a heap limit of 512 MiB. The peak resident memory of the deserializing process stayed between 39 and 45 MiB in every run.
+All results are from `test` on OpenJDK 21.0.13 (Temurin), in a container limited to one CPU (Intel Xeon @ 2.30 GHz) and 1 GiB of memory, with a heap limit of 512 MiB. The peak resident memory of the deserializing process stayed between 39 and 45 MiB in every run. Times are measured around `readObject`, without the start of the JVM.
 
 The original shape, `HashSet` nodes and trampoline with width 2:
 
@@ -93,57 +116,89 @@ Larger widths, with `HashSet` nodes and trampoline:
 | 16 | 7 | 10,067 | completed | 4,418 |
 | 16 | 8 | 11,669 | timeout | > 60,000 |
 
+With a cycle (`cycle=self`), `HashSet` trampoline. Each pair of rows compares the same graph with and without the cycle:
+
+| node | width | depth | cycle | payload (bytes) | outcome | time (ms) |
+|---|---:|---:|---|---:|---|---:|
+| `ArrayList` | 2 | 16 | none | 848 | completed | 87 |
+| `ArrayList` | 2 | 16 | self | 870 | `StackOverflowError` | 6,617 |
+| `LinkedHashSet` | 2 | 16 | none | 977 | completed | 41 |
+| `LinkedHashSet` | 2 | 16 | self | 1,003 | `StackOverflowError` | 12,526 |
+| `HashSet` | 2 | 16 | none | 939 | completed | 88 |
+| `HashSet` | 2 | 16 | self | 965 | `StackOverflowError` | 16,753 |
+| `ArrayList` | 3 | 10 | none | 950 | completed | 88 |
+| `ArrayList` | 3 | 10 | self | 972 | `StackOverflowError` | 4,746 |
+
+The amplification of width 3 and depth 10 was the same on the other versions: with the cycle, Java 8, 11, 17 and 25 took between 4.6 and 6.1 seconds; without it, between 64 and 89 ms.
+
 ## Mitigation
 
-**Not using `ObjectInputStream` on untrusted input** is the only measure here that does not depend on the shape of the payload.
+The measures are discussed in the order of the [technique's mitigation](README.md#mitigation). Not using `ObjectInputStream` on untrusted input is the only one that does not depend on the shape of the payload.
+
+### Measures not available in the JDK
+
+The standard library rules out three of the abstract measures. The `Set` and `List` contracts define the hash code from the contents, and the implementations neither cache it nor remember visited nodes. `HashSet`, `HashMap` and the other hash-based collections compare keys by equality, and their `readObject` methods cannot be changed by the application; `IdentityHashMap` compares by identity but is a different class with different semantics. Serialization filters see one object at a time, with its class, array length, depth, reference count and stream size, so they cannot check the shape of the graph. An application can apply these measures only to its own classes, or by deserializing into its own types instead of the standard collections.
 
 ### Class allowlists
 
-**A class allowlist with [`ObjectInputFilter`](../../runtimes/java/jdk.md#type-validation)** stops the payload only if it admits no pair of a node and a trampoline. The payload contains nothing but collections, the arrays they validate, and strings, which are not subject to class checks at all. Each of these allowlists lets a payload through:
+A class allowlist with [`ObjectInputFilter`](../../runtimes/java/jdk.md#type-validation) stops the payload only if it admits no pair of a node and a trampoline. The payload contains nothing but collections, the arrays they validate, and strings, which are not subject to class checks at all. Each of these three allowlists lets a payload through:
 
-- `java.util.HashSet;java.util.Map$Entry;!*` admits the original payload.
-- `java.util.Hashtable;java.util.LinkedList;java.util.Map$Entry;!*` admits `LinkedList` nodes under a `Hashtable` (679 ms at depth 26).
-- `java.util.HashMap;java.util.ArrayList;java.util.Map$Entry;java.lang.Object;!*` admits `ArrayList` nodes under a `HashMap` (497 ms at depth 26).
+```
+java.util.HashSet;java.util.Map$Entry;!*
+java.util.Hashtable;java.util.LinkedList;java.util.Map$Entry;!*
+java.util.HashMap;java.util.ArrayList;java.util.Map$Entry;java.lang.Object;!*
+```
 
-Leaving out the array element types is not a defense either. Without `java.util.Map$Entry` or `java.lang.Object`, the same allowlists reject the payload, but they also reject every legitimate stream with those collections, so an allowlist that works for its application has to contain them. The allowlist stops SerialDOS when it contains no hash-based set or map at all (`java.util.HashSet;!*` is rejected for the array it lacks, `!java.util.HashSet` for the set), or no collection whose hash code depends on its contents.
+The first admits the original payload. The second admits `LinkedList` nodes under a `Hashtable` (679 ms at depth 26). The third admits `ArrayList` nodes under a `HashMap` (497 ms at depth 26).
+
+Leaving out the array element types is not a defense either. Without `java.util.Map$Entry` or `java.lang.Object`, the same allowlists reject the payload, but they also reject every legitimate stream with those collections. The allowlist stops SerialDOS when it contains no hash-based set or map at all (`java.util.HashSet;!*` is rejected for the array it lacks, `!java.util.HashSet` for the set), or no collection whose hash code depends on its contents.
 
 ### Graph limits
 
-**Limits on depth and references (`maxdepth`, `maxrefs`)** have to be combined, because the attacker trades width for depth (see [Mechanism](README.md#mechanism)). The filter sees a payload of depth `n` as nested `n + 1` levels deep (twice that with `Vector` nodes) and counts about `n × width²` references; for width 2, about five per level.
+Limits on depth and references (`maxdepth`, `maxrefs`) bound the work only together, and only when they are far lower than ordinary data needs. The filter sees a payload of depth `n` as nested `n + 1` levels deep (one more with a cycle, twice as deep with `Vector` nodes) and counts about `n × width²` references; for width 2, about five per level.
 
-- `maxdepth` alone does not bound the work. `maxdepth=10` rejected the original payload but admitted width 16 at depth 9, a 13 KB payload that did not finish within 20 seconds.
-- `maxrefs` alone does not bound it either. `maxrefs=1000` admitted the original payload of depth 100, which did not finish within 20 seconds.
-- Together, they bound the work to what fits under both. `maxdepth=10;maxrefs=100` rejected width 8 at depth 9 within 72 ms and admitted width 3 at depth 8, which completed in 27 ms. `maxdepth=10;maxrefs=1000` admitted width 8 at depth 9 (2,470 ms), and `maxdepth=10;maxrefs=10000` admitted width 16 at depth 9, which did not finish within 20 seconds.
+Each limit alone leaves the work unbounded:
 
-The last combination admits any object graph of up to ten levels and ten thousand objects, which is not unusual for legitimate data, and still admits a payload that does not finish. Limits that make the attack cheap are therefore far lower than the shape of ordinary data, and they have to be chosen per entry point, from the largest legitimate stream it receives.
+- `maxdepth=10` rejected the original payload but admitted width 16 at depth 9, a 13 KB payload that did not finish within 20 seconds.
+- `maxrefs=1000` admitted the original payload of depth 100, which did not finish within 20 seconds.
 
-**A size limit (`maxbytes`)** is weak. The payload is small, and the inner collections are hashed while the rest of the stream is still being read: with `maxbytes=1500`, the original payload of depth 28 was rejected only after about one second of computation.
+Combined limits bound the work to the largest graph that fits under both, multiplied by the cycle:
 
-**An array limit (`maxarray`)** adds nothing against SerialDOS: the arrays that the collections validate are sized from their number of elements, which is the width plus a marker, so they stay short.
+- `maxdepth=10;maxrefs=100` rejected width 8 at depth 9 within 72 ms. Width 3 at depth 8 passed and completed in 29 ms; with a cycle, `ArrayList` nodes of the same shape took 612 ms before the stack overflowed.
+- `maxdepth=12;maxrefs=200` admitted `ArrayList` nodes of width 4 and depth 10, which completed in 86 ms without a cycle and did not finish within 60 seconds with one (1,452 bytes).
+- `maxdepth=15;maxrefs=500` admitted width 3 at depth 13 with a cycle, which did not finish within 60 seconds.
+- `maxdepth=10;maxrefs=10000` admitted width 16 at depth 9 even without a cycle, which did not finish within 20 seconds.
 
-**Context-specific filters** (`jdk.serialFilterFactory`, JEP 415) let an application apply different allowlists and limits to different streams, so that limits can be set per entry point as described above. A factory that merges `maxdepth=10;maxrefs=100` into every stream rejected width 8 at depth 9 and admitted depth 8 on Java 17, 21 and 25. Java 11 does not have the factory and ignored the property without a warning, so the same payload completed after 2,261 ms; on Java 8 and 11 a process-wide or per-stream filter is the only option.
+Only the first combination kept the cost below one second, and it rejects any stream nested deeper than ten levels or with more than a hundred objects and references. Limits therefore have to be chosen per entry point, from the largest legitimate stream it receives, and checked with a cycle. Catching `StackOverflowError` does not help: it is thrown after the work has been done.
+
+A size limit (`maxbytes`) is weaker still. The payload is small, and the inner collections are hashed while the rest of the stream is still being read: with `maxbytes=1500`, the original payload of depth 28 was rejected only after about one second of computation.
+
+An array limit (`maxarray`) adds nothing against SerialDOS. The arrays that the collections validate are sized from their number of elements, so they stay short.
+
+Context-specific filters (`jdk.serialFilterFactory`, JEP 415) make per-entry-point limits practical, because they let an application apply different allowlists and limits to different streams. A factory that merges `maxdepth=10;maxrefs=100` into every stream rejected width 8 at depth 9 and admitted depth 8 on Java 17, 21 and 25. Java 11 does not have the factory and ignored the property without a warning, so the same payload completed after 2,261 ms; on Java 8 and 11 a process-wide or per-stream filter is the only option.
 
 ### Time limits
 
-**A timeout on the deserializing thread** does not stop the work. `AbstractSet.hashCode()` does not check for interruption: after `Future.get` timed out and `Future.cancel(true)` interrupted the worker, the worker kept running and used a full CPU core for the following five seconds. `Thread.stop()` stopped such a thread on Java 8, 11 and 17, but threw `UnsupportedOperationException` on Java 21 and 25 (see [Stopping a computation](../../runtimes/java/README.md#stopping-a-computation)).
+A timeout on the deserializing thread does not stop the work. `AbstractSet.hashCode()` does not check for interruption: after `Future.get` timed out and `Future.cancel(true)` interrupted the worker, the worker kept running and used a full CPU core for the following five seconds. `Thread.stop()` stopped such a thread on Java 8, 11 and 17, but threw `UnsupportedOperationException` on Java 21 and 25 (see [Stopping a computation](../../runtimes/java/README.md#stopping-a-computation)).
 
-**Running the deserialization in a separate process** that is killed after a time limit stops the work on every Java version, which is what the tool's `test` does. It costs a process start or a pool of worker processes, and the deserialized objects have to be passed back to the application in some other form.
+Running the deserialization in a separate process that is killed after a time limit stops the work on every Java version, which is what the tool's `test` does. It costs a process start or a pool of worker processes, and the deserialized objects have to be passed back to the application in some other form.
 
-**Injecting interruption checks** (Dietrich et al., *SecureObjectInputStream*) makes a timeout effective inside the process. Deserialization runs in a worker thread created by a dedicated thread factory; after a timeout the worker is interrupted, and an AspectJ aspect woven into the standard library throws an unchecked exception at the start of every `hashCode()` in `java.util` when the current thread is such a worker and has been interrupted. A reproduction on Java 21 wove the aspect `before(): execution(int java.util.*.hashCode())` into the classes of `java.util` with AspectJ 1.9.27, loaded them with `--patch-module java.base=...`, and recognized the workers by a thread name set by their factory. Deserializations interrupted after two seconds gave the following results:
+Injecting interruption checks (Dietrich et al., *SecureObjectInputStream*) makes a timeout effective inside the process, but only in the methods it instruments. Deserialization runs in a worker thread created by a dedicated thread factory. After a timeout the worker is interrupted, and an AspectJ aspect woven into the standard library throws an unchecked exception at the start of every `hashCode()` in `java.util` when the current thread is such a worker and has been interrupted. A reproduction on Java 21 wove the aspect `before(): execution(int java.util.*.hashCode())` into the classes of `java.util` with AspectJ 1.9.27, loaded them with `--patch-module java.base=...`, and recognized the workers by a thread name set by their factory. Deserializations interrupted after two seconds gave the following results:
 
 - With the original payload of depth 40 and without weaving, the worker used 2,996 ms of CPU in the three seconds after the interrupt.
 - With weaving, it used 0 ms in the same period: the next `hashCode()` threw and the deserialization ended.
 - With weaving, but in a thread not created by the factory, it used 2,987 ms. The guard skips threads outside the sandbox, so other code in the application is not affected.
 - With weaving and a payload of depth 60, `ArrayList` nodes were stopped (0 ms), while `CopyOnWriteArrayList` nodes were not (2,991 ms). That class is in `java.util.concurrent`, which the pointcut `java.util.*` does not match.
 
-The last case is the main limitation: the measure stops only the child-recursive methods that the pointcut names, and an attacker picks a node class outside it, including classes of third-party libraries on the class path. The pointcut has to be widened to every class with a content-based hash code that the filter admits. The measure also changes the bytecode of `java.base`, which needs `--patch-module` (or a modified runtime image) from Java 9 on and has to be repeated for every JDK update. The overhead was small in this reproduction (deserializing a depth-22 payload took 207 to 213 ms woven against 200 to 211 ms unwoven), while Dietrich et al. measured up to 37% on the DaCapo benchmarks.
+The last case is the main limitation. The measure stops only the child-recursive methods that the pointcut names, and an attacker picks a node class outside it, including classes of third-party libraries on the class path. The pointcut has to cover every class with a content-based hash code that the filter admits. The measure also changes the bytecode of `java.base`, which needs `--patch-module` (or a modified runtime image) from Java 9 on and has to be repeated for every JDK update. The overhead was small in this reproduction (deserializing a depth-22 payload took 207 to 213 ms woven against 200 to 211 ms unwoven), while Dietrich et al. measured up to 37% on the DaCapo benchmarks.
 
 ## References
 
 - Wouter Coekaerts, *SerialDOS*, 2015: <https://gist.github.com/coekie/a27cc406fc9f3dc7a70d>
-- Jens Dietrich et al., *Evil Pickles: DoS Attacks Based on Object-Graph Engineering*, ECOOP 2017, sections 5.3 to 5.6: <https://doi.org/10.4230/LIPIcs.ECOOP.2017.10>
+- Jens Dietrich et al., *Evil Pickles: DoS Attacks Based on Object-Graph Engineering*, ECOOP 2017, sections 2.2, 2.3 and 5.3 to 5.6: <https://doi.org/10.4230/LIPIcs.ECOOP.2017.10>
 - JEP 290, *Filter Incoming Serialization Data*: <https://openjdk.org/jeps/290>
 - JEP 415, *Context-Specific Deserialization Filters*: <https://openjdk.org/jeps/415>
 - `java.util.HashSet` source (OpenJDK): <https://github.com/openjdk/jdk/blob/master/src/java.base/share/classes/java/util/HashSet.java>
 - `java.util.AbstractSet` source (OpenJDK): <https://github.com/openjdk/jdk/blob/master/src/java.base/share/classes/java/util/AbstractSet.java>
+- `java.util.IdentityHashMap` (Java SE API): <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/IdentityHashMap.html>
 - AspectJ: <https://eclipse.dev/aspectj/>

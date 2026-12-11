@@ -54,6 +54,7 @@ A technique on a runtime and serializer is identified as `<runtime>/<serializer>
 - English is the source. Every document is `name.md`.
 - The Japanese translation sits next to it as `name.ja.md`, with the same sections in the same order.
 - A Japanese file records the commit of the English file it was translated from, in its front matter: `source-commit: <sha>`.
+- Japanese documents are checked with [textlint](https://textlint.github.io/): `npm ci && npm run lint:ja`. Its configuration is [`.textlintrc.json`](.textlintrc.json), and the required terms are in [`prh.yml`](prh.yml), for example 逆直列化 for deserialization and ハッシュ値 for a hash code. Add a term there before using it in a new way.
 - Headings are translated too. Links to a section of a Japanese document use the anchor of the translated heading, for example `java.ja.md#仕組み`. Translate the standard section headings consistently:
 
   | English | Japanese |
@@ -87,7 +88,8 @@ Start new documents from [`templates/`](templates/).
 
 - **Write prose, not tables.** A table invites one short verdict per cell and loses the conditions. Use tables only for genuinely tabular facts.
 - **Mitigation is a discussion, not a verdict.** For each countermeasure, explain what it stops, what it does not stop, and under which conditions it breaks. Do not label a countermeasure simply "effective" or "ineffective".
-- Use diagrams where they are clearer than prose, for example for an object graph. Write them as Mermaid code blocks (```` ```mermaid ````); the site renders them, and so does GitHub.
+- Use diagrams where they are clearer than prose, for example for an object graph. Draw them as SVG files next to the document and embed them as images (`![...](graph.svg)`). Keep the labels short and in English: diagrams are not translated, and the Japanese document embeds the same file. Support dark mode with a `prefers-color-scheme` media query inside the SVG.
+- Start every paragraph with its conclusion, so that the first sentences of the paragraphs alone summarize the section (paragraph reading). Split long discussions, such as the measures under Mitigation, into subsections.
 - Mention runtime or library versions only where behavior differs, and only next to the behavior in question.
 - Reproduction steps are short: the `generate` / `test` commands and which lab to use. Do not write step-by-step tutorials.
 
@@ -104,7 +106,7 @@ The site is built with [Hugo](https://gohugo.io/) (the version is pinned in `.gi
 sh site/prepare.sh && hugo --source site
 ```
 
-`site/prepare.sh` copies `docs/` into `site/build/content/`, renaming `README.md` to `_index.md`, and downloads the pinned Mermaid bundle into `site/build/static/` (it is not committed). Do not edit `site/build/`.
+`site/prepare.sh` copies `docs/` into `site/build/content/`, renaming `README.md` to `_index.md`. Do not edit `site/build/`.
 
 ## Tools (`tools/`)
 
@@ -112,7 +114,7 @@ Follow [`tools/SPEC.md`](tools/SPEC.md). In short:
 
 - One implementation per runtime, written in that runtime's language, under `tools/<runtime>/`, shipped as a Docker image whose entrypoint is the tool.
 - Subcommands `list`, `describe`, `generate` and `test`, with the same options on every runtime.
-- Technique parameters are passed as `--param key=value`. Reuse the shared names in the SPEC's vocabulary (`depth`, `width`, `count`, `declared-length`, `size`, `node`, `trampoline`). Where the class of a part of the payload can vary, expose it as a choice parameter, so that a payload can be shaped to what a target admits. Add a new name to the vocabulary in the same change that introduces it.
+- Technique parameters are passed as `--param key=value`. Reuse the shared names in the SPEC's vocabulary (`depth`, `width`, `count`, `declared-length`, `size`, `node`, `trampoline`, `cycle`). Where the class of a part of the payload can vary, expose it as a choice parameter, so that a payload can be shaped to what a target admits. Add a new name to the vocabulary in the same change that introduces it.
 - `test` deserializes in a child process with its own time and memory limits, so the image is safe even when run without the wrapper's Docker limits.
 
 ## Labs (`labs/`)

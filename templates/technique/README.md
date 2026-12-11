@@ -16,7 +16,7 @@ Everything stated here must be verified and backed by public references.
 
 <!--
 The principle, independent of any runtime: why the cost grows, and how fast relative to the payload size.
-Draw the object graph as a Mermaid diagram where it helps. Explain how the parameters (depth, width, ...) trade against each other.
+Draw the object graph as an SVG diagram where it helps (see AGENTS.md). Explain how the parameters (depth, width, ...) trade against each other.
 -->
 
 ## Requirements
