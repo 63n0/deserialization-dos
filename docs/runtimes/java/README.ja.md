@@ -1,10 +1,10 @@
 ---
 title: Java
 weight: 10
-source-commit: 252a693fde02
+source-commit: afa4092cf9b3
 ---
 
-このページは、逆直列化の手法が依存する Java の処理系と標準ライブラリの知識をまとめます。シリアライザは、[シリアライザ](#シリアライザ)に挙げた個別のページで説明します。
+このページは、逆直列化の手法が依存する Java の処理系と標準ライブラリの知識をまとめます。シリアライザは、[シリアライザ](#シリアライザ)に挙げた個別のページで説明します。パッケージを書いていないクラスは、`java.util` 又は `java.util.concurrent` のクラスです。
 
 ## オブジェクトモデル
 
@@ -18,13 +18,13 @@ Java のオブジェクトグラフは、ノードを共有でき、循環も含
 
 `Object.hashCode()` と `Object.equals(Object)` は契約をなしています。等しいオブジェクトは、同じハッシュ値を持たなければなりません[[1]](#参考文献)。ハッシュテーブルは、ハッシュ値でバケットを見つけ、`equals` でバケット内のエントリを区別します。
 
-コレクションのインターフェースは、ハッシュ値と等価性をどちらも内容から定義しています。
+コレクションのインターフェースは、ハッシュ値と等価性をどちらも内容から定義しています[[2]](#参考文献)[[3]](#参考文献)[[4]](#参考文献)。
 
-- `java.util.Set` のハッシュ値は、要素のハッシュ値の和です。
-- `java.util.List` のハッシュ値は、要素のハッシュ値から順に計算されます。
-- `java.util.Map` のハッシュ値は、エントリのハッシュ値の和です。各エントリは、キーと値のハッシュ値を組み合わせます[[2]](#参考文献)[[3]](#参考文献)[[4]](#参考文献)。
+- `Set` のハッシュ値は、要素のハッシュ値の和です
+- `List` のハッシュ値は、要素のハッシュ値から順に計算されます
+- `Map` のハッシュ値は、キーと値のハッシュ値を組み合わせたエントリのハッシュ値の和です
 
-`java.util` の実装は、呼び出しのたびに内容をたどってハッシュ値を計算します。対象は `AbstractSet`[[7]](#参考文献)、`AbstractList`、`AbstractMap` です。それらを上書きする `Vector`、`Hashtable`、`CopyOnWriteArrayList` などのクラスも同じです。
+これらのインターフェースの実装は、呼び出しのたびに内容をたどってハッシュ値を計算します。対象は `AbstractSet`[[7]](#参考文献)、`AbstractList`、`AbstractMap` です。それらを上書きする `Vector`、`Hashtable`、`CopyOnWriteArrayList` などのクラスも同じです。これらのインターフェースをどれも実装しないコレクションは、`Object` の `hashCode()` と `equals()` をそのまま使い、内容を見ません[[15]](#参考文献)。`ArrayDeque`、`PriorityQueue`、`java.util.concurrent` のキューがその例です。
 
 コレクションは変更されうるので、結果はキャッシュしません。同じ要素を異なる経路で何度もたどることへの対策もありません。したがって、1回の呼び出しのコストは、入れ子になったコレクションを通る経路の数になります。[SerialDOS](../../techniques/serialdos/README.ja.md) はこれを悪用します。
 
@@ -36,7 +36,11 @@ Java のオブジェクトグラフは、ノードを共有でき、循環も含
 
 ## 文字列変換と比較
 
-`java.util` のコレクションの `toString()` も、内容に対する再帰で定義されています。対象は `AbstractCollection.toString()` と `AbstractMap.toString()` です。自分自身を直接含むコレクションは `(this Collection)` と表示されますが[[8]](#参考文献)、共有された要素への対策はありません。結果は、全ての経路にわたる長さを持つ新しい文字列です。そのため、時間だけでなくメモリも消費します。例えば、2つのリストを20段積み重ねたグラフを考えます。各リストが次の段の両方のリストを参照し、1文字の要素を持つ場合、その文字列は 10,485,750 文字になります。
+コレクションの `toString()` は、全ての要素の `toString()` から文字列を組み立てます。`AbstractCollection.toString()` と `AbstractMap.toString()` がそう定義しています[[16]](#参考文献)。これを上書きする `CopyOnWriteArrayList` などのコレクションも同じです。
+
+変換の際に対策されているのは、自分自身を直接含むコレクションだけです。`AbstractCollection` と `AbstractMap` は、これを `(this Collection)` 又は `(this Map)` と表示します[[8]](#参考文献)。互いを含み合う2つのコレクションは対策されておらず、どちらを変換してもスタックが溢れるまで再帰します。自分自身を含む場合さえ対策していないコレクションもあります。Java 21 で試したところ、次のコレクションではスタックが溢れました。`CopyOnWriteArrayList`、`ConcurrentLinkedQueue`、`Collections.synchronizedList` が返すリストです。
+
+共有参照への対策もないので、共有された要素は、そこに至る経路の数だけ変換されます。結果は、全ての経路の長さを合計した長さの新しい文字列になり、変換は時間だけでなくメモリも消費します。例えば、2つのリストを20段積み重ね、各リストが次の段の両方のリストを参照し、1文字の要素を持つとします。この場合、文字列は 10,485,750 文字になります。
 
 比較そのものに再帰はありません。`Comparable.compareTo` と `Comparator.compare` は、要素のクラスの実装どおりに動きます。どのコレクションがそれらを呼ぶかは、[コレクション](#コレクション)で説明します。
 
@@ -48,25 +52,35 @@ Java のオブジェクトグラフは、ノードを共有でき、循環も含
 
 これは `Exception` ではなく `Error` ですが、捕捉できます。大きなオブジェクトが到達不能になれば、JVM は通常どおり動き続けます。
 
+OpenJDK の JVM である HotSpot では、次の3つの場合に振る舞いが変わります[[17]](#参考文献)。
+
+**ヒープより大きい配列**の割り当ては、ヒープを埋めずに、すぐ `OutOfMemoryError`（Java heap space）で失敗します。そのため、ほかのスレッドは影響を受けず、次の割り当ては成功します。宣言された長さが最も害をなすのは、配列がヒープに収まる場合です。そのとき配列はヒープの大半を占め、又はそうした配列がいくつか集まってヒープを使い果たします。
+
+**VM の上限を超える長さ**（`Integer.MAX_VALUE` など）の割り当ては、ヒープの大きさにかかわらず失敗します。このときの `OutOfMemoryError` は Requested array size exceeds VM limit です。上限は `Integer.MAX_VALUE` の数要素手前です。
+
+**オプション `-XX:+ExitOnOutOfMemoryError`** を指定すると、JVM は最初の `OutOfMemoryError` で終了します[[18]](#参考文献)。この場合、収まらない割り当てが1つあるだけで、スレッドではなくプロセス全体が終わります。
+
 ## 再帰とスタックの深さ
 
 単純な再帰は、スタックが尽きると `java.lang.StackOverflowError` で終わります。各スレッドは固定の大きさのスタックを持ちます。大きさは `-Xss`、又は `Thread` のコンストラクタに渡した値で決まります。再帰は1段あたり1つ以上のフレームを使います。`OutOfMemoryError` と同じく、この例外も捕捉でき、スレッドは動き続けられます。
 
-再帰の深さの上限は、スタックの大きさとフレームの大きさで決まります。フレームの大きさは、インタプリタ実行とコンパイル済みのコードとで異なります。Java 21 と 25 の既定の設定で、入れ子になった `ArrayList` の `hashCode()` を試しました。3,000 段は完了し、10,000 段では溢れました。`-Xss256k` では 1,000 段で溢れました。浅く幅の広いグラフは、この上限に近づきません。そのため、そのような処理がひとりでに失敗することはありません。
+再帰の深さの上限は、スタックの大きさとフレームの大きさで決まります。フレームの大きさは、インタプリタ実行とコンパイル済みのコードとで異なります。Java 21 と 25 の既定の設定で、入れ子になった `ArrayList` の `hashCode()` を試したところ、3,000 段は完了し、10,000 段では溢れました。`-Xss256k` では 1,000 段で溢れました。
+
+再帰の深さは、グラフの幅ではなく深さで決まります。浅く幅の広いグラフは、この上限よりはるかに浅いので、処理は最後まで続きます。
 
 ## 計算の停止
 
 Java には、スレッドを外から安全に止める方法がありません。取り消しは協調的です。`Thread.interrupt()` はフラグを立てるだけです。スレッドが止まる場合は2つだけです。実行中のコードがフラグを確認する場合（`Thread.interrupted()` など）と、`InterruptedException` を投げるメソッドを呼び出す場合です。後者の例は、`Object.wait`、`Thread.sleep`、割り込み可能なチャネルでのブロッキング I/O です。`Future.get` のタイムアウトに続く `Future.cancel(true)` も、割り込みでしかありません。ブロックせずに計算し、フラグを確認しないコードは走り続けます。コレクションの `hashCode()` がその例です。
 
-`Thread.stop()` は、スレッドに `ThreadDeath` を投げ込んで強制的に止めるメソッドでした。更新の途中でロックを解放し、オブジェクトを不整合な状態に残すため、Java 1.2 から非推奨です[[5]](#参考文献)[[6]](#参考文献)。ハッシュ値を計算中のスレッドを、Java 8、11、17 では止めました。Java 21 と 25 では `UnsupportedOperationException` を投げました。
+`Thread.stop()` は、スレッドに `ThreadDeath` を投げ込んで強制的に止めるメソッドです。更新の途中でロックを解放し、オブジェクトを不整合な状態に残すため、Java 1.2 から非推奨です[[5]](#参考文献)[[6]](#参考文献)。Java 19 までは、フラグを確認せずに計算しているスレッドも止められます。Java 20 以降は、常に `UnsupportedOperationException` を投げます[[5]](#参考文献)[[19]](#参考文献)。
 
-計算の時間に確実に上限をかけるには、別のプロセスで実行し、そのプロセスを終了させます。
+計算時間に確実に上限をかけるには、計算を別のプロセスで実行し、上限に達したらそのプロセスを終了させる必要があります。
 
 ## コレクション
 
 標準のコレクションは、要素を追加するときや構築するときに、要素のどのメソッドを呼ぶかが異なります。以下では、ハッシュや比較をするコレクションから、何も呼ばないコレクションへと順に説明します。
 
-ハッシュに基づくコレクションを作ると、各要素のハッシュ値が1回ずつ計算されます。`java.util.HashSet` と `LinkedHashSet` は、要素をキーとする `HashMap` 又は `LinkedHashMap` に支えられています[[9]](#参考文献)。`HashMap`、`LinkedHashMap`、`Hashtable`、`ConcurrentHashMap` は、キーのハッシュ値で選んだバケットの配列にエントリを格納します。要素やキーを追加すると、その `hashCode()` が呼ばれます。そのとき、各要素が含むものも全てたどられます。
+ハッシュに基づくコレクションを作ると、各要素のハッシュ値が1回ずつ計算されます。`HashSet` と `LinkedHashSet` は、要素をキーとする `HashMap` 又は `LinkedHashMap` に支えられています[[9]](#参考文献)。`HashMap`、`LinkedHashMap`、`Hashtable`、`ConcurrentHashMap` は、キーのハッシュ値で選んだバケットの配列にエントリを格納します。要素やキーを追加すると、その `hashCode()` が呼ばれます。そのとき、各要素が含むものも全てたどられます。
 
 `TreeMap.put` は、新しいキーを木の中のキーと比較します。`TreeSet.add` も同じです。`PriorityQueue` は、要素を追加するときにも、コレクションから構築するときにも要素を比較します[[10]](#参考文献)。一方、整列済みの Map や Set から作る `TreeMap` や `TreeSet` は、その順序をそのまま使い、比較せずに木を作ります。コンストラクタ `TreeMap(SortedMap)` がその例です[[11]](#参考文献)。
 
@@ -76,7 +90,11 @@ Java には、スレッドを外から安全に止める方法がありません
 
 ## シリアライザ
 
-- [`jdk`](jdk.ja.md)：`java.io.ObjectInputStream`、JDK に組み込まれた直列化
+次の表は、このリポジトリが扱う Java のシリアライザです。
+
+| シリアライザ | 逆直列化するクラス | 説明 |
+|---|---|---|
+| [`jdk`](jdk.ja.md) | `java.io.ObjectInputStream` | JDK に組み込まれた直列化 |
 
 ## 参考文献
 
@@ -94,3 +112,8 @@ Java には、スレッドを外から安全に止める方法がありません
 12. `java.lang.System.identityHashCode(Object)` (Java SE API): <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/System.html#identityHashCode(java.lang.Object)>
 13. `java.util.IdentityHashMap` (Java SE API): <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/IdentityHashMap.html>
 14. `java.lang.OutOfMemoryError` (Java SE API): <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/OutOfMemoryError.html>
+15. `java.util.Collection.equals(Object)` (Java SE API): <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collection.html#equals(java.lang.Object)>
+16. `java.util.AbstractCollection.toString()` (Java SE API): <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/AbstractCollection.html#toString()>
+17. *Understand the OutOfMemoryError Exception* (Java SE Troubleshooting Guide): <https://docs.oracle.com/en/java/javase/21/troubleshoot/troubleshooting-memory-leaks.html>
+18. *The java Command* (Java SE Tool Reference): <https://docs.oracle.com/en/java/javase/21/docs/specs/man/java.html>
+19. JDK-8289610, *Degrade Thread.stop*: <https://bugs.openjdk.org/browse/JDK-8289610>
