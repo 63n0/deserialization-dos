@@ -22,6 +22,12 @@ updates:
       interval: monthly
     exclude-paths:
       - "labs/**"
+  - package-ecosystem: docker
+    directory: "/examples/java/filter-arrays"
+    schedule:
+      interval: monthly
+    exclude-paths:
+      - "labs/**"
   - package-ecosystem: npm
     directory: "/"
     schedule:

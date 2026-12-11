@@ -14,42 +14,53 @@ Java serialization is used directly by applications and underneath platform feat
 
 ## Callbacks during reconstruction
 
-A class can define a private `readObject(ObjectInputStream)` method, which `ObjectInputStream` invokes to read the object's state. Many collections of the standard library use it to rebuild their internal structure from their elements instead of reading that structure from the stream, and so call methods of the elements while the stream is still being read.
+A class can define a private `readObject(ObjectInputStream)` method, which `ObjectInputStream` invokes to read the object's state. Many collections of the standard library use it to rebuild their internal structure from their elements instead of reading that structure from the stream, and so call methods of the elements while the stream is still being read. While they are rebuilt, the collections call the following methods of their elements, or of their keys for a map:
 
-- `java.util.HashSet.readObject` creates an empty `HashMap` (or `LinkedHashMap` for a `LinkedHashSet`) and reads the elements one by one, putting each into the map. Putting an element calls its `hashCode()`, and `equals()` when another element has the same hash code.
-- `HashMap`, `LinkedHashMap`, `Hashtable`, `Properties`, `ConcurrentHashMap` and `ConcurrentHashMap$KeySetView` do the same with their keys. Values are not hashed.
-- `ImmutableCollections$SetN` and `ImmutableCollections$MapN` (Java 9 and later) are written as `java.util.CollSer`, which creates them anew from their elements and so hashes them. `ImmutableCollections$Set12` with two elements calls `equals()` instead.
-- `PriorityQueue`, `PriorityBlockingQueue` and `ConcurrentSkipListSet` compare their elements with `compareTo` or their comparator.
-- `CopyOnWriteArraySet` calls `equals()` on its elements.
-- `TreeMap` and `TreeSet` read their elements in sorted order and build the tree without comparing them.
-- `IdentityHashMap` uses identity hash codes and calls no method of its keys.
-- Lists and queues such as `ArrayList`, `LinkedList`, `Vector` and `ArrayDeque` call no method of their elements, and neither does `Collections$SingletonSet`.
+- **`hashCode()` (sets)**: `HashSet`, `LinkedHashSet` and `ConcurrentHashMap$KeySetView`
+- **`hashCode()` (maps)**: `HashMap`, `LinkedHashMap`, `Hashtable`, `Properties` and `ConcurrentHashMap`
+- **`hashCode()` (immutable collections)**: `ImmutableCollections$SetN` and `ImmutableCollections$MapN`
+- **`equals()`**: `CopyOnWriteArraySet`, and `ImmutableCollections$Set12` with two elements
+- **`compareTo()` or the comparator**: `PriorityQueue`, `PriorityBlockingQueue` and `ConcurrentSkipListSet`
+- **No method**: `TreeMap`, `TreeSet` and `IdentityHashMap`; `ArrayList`, `LinkedList`, `Vector` and `ArrayDeque`; `Collections$SingletonSet`
+
+The hash-based collections call `hashCode()` because they rebuild their hash table, and `equals()` when two elements have the same hash code. `HashSet.readObject` creates an empty `HashMap` (or `LinkedHashMap` for a `LinkedHashSet`) and reads the elements one by one, putting each into the map [[7]](#references). The maps hash their keys, not their values. The immutable collections of Java 9 and later are written as `java.util.CollSer`, which creates them anew from their elements. `TreeMap` and `TreeSet` read their elements in sorted order and build the tree without comparing them, and `IdentityHashMap` uses identity hash codes.
 
 A class that holds one of these collections in a field calls the same methods, because the field is rebuilt with it. These calls were observed with an element that counts its calls, on Java 8, 11, 17, 21 and 25 alike.
 
-Before reading the elements, `HashSet.readObject` reads the capacity, the load factor and the number of elements, and asks the stream to validate an array of `java.util.Map$Entry` sized for that number (see [Complexity limits](#complexity-limits)). Each element is complete, including everything it contains, by the time the map receives it [[7]](#references).
+Each element is complete, including everything it contains, by the time the collection receives it [[7]](#references).
 
 ## Instantiable classes
 
-Any serializable class on the class path that is named in the stream can be instantiated, unless a filter rejects it. The application does not choose the classes; the stream does. The declared type of the variable that receives the result of `readObject` is checked only after the whole graph has been read, by the cast.
+`ObjectInputStream` instantiates the classes that the stream names, if they are on the class path and implement `java.io.Serializable` or `java.io.Externalizable`, unless a filter rejects them [[4]](#references) [[9]](#references). The application does not choose the classes; the stream does. The declared type of the variable that receives the result of `readObject` is checked only after the whole graph has been read, by the cast.
+
+**A serializable class** is instantiated without running its own constructors or those of its serializable superclasses. Only the no-argument constructor of its first superclass that is not serializable runs; the fields are then filled in from the stream, and the `readObject` methods run where the classes define them [[4]](#references). **An externalizable class** is created with its public no-argument constructor, and its `readExternal` method reads its state. On Java 21, deserializing a serializable class whose superclass is not serializable ran the constructor of the superclass only, and an externalizable class ran its constructor and then `readExternal`.
 
 ## Type validation
 
 Serialization filters were added by JEP 290 [[1]](#references) and extended by JEP 415 [[2]](#references), and are described in the Java SE guide [[5]](#references) and API [[6]](#references).
 
-**JEP 290** added the `java.io.ObjectInputFilter` interface (on Java 8, `sun.misc.ObjectInputFilter`). A filter is consulted for each class read from the stream, for each array (with its length), for each back-reference, and for arrays that classes validate in their `readObject`. Each call reports the current nesting depth, the number of references and the number of bytes read so far. The filter accepts, rejects or leaves the decision open; a rejection makes `readObject` throw `java.io.InvalidClassException`. A filter is set for one stream with `ObjectInputStream.setObjectInputFilter`, or for the whole process with the system or security property `jdk.serialFilter` or `ObjectInputFilter.Config.setSerialFilter`, for example:
+**JEP 290** added the `java.io.ObjectInputFilter` interface (on Java 8, `sun.misc.ObjectInputFilter`). `ObjectInputStream` consults a filter for each class read from the stream, for each array (with its length), for each back-reference, and for each array that a class asks it to check in `readObject` (see below). Each call also reports the current nesting depth, the number of references and the number of bytes read so far. The filter returns one of three statuses [[6]](#references): `ALLOWED`, `REJECTED` or `UNDECIDED`. Only `REJECTED` stops the deserialization, by making `readObject` throw `java.io.InvalidClassException`. `UNDECIDED` means that the filter takes no decision, and `ObjectInputStream` then reads the object as if it were allowed. A filter is set for one stream with `ObjectInputStream.setObjectInputFilter`, or for the whole process with the system or security property `jdk.serialFilter` or `ObjectInputFilter.Config.setSerialFilter`, for example:
 
 ```
 -Djdk.serialFilter=java.util.HashSet;java.util.Map$Entry;!*
 ```
 
-Patterns are separated by `;`. A class name accepts that class, a name prefixed with `!` rejects it, a name ending in `.*` or `.**` matches a package or a package and its subpackages, and `!*` rejects everything not accepted earlier in the pattern. For an array, the pattern is matched against its element type. A pattern that admits `java.util.HashSet` must also admit `java.util.Map$Entry`, which `HashSet.readObject` validates as an array, and one that admits `java.util.ArrayList` must admit `java.lang.Object`. Strings are not checked against class patterns.
+**Patterns** are the usual way to write a filter [[5]](#references). A pattern is a list of elements separated by `;`. The first element that matches a class, from left to right, allows or rejects it, and a class that no element matches is `UNDECIDED`. The elements take the following forms:
 
-**JEP 415** (Java 17) added a filter factory, set with the property `jdk.serialFilterFactory` or `ObjectInputFilter.Config.setSerialFilterFactory`. The factory is a function that returns the filter to use for a stream; the JDK calls it for every new `ObjectInputStream` and again when a stream-specific filter is set. It allows an application to choose a filter per context, for example per thread or per entry point, instead of one filter for the whole process. The same JEP added methods to build and combine filters: `ObjectInputFilter.allowFilter`, `rejectFilter`, `merge` and `rejectUndecidedClass`. Java 11 has none of them and ignores the property `jdk.serialFilterFactory` without a warning.
+- `java.util.HashSet` allows that class, and `!java.util.HashSet` rejects it
+- `java.util.*` matches the classes of a package, and `java.util.**` also those of its subpackages
+- `*` matches every class, so a final `!*` rejects every class that no earlier element allows
+- `maxdepth=10` and the other limits are described under [Complexity limits](#complexity-limits)
+
+An array matches an element by its element type. The filter does not check strings against the elements.
+
+**Arrays that a class checks** have to be allowed as well. Some collections ask the filter to check an array in their `readObject`, before they create it (see [Complexity limits](#complexity-limits)), and the filter matches the array by its element type. `HashSet.readObject` checks an array of `java.util.Map$Entry`, sized for the hash table that it creates next, even when the set is empty. The pattern `java.util.HashSet;!*` thus rejects every `HashSet`, and `java.util.HashSet;java.util.Map$Entry;!*` accepts it. `ArrayList.readObject` checks an array of `java.lang.Object` as long as the list has elements. The pattern `java.util.ArrayList;!*` accepted an empty `ArrayList` but rejected one that holds an empty `ArrayList`, and adding `java.lang.Object` accepted it. Without the final `!*`, the filter leaves such an array `UNDECIDED`, and the stream accepts it. These results were the same on Java 11, 17, 21 and 25 ([`examples/java/filter-arrays`](../../../examples/java/filter-arrays/README.md)).
+
+**JEP 415** (Java 17) added a filter factory. A factory lets an application choose a filter per context, for example per thread or per entry point, instead of one filter for the whole process. The factory is a function, set with the property `jdk.serialFilterFactory` or `ObjectInputFilter.Config.setSerialFilterFactory`. The JDK calls it for every new `ObjectInputStream` and again when a filter is set on a stream, and the stream uses the filter that it returns. JEP 415 also added methods to build and combine filters: `ObjectInputFilter.allowFilter`, `rejectFilter`, `merge` and `rejectUndecidedClass`. Java 11 has neither the factory nor these methods, and ignores the property `jdk.serialFilterFactory` without a warning.
 
 ## Complexity limits
 
-The pattern syntax of JEP 290 also sets limits. A process-wide pattern applies them to every stream; they are checked each time the filter is consulted.
+Patterns can also limit the size of the object graph and of the stream. A pattern set with `jdk.serialFilter` applies the limits to every stream of the process, and they are checked each time the filter is consulted.
 
 - `maxdepth` limits the nesting depth of objects. The root object is at depth 1, and each object read inside another one is one level deeper.
 - `maxrefs` limits the number of objects and back-references.
@@ -58,14 +69,9 @@ The pattern syntax of JEP 290 also sets limits. A process-wide pattern applies t
 
 The limits are checked independently, but the cost of a payload depends on how they combine. A graph that is wide and shallow passes a depth limit, and one that is narrow and deep passes a reference limit; see [SerialDOS on Java](../../techniques/serialdos/java/jdk.md#limiting-the-size-of-the-graph) for what the combination does and does not bound.
 
-`maxarray` covers two kinds of arrays. Arrays written in the stream are checked when they are read. Arrays that a class allocates itself in `readObject`, from a length it read from the stream, are checked only if the class asks the stream to validate the length first. It does so through an internal method of the JDK (`checkArray`) that is not part of the public API [[8]](#references). On Java 21, the following standard classes in `java.base` call it:
+`maxarray` covers two kinds of arrays. **Arrays in the stream**, such as an `int[]` field of an object, are written as arrays and checked when they are read. **Arrays that a class allocates in `readObject`** are not in the stream. `ArrayList`, for example, writes its size and then its elements one by one, and its `readObject` allocates an `Object[]` of that size. Such an array is checked only if the class asks the stream to check its length first. It does so through an internal method of the JDK (`checkArray`) that is not part of the public API [[8]](#references). On Java 21, these classes of `java.base` call it: `ArrayDeque`, `ArrayList`, `CopyOnWriteArrayList`, `PriorityBlockingQueue` and `PriorityQueue`. So do `HashMap`, `HashSet`, `Hashtable`, `IdentityHashMap` and `Properties`, and `java.util.CollSer` and `Collections$CopiesList`. Outside `java.base`, `javax.management.openmbean.TabularDataSupport` and `javax.smartcardio.CommandAPDU` call it too.
 
-- The lists and queues `ArrayDeque`, `ArrayList` and `PriorityQueue`
-- The maps and sets `HashMap`, `HashSet`, `Hashtable`, `IdentityHashMap` and `Properties`
-- `CopyOnWriteArrayList` and `PriorityBlockingQueue`
-- The serialized forms of the immutable collections and of `Collections.nCopies`
-
-Outside `java.base`, `javax.management.openmbean.TabularDataSupport` and `javax.smartcardio.CommandAPDU` call it too. Classes outside the JDK cannot use that method. A collection from another library, or an application class, that allocates an array from a declared length is not covered. With `maxarray=1000`, a 47-byte stream of such a class declaring a length of 100 million bytes allocated 100 MB, and a length of one billion ended in `OutOfMemoryError`.
+Classes outside the JDK cannot use that method, so `maxarray` does not cover the arrays that they create. Such a class protects itself by not creating an array of a declared length. Guava up to 24.1 created the array of `AtomicDoubleArray` for the length declared in its serialized form (CVE-2018-10237), and Guava 24.1.1 reads the elements into a builder that grows as they arrive [[10]](#references) [[11]](#references). With `maxarray=1000` and a heap of 256 MiB on Java 21, an 87-byte stream of an `AtomicDoubleArray` that declares 100 million elements ended in `OutOfMemoryError` with Guava 24.1 and in `EOFException` with 24.1.1 ([`examples/java/filter-arrays`](../../../examples/java/filter-arrays/README.md)).
 
 ## Techniques
 
@@ -81,3 +87,6 @@ Outside `java.base`, `javax.management.openmbean.TabularDataSupport` and `javax.
 6. `java.io.ObjectInputFilter` (Java SE API): <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/io/ObjectInputFilter.html>
 7. `java.util.HashSet` source (OpenJDK): <https://github.com/openjdk/jdk/blob/master/src/java.base/share/classes/java/util/HashSet.java>
 8. `java.io.ObjectInputStream` source (OpenJDK): <https://github.com/openjdk/jdk/blob/master/src/java.base/share/classes/java/io/ObjectInputStream.java>
+9. `java.io.Serializable` (Java SE API): <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/io/Serializable.html>
+10. Guava, *CVE-2018-10237*: <https://github.com/google/guava/wiki/CVE-2018-10237>
+11. Guava, `AtomicDoubleArray` source: <https://github.com/google/guava/blob/master/guava/src/com/google/common/util/concurrent/AtomicDoubleArray.java>

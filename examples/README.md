@@ -12,3 +12,4 @@ Small, self-contained programs that reproduce a measurement or a mitigation desc
 ## Examples
 
 - [`java/aspectj-timeout`](java/aspectj-timeout/README.md): stopping SerialDOS with a timeout by weaving an interruption check into `java.util` ([SerialDOS on Java, Limiting the time](../docs/techniques/serialdos/java/README.md#limiting-the-time))
+- [`java/filter-arrays`](java/filter-arrays/README.md): which arrays a serialization filter checks, and an array that `maxarray` does not cover ([jdk (Java)](../docs/runtimes/java/jdk.md#type-validation))
