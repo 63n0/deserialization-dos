@@ -1,5 +1,6 @@
 ---
 title: <Serializer> (<Runtime>)
+linkTitle: <Serializer>
 ---
 
 <!--

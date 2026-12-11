@@ -79,7 +79,7 @@ Write formulas in TeX: `$w^n$` inline, `$$...$$` as a block. The site renders th
 
 ### Front matter
 
-Every document starts with YAML front matter that has at least `title`. Do not repeat the title as a `#` heading in the body; the site renders it.
+Every document starts with YAML front matter that has at least `title`. Do not repeat the title as a `#` heading in the body; the site renders it. The title can be as long as the page needs. The sidebar nests pages under their sections, so a page below another one also sets `linkTitle` to the part its parent does not already say, for example `Java` for `SerialDOS on Java` and `jdk` for `SerialDOS on Java with jdk`, so that the sidebar reads SerialDOS > Java > jdk. A Japanese document uses the same `linkTitle` as its English source where the words are the same.
 
 ### What goes where
 

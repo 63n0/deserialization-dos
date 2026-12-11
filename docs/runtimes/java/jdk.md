@@ -1,5 +1,6 @@
 ---
 title: jdk (Java)
+linkTitle: jdk
 ---
 
 `jdk` is the serialization built into the JDK: `java.io.ObjectOutputStream` writes object graphs and `java.io.ObjectInputStream` reads them back [[4]](#references).

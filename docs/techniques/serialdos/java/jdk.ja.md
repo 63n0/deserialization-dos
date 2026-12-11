@@ -1,5 +1,6 @@
 ---
 title: Java の jdk における SerialDOS
+linkTitle: jdk
 source-commit: 44cfb1e5117a
 ---
 

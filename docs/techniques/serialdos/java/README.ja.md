@@ -1,5 +1,6 @@
 ---
 title: Java における SerialDOS
+linkTitle: Java
 source-commit: 44cfb1e5117a
 ---
 

@@ -1,5 +1,6 @@
 ---
 title: SerialDOS on Java with jdk
+linkTitle: jdk
 ---
 
 Identifier: `java/jdk/serialdos`
