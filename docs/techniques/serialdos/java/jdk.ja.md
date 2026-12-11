@@ -1,6 +1,6 @@
 ---
 title: Java の jdk における SerialDOS
-source-commit: 4c38e580b417
+source-commit: 8fa15e0a5ce1
 ---
 
 識別子：`java/jdk/serialdos`
@@ -57,7 +57,7 @@ dsdos は、ペイロードを生成し、子プロセスでテストします�
 ./dsdos java test java/jdk/serialdos --param node=arraylist --param cycle=self --param width=3 --param depth=10
 ```
 
-dsdos のパラメータは、[Java 向けの dsdos](../../../../tools/java/README.md#parameters-of-javajdkserialdos) で説明しています。`node`、`trampoline`、`width`、`depth`、`cycle`、`marker` で、上で説明したグラフの各部分を選びます。選択肢は `./dsdos java describe java/jdk/serialdos` で一覧できます。ほかの JDK のバージョンは、別の `JDK_VERSION` でイメージをビルドすればテストできます。
+dsdos のパラメータは、[Java 向けの dsdos](../../../../tools/java/README.md#parameters-of-javajdkserialdos) で説明しています。`node`、`trampoline`、`width`、`depth`、`cycle`、`marker` で、[実現方法](#実現方法)で説明したグラフの各部分を選びます。選択肢は `./dsdos java describe java/jdk/serialdos` で一覧できます。ほかの JDK のバージョンは、別の `JDK_VERSION` でイメージをビルドすればテストできます。
 
 ## 影響
 
@@ -151,7 +151,7 @@ java.util.HashMap;java.util.ArrayList;java.util.Map$Entry;java.lang.Object;!*
 
 ### グラフの大きさを制限する
 
-JEP 290 のフィルタでは、入れ子の深さ（`maxdepth`）、参照数（`maxrefs`）、ストリームのサイズ（`maxbytes`）を制限できます（[複雑さの制限](../../../runtimes/java/jdk.ja.md#複雑さの制限)を参照）。SerialDOS に対して `maxdepth` と `maxrefs` で処理量を抑えられるのは、両方を組み合わせ、通常のデータが必要とする値よりはるかに低くした場合だけです。
+JDK Enhancement Proposal（JEP）290 のフィルタは、3つの値を制限できます。入れ子の深さ（`maxdepth`）、参照数（`maxrefs`）、ストリームのサイズ（`maxbytes`）です（[複雑さの制限](../../../runtimes/java/jdk.ja.md#複雑さの制限)を参照）。SerialDOS に対して `maxdepth` と `maxrefs` で処理量を抑えられるのは、両方を組み合わせ、通常のデータが必要とする値よりはるかに低くした場合だけです。
 
 フィルタから見ると、深さ $n$ のペイロードの入れ子は $n + 1$ 段です。循環があれば1段増えます。`Vector` のノードでは2倍になります。`Vector` は要素の配列をオブジェクトとして書き出すからです。幅 2 では、フィルタが数える参照は1段当たり5個です（[観測結果](#観測結果)を参照）。
 
