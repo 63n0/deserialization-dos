@@ -1,0 +1,135 @@
+---
+title: Java における SerialDOS
+source-commit: 37334a25da90
+---
+
+このページでは、Java での SerialDOS のうち、処理系だけで決まる部分を扱います。ノードになるクラス、グラフの組み立て方、循環、シリアライザに依存しない対策です。トランポリン、ペイロードの形式、測定結果、シリアライザ固有の対策は、各シリアライザのページで扱います。
+
+- [`jdk`](jdk.ja.md)（`java/jdk/serialdos`）
+
+## 実現方法
+
+Java では、標準ライブラリのコレクションだけで [SerialDOS](../README.ja.md#仕組み) のグラフを作れます。Coekaerts による元のペイロード[[1]](#参考文献)では、全てのコレクションが `java.util.HashSet` で、幅は 2 です。
+
+[要件](../README.ja.md#要件)は次のように満たされます。
+
+- **多対多パターン**：共有参照を保持するシリアライザは、各コレクションを一度だけ書きます。どう参照し直すかは、各シリアライザのページで説明します。
+- **child-recursive なメソッド**：ノードのクラスの `hashCode()` です。`Set` と `List` の契約は、ハッシュ値を要素から定義しています[[6]](#参考文献)[[7]](#参考文献)。`java.util` の実装は、呼び出しのたびに要素をたどって計算します[[3]](#参考文献)。
+- **トランポリン**：要素やキーをハッシュテーブルへ入れて再構築されるコレクションです。そのため、要素の `hashCode()` が呼ばれます。どのコレクションがそうなるかは、シリアライザによります。
+
+### ノード
+
+呼び出しのたびに要素からハッシュ値を計算するコレクションなら、どれでもノードになります（[ハッシュと等価性](../../../runtimes/java/README.ja.md#ハッシュと等価性)を参照）。`HashSet`、`ArrayList`、`LinkedList` など `java.util` の Set と List のほか、同じ契約に従うほかのライブラリのコレクションも含まれます。これらのクラスは、それらを再構築するどのシリアライザでもノードになります。
+
+### グラフの組み立て
+
+グラフは、コレクションの公開メソッドで組み立てられます。次の断片は、[仕組み](../README.ja.md#仕組み)のグラフを `HashSet` で、幅 `width`、深さ `depth` で組み立てます。`root` の書き出しはシリアライザに任せます。
+
+```java
+Set<Object> root = new HashSet<>();
+List<Set<Object>> parents = List.of(root);
+for (int level = 0; level < depth; level++) {
+    List<Set<Object>> nodes = new ArrayList<>();
+    for (int i = 0; i < width; i++) {
+        Set<Object> node = new HashSet<>();
+        if (i > 0) node.add("marker" + i);  // unequal to its siblings
+        nodes.add(node);
+    }
+    for (Set<Object> parent : parents) parent.addAll(nodes);
+    parents = nodes;
+}
+```
+
+グラフはルートから下へ組み立てます。この順序なら、組み立ての途中で指数的なハッシュ値を計算せずに済みます。各 Set は、`marker` しか持たないうちに親へ加わり、その下の段は後から加わります。そのため、親は古いハッシュ値で選んだバケットに子を置いたままになりますが、問題はありません。直列化されたコレクションはバケットではなく要素を記録し、トランポリンが全ての要素をハッシュし直すからです。
+
+`marker` が必要なのは、ハッシュに基づくコレクションの直下だけです。このようなコレクションは等しい要素を1つしか保持せず、同じ段の Set は組み立ての途中では等しいからです。元のペイロードも、同じ理由で新しい2つの Set の一方に文字列 `"foo"` を加えています[[1]](#参考文献)。List の下では `marker` は不要です。
+
+### 循環による増幅
+
+*Turtles all the way down* [[2]](#参考文献)の[循環](../README.ja.md#循環による増幅)では、ルートとグラフの間にコレクション `self` を1つ加えます。`self` は、ルートの代わりにグラフの最初の段を保持し、最後に自分自身を保持します。
+
+![参照のスロットとして描いたコレクション s。SerialDOS のグラフの最初の段を参照した後、自分自身を参照する](../cycle.svg)
+
+次の断片は、`self` に `ArrayList` を使ってこれを組み立てます。
+
+```java
+List<Object> self = new ArrayList<>();
+Set<Object> root = new HashSet<>();
+root.add(self);                                    // while self is still empty
+List<Collection<Object>> parents = List.of(self);  // self holds the first level
+for (int level = 0; level < depth; level++) {
+    List<Collection<Object>> nodes = new ArrayList<>();
+    for (int i = 0; i < width; i++) {
+        Set<Object> node = new HashSet<>();
+        if (i > 0) node.add("marker" + i);
+        nodes.add(node);
+    }
+    for (Collection<Object> parent : parents) parent.addAll(nodes);
+    parents = nodes;
+}
+self.add(self);                                    // finally itself
+```
+
+ルートを再構築すると `self` がハッシュされ、そこから始まる再帰の各段がグラフ全体をハッシュします。計算は最後に `java.lang.StackOverflowError` で終わります（[再帰とスタックの深さ](../../../runtimes/java/README.ja.md#再帰とスタックの深さ)を参照）。
+
+`self` は、自分自身より先にグラフをたどる必要があります。List と `LinkedHashSet` は挿入の順序でたどるので、`self` を最後に加えれば十分です。ハッシュに基づく `self` は、受け取った要素をハッシュします。そのため、下の Set がまだほとんど空のうち、つまり最初の段の直後に自分自身を受け取る必要があります。`HashSet` では、順序がハッシュ値によって決まるので、循環が処理を増幅するかどうかは幅と深さによります。測定結果は各シリアライザのページにあります。
+
+## 対策
+
+この節では、シリアライザではなく処理系によって決まる対策を扱います。[信頼できないデータを逆直列化しない](jdk.ja.md#信頼できないデータを逆直列化しない)をはじめ、ほかの対策は各シリアライザのページにあります。
+
+### child-recursive なメソッドを避ける
+
+標準のコレクションでは、child-recursive なハッシュ値の計算を避けられません。`Set` と `List` の契約はハッシュ値を要素から定義しており[[6]](#参考文献)[[7]](#参考文献)、`java.util` の実装は呼び出しのたびにキャッシュせず計算し直します[[3]](#参考文献)。アプリケーションがこの対策を適用できるのは、自分のクラスだけです。例えば、コレクションを保持するフィールドを `hashCode()` から外します。これが役に立つのは、シリアライザが標準のコレクションを拒否し、それらがノードになれない場合だけです。
+
+### 同一性で比較するハッシュテーブルを使う
+
+既存のコレクションは、同一性で比較するようには変えられません。`java.util` のハッシュに基づくコレクションはキーを等価性で比較し、シリアライザがそれらをどう再構築するかは、アプリケーションからは変えられません。`IdentityHashMap` はキーを同一性で比較しますが、意味の異なる別のクラスなので[[4]](#参考文献)、既存の型の `HashSet` や `HashMap` を置き換えられません。
+
+### 時間を制限する
+
+Java 21 以降では、プロセス内のタイムアウトで処理は止まりません。止められるのは、別のプロセスか、ハッシュ値を計算するメソッドに差し込んだ確認だけです。以下の測定では [`java/jdk/serialdos`](jdk.ja.md) のペイロードを Java 21 で逆直列化しましたが、結果は処理系だけで決まります。
+
+**協調的な取り消し**が、実行中のスレッドを止める Java の方法です（[計算の停止](../../../runtimes/java/README.ja.md#計算の停止)を参照）。しかし、`AbstractSet.hashCode()` は割り込みを確認しません。次の断片は、タイムアウトの後で `cancel(true)` によりワーカーに割り込みます[[8]](#参考文献)。
+
+```java
+ExecutorService pool = Executors.newSingleThreadExecutor();
+Future<Object> result = pool.submit(() -> new ObjectInputStream(in).readObject());
+try {
+    result.get(2, TimeUnit.SECONDS);
+} catch (TimeoutException e) {
+    result.cancel(true);  // interrupts the worker
+}
+```
+
+深さ 40 の元のペイロードでは、`cancel(true)` は `true` を返しました。しかしワーカーは実行可能な状態のままで、その後の5秒間に 4.9 秒の CPU 時間を使いました。
+
+**強制終了**の `Thread.stop()` は、Java 8、11、17 ではこのスレッドを止めました。一方、Java 21 と 25 では `UnsupportedOperationException` を投げます。
+
+**別のプロセス**で逆直列化し、時間の上限を超えたら強制終了すれば、どの Java のバージョンでも処理は止まります。その代わり、プロセスの起動かワーカープロセスのプールが必要です。逆直列化したオブジェクトは、別の形でアプリケーションへ渡す必要があります。
+
+**確認の差し込み**により、プロセス内でもタイムアウトが効くようになります。*SecureObjectInputStream*[[2]](#参考文献) のように、割り込みの確認をメソッドに差し込む方法です。ただし、止まるのは確認を差し込んだメソッドだけです。仕組みは次のとおりです。
+
+1. 逆直列化は、専用のスレッドファクトリが作るワーカースレッドで実行します。
+2. タイムアウトすると、ワーカーに割り込みます。
+3. 標準ライブラリに織り込んだ AspectJ のアスペクトが（織り込みとは、アスペクトの処理を既存のクラスへ差し込むことです）、`java.util` の全ての `hashCode()` の冒頭で確認します。現在のスレッドがワーカーで、割り込まれていれば、非チェック例外を投げます。
+
+この方法を再現しました（[`examples/java/aspectj-timeout`](../../../../examples/java/aspectj-timeout/README.md)）。アスペクト `before(): execution(int java.util.*.hashCode())` を、AspectJ 1.9.27[[5]](#参考文献) で `java.util` のクラスに織り込みました。織り込んだクラスは `--patch-module java.base=...` で読み込みました。ワーカーは、ファクトリが設定したスレッド名で識別しました。2秒後に割り込んだ逆直列化の結果は、次のとおりです。
+
+- 深さ 40 の元のペイロードで織り込みなしの場合、ワーカーは割り込み後の3秒間に 2,957 ミリ秒の CPU を使いました。
+- 織り込みありの場合、同じ期間の使用は 0 ミリ秒でした。次の `hashCode()` が例外を投げ、逆直列化が終わりました。
+- 織り込みありでも、ファクトリが作ったのではないスレッドでは 2,938 ミリ秒でした。ガードがサンドボックス外のスレッドを対象外にするので、アプリケーションのほかのコードには影響しません。
+- 織り込みありで深さ 60 のペイロードの場合、`ArrayList` のノードは止まりました（0 ミリ秒）。一方、`CopyOnWriteArrayList` のノードは止まりませんでした（2,972 ミリ秒）。このクラスは `java.util.concurrent` にあり、ポイントカット `java.util.*` に一致しないからです。
+
+最後の例が、この対策の主な制約です。止まるのは、ポイントカットが指定する child-recursive なメソッドだけです。攻撃者は、クラスパス上のサードパーティライブラリのクラスも含め、その外にあるノードのクラスを選びます。そのため、ポイントカットは、シリアライザが受け付ける内容ベースのハッシュ値を持つ全てのクラスを覆う必要があります。また、この対策は `java.base` のバイトコードを書き換えます。Java 9 以降では `--patch-module`（又は改変した実行時イメージ）が必要で、JDK を更新するたびにやり直しが必要です。この再現でのオーバーヘッドは実行ごとのばらつきの範囲内で、深さ 22 のペイロードの逆直列化は、織り込みありで 171〜233 ミリ秒、なしで 177〜208 ミリ秒でした。一方、論文は DaCapo ベンチマークで最大 37% を測定しています[[2]](#参考文献)。
+
+## 参考文献
+
+1. Wouter Coekaerts, *SerialDOS*, 2015: <https://gist.github.com/coekie/a27cc406fc9f3dc7a70d>
+2. Jens Dietrich et al., *Evil Pickles: DoS Attacks Based on Object-Graph Engineering*, ECOOP 2017, sections 2 and 5: <https://doi.org/10.4230/LIPIcs.ECOOP.2017.10>
+3. `java.util.AbstractSet` source (OpenJDK): <https://github.com/openjdk/jdk/blob/master/src/java.base/share/classes/java/util/AbstractSet.java>
+4. `java.util.IdentityHashMap` (Java SE API): <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/IdentityHashMap.html>
+5. AspectJ: <https://eclipse.dev/aspectj/>
+6. `java.util.Set.hashCode()` (Java SE API): <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Set.html#hashCode()>
+7. `java.util.List.hashCode()` (Java SE API): <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/List.html#hashCode()>
+8. `java.util.concurrent.Future.cancel(boolean)` (Java SE API): <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/Future.html#cancel(boolean)>

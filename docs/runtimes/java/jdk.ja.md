@@ -1,6 +1,6 @@
 ---
 title: jdk (Java)
-source-commit: ed04ae64a7fd
+source-commit: 37334a25da90
 ---
 
 `jdk` は、JDK に組み込まれた直列化です。`java.io.ObjectOutputStream` がオブジェクトグラフを書き出し、`java.io.ObjectInputStream` がそれを読み戻します[[4]](#参考文献)。
@@ -72,7 +72,7 @@ JEP 290 のパターンでは、制限も設定できます。プロセス全体
 - `maxbytes` は、ストリームから読むバイト数を制限します。検査は読みながら行うので、上限までに読んだ部分が引き起こす処理は実行されてしまいます。
 - `maxarray` は、配列の長さを制限します。
 
-各制限は独立に検査されますが、ペイロードのコストはそれらの組み合わせで決まります。幅が広く浅いグラフは深さの制限を通り、幅が狭く深いグラフは参照数の制限を通ります。組み合わせで何が抑えられ、何が抑えられないかは、[Java における SerialDOS](../../techniques/serialdos/java.ja.md#グラフの大きさを制限する) を参照してください。
+各制限は独立に検査されますが、ペイロードのコストはそれらの組み合わせで決まります。幅が広く浅いグラフは深さの制限を通り、幅が狭く深いグラフは参照数の制限を通ります。組み合わせで何が抑えられ、何が抑えられないかは、[Java における SerialDOS](../../techniques/serialdos/java/jdk.ja.md#グラフの大きさを制限する) を参照してください。
 
 `maxarray` が対象とする配列は2種類あり、2つ目は標準のクラスでしか検査されません。
 
@@ -92,7 +92,7 @@ JDK の外のクラスは、このメソッドを使えません。そのため�
 
 ## 手法
 
-- [SerialDOS](../../techniques/serialdos/java.ja.md)（`java/jdk/serialdos`）
+- [SerialDOS](../../techniques/serialdos/java/jdk.ja.md)（`java/jdk/serialdos`）
 
 ## 参考文献
 
