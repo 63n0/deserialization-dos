@@ -1,0 +1,28 @@
+name: Tools
+
+on:
+  push:
+    branches: [main]
+    paths: ["tools/**", "dsdos", ".github/workflows/tools.yml"]
+  pull_request:
+    paths: ["tools/**", "dsdos", ".github/workflows/tools.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  java:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        jdk: ["8", "11", "17", "21", "25"]
+    env:
+      DSDOS_IMAGE: dsdos-java:jdk${{ matrix.jdk }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build image
+        run: docker build -t "$DSDOS_IMAGE" --build-arg JDK_VERSION=${{ matrix.jdk }} tools/java
+      - name: Conformance checks
+        run: sh tools/java/ci.sh

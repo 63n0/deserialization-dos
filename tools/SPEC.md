@@ -17,7 +17,7 @@ tools/
     Dockerfile       Builds the image dsdos-<runtime>
     README.md        Runtime-specific notes: supported serializers, build, recommended docker flags
     ...              Implementation in the runtime's language
-dsdos                Wrapper script at the repository root (planned)
+dsdos                Wrapper script at the repository root
 ```
 
 ## Invocation
@@ -28,7 +28,13 @@ dsdos                Wrapper script at the repository root (planned)
 ./dsdos <runtime> <subcommand> [options]
 ```
 
-The wrapper resolves the image `dsdos-<runtime>`, mounts the current directory at `/work`, and runs the image with safe defaults (`--rm`, `--network none`, and for `test`, `--memory` and `--cpus`).
+The wrapper builds `tools/<runtime>` into the image `dsdos-<runtime>` on first use, mounts the current directory at `/work`, runs as the current user, and runs the image with safe defaults (`--rm`, `--network none`, and for `test`, `--memory` and `--cpus`).
+
+| Variable | Meaning |
+|---|---|
+| `DSDOS_IMAGE` | Image to run instead of `dsdos-<runtime>`, e.g. one built for another runtime version |
+| `DSDOS_DOCKER_MEMORY` | Container memory limit for `test` (default `2g`) |
+| `DSDOS_DOCKER_CPUS` | Container CPU limit for `test` (default `2`) |
 
 ### Without the wrapper
 
@@ -44,7 +50,7 @@ Image tags and registry publishing are not decided yet.
 
 ## Identifiers
 
-Techniques are addressed as `<runtime>/<serializer>/<technique>`, for example `java/jdk/nested-hash-collection`. The same identifier is used in `docs/` and `labs/`.
+Techniques are addressed as `<runtime>/<serializer>/<technique>`, for example `java/jdk/serialdos`. The same identifier is used in `docs/` and `labs/`.
 
 A tool accepts only identifiers of its own runtime. Any other identifier is an unknown technique (exit code 3).
 
@@ -124,7 +130,7 @@ The JSON outputs of `list --json`, `describe --json` and `test` share one schema
 
 ```json
 {
-  "id": "java/jdk/nested-hash-collection",
+  "id": "java/jdk/serialdos",
   "params": { "depth": 30 },
   "payload_bytes": 1234,
   "outcome": "timeout",

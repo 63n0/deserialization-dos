@@ -10,3 +10,9 @@ updates:
       interval: monthly
     exclude-paths:
       - "labs/**"
+  - package-ecosystem: docker
+    directory: "/tools/java"
+    schedule:
+      interval: monthly
+    exclude-paths:
+      - "labs/**"
