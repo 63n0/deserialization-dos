@@ -5,48 +5,51 @@
 > [!NOTE]
 > **AI の利用について：** このリポジトリは AI を利用して作成しています。ドキュメント、コード、設定の多くは AI コーディングエージェントを使って書かれています。その前提でお読みいただき、誤りを見つけた場合は issue でお知らせください。
 
-**デシリアライズに起因するサービス拒否（DoS）** についての知識とツールをまとめたリポジトリです。対象は、ネイティブのシリアライズ機構や、オブジェクトグラフを復元するシリアライズライブラリが、信頼できない入力を復元する過程で起きる CPU・メモリ・スタックの枯渇です。
+**逆直列化に起因するサービス拒否（DoS）** についての知識と、ペイロードの生成器 dsdos をまとめたリポジトリです。対象は、ネイティブの直列化機構や、オブジェクトグラフを復元する直列化ライブラリが、信頼できない入力からオブジェクトを再構築する過程で起きる CPU・メモリ・スタックの枯渇です。
 
-想定読者は、エンドポイントが影響を受けることを示す必要がある**テスター**と、その原因と対処を理解する必要がある**開発者**です。
+想定読者は、エンドポイントが影響を受けることを示す必要がある**テスタ**と、その原因と対処を理解する必要がある**開発者**です。
 
 > [!IMPORTANT]
-> **現状：** 雛形のみです。構成と規約は用意してありますが、ドキュメント・ツール・ラボの中身はまだありません。
+> **現状：** 初期段階です。最初の手法として [SerialDOS](docs/techniques/serialdos/README.ja.md) を Java 向けに記述しており、dsdos でそのペイロードを生成できます。ラボはまだありません。
 
 ## 構成
 
-- **[`docs/`](docs/README.ja.md)**：ドキュメントです。GitHub Pages で <https://63n0.github.io/Deserialization-DoS/ja/> に公開します。
-  - `techniques/` が主軸です。手法（例：入れ子のハッシュコレクション）を処理系に依存しない形で一度だけ記述します。そのうえで、成立する処理系とシリアライザ、成立しない場合はその理由をあわせて記述します。
-  - `runtimes/` には、処理系の知識（メモリの確保、ハッシュ化、再帰など）と、シリアライザの知識（コールバック、型の検証、複雑性の制限など）を置きます。
-- **[`tools/`](tools/SPEC.md)**：ペイロードの生成ツールです。処理系ごとに、その処理系の言語で実装し、共通のコマンドラインを持つ Docker イメージとして提供します。できるのは、ペイロードの生成と、手元でのデシリアライズ（`test`）だけです。ネットワークへの送信は一切行いません。
-- **[`labs/`](labs/README.md)**：手法を再現するための、意図的に脆弱なアプリケーションです。実際のフレームワークやミドルウェアで構成し、Docker Compose で動かします。
+- **[`docs/`](docs/README.ja.md)**：ドキュメント。GitHub Pages で <https://63n0.github.io/Deserialization-DoS/ja/> に公開する
+  - `techniques/` が主軸である。手法（例：入れ子になったハッシュベースのコレクション）を処理系に依存しない形で一度だけ記述し、成立する処理系とシリアライザ、成立しない場合はその理由も併せて記述する
+  - `runtimes/` には、処理系の知識（メモリ割り当て、ハッシュ、再帰など）と、シリアライザの知識（逆直列化で実行されるメソッド、型の検証、複雑さの制限など）を置く
+- **[`tools/`](tools/README.md)**：ペイロードの生成器 dsdos。処理系ごとに、その処理系の言語で実装し、共通のコマンドラインを持つ Docker イメージとして提供する。できるのはペイロードの生成と手元での逆直列化（`test`）だけで、ネットワークへの送信は一切行わない
+- **[`labs/`](labs/README.md)**：手法を再現するための、意図的に脆弱なアプリケーション。実際のフレームワークやミドルウェアで構成し、Docker Compose で動かす
+- **[`examples/`](examples/README.md)**：ドキュメントに書いた測定や対策を再現する、小さなプログラム
 
-ドキュメント・ツール・ラボでは、手法と処理系の組ごとに共通の識別子 `<runtime>/<serializer>/<technique>` を使います（例：`java/jdk/nested-hash-collection`）。
+処理系・シリアライザ・手法の組は、共通の識別子 `<runtime>/<serializer>/<technique>` で表します（例：`java/jdk/serialdos`）。ドキュメント・dsdos・ラボで同じ識別子を使います。
 
 ## 扱う範囲
 
 扱うもの：
 
-- ネイティブのシリアライズ機構。Java の `ObjectInputStream`、.NET の `BinaryFormatter`、Python の `pickle`、PHP の `unserialize`、Ruby の `Marshal` など
-- オブジェクトグラフを復元するサードパーティ製ライブラリ。Kryo、Hessian、XStream、Jackson のポリモーフィック型、SnakeYAML など。各ライブラリに固有の挙動も扱います
+- ネイティブの直列化機構。Java の `ObjectInputStream`、.NET の `BinaryFormatter`、Python の `pickle`、PHP の `unserialize`、Ruby の `Marshal` など
+- オブジェクトグラフを復元するサードパーティ製ライブラリ。Kryo、Hessian、XStream、Jackson のポリモーフィック型、SnakeYAML など。各ライブラリに固有の挙動も扱う
 
 扱わないもの：
 
 - データだけを扱う形式（原則）
-- ReDoS、XXE、XML パーサー全般の問題
+- 正規表現によるサービス拒否（ReDoS）、XML 外部実体（XXE）攻撃、XML パーサ全般の問題
 - リモートコード実行のガジェットチェーン
 - 既知の脆弱性（CVE）のカタログ
 
-Java から着手し、他の処理系を順次追加します。
+Java から着手し、ほかの処理系を順次追加します。
 
-## クイックスタート（予定）
+## クイックスタート
+
+dsdos で、処理系の手法の一覧、手法の説明、ペイロードの生成、ローカルでのテストを行えます。
 
 ```bash
 ./dsdos java list
-./dsdos java generate java/jdk/nested-hash-collection --param depth=30 --out payload.bin
-./dsdos java test java/jdk/nested-hash-collection --param depth=30 --timeout 30 --memory 512m
+./dsdos java generate java/jdk/serialdos --param depth=100 --out serialdos.bin
+./dsdos java test java/jdk/serialdos --param depth=26 --timeout 30 --memory 512m
 ```
 
-各イメージは、ラッパーを使わずに単体でも利用できます。詳しくは [`tools/SPEC.md`](tools/SPEC.md) を参照してください。
+ラッパーの実行には Docker が必要です。各イメージは、ラッパーを使わずに単体でも利用できます。コマンドラインは [`tools/README.md`](tools/README.md)、全ての実装が従う仕様は [`tools/SPEC.md`](tools/SPEC.md) を参照してください。
 
 ## 責任ある利用
 
@@ -58,5 +61,5 @@ Java から着手し、他の処理系を順次追加します。
 
 ## ライセンス
 
-- コード・ツール・ラボ・設定：[MIT](LICENSE)
+- コード（dsdos を含む）・ラボ・設定：[MIT](LICENSE)
 - `docs/` 以下のドキュメント：[CC BY 4.0](docs/LICENSE)

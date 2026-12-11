@@ -1,0 +1,112 @@
+{
+  "filters": {
+    "allowlist": {
+      "allow": [
+        "/^(?:- |[0-9]+\\. ).*<https?:\\/\\/[^>]+>$/m",
+        "脆弱"
+      ]
+    }
+  },
+  "rules": {
+    "preset-ja-technical-writing": {
+      "ja-no-mixed-period": {
+        "allowPeriodMarks": [
+          "："
+        ]
+      },
+      "no-exclamation-question-mark": true,
+      "sentence-length": {
+        "max": 100
+      },
+      "no-mix-dearu-desumasu": {
+        "preferInHeader": "",
+        "preferInBody": "ですます",
+        "preferInList": "である",
+        "strict": false
+      }
+    },
+    "prh": {
+      "rulePaths": [
+        "./prh.ja.yml"
+      ],
+      "checkBlockQuote": true
+    },
+    "list-size": {
+      "maxItems": 8,
+      "maxItemLength": 170
+    },
+    "table-size": {
+      "maxRows": 12,
+      "maxColumns": 7,
+      "maxCellLength": 100
+    },
+    "list-item-period": {
+      "period": "。"
+    },
+    "banned-words": {
+      "words": [
+        {
+          "pattern": "そう[すな]れば",
+          "message": "指すものが曖昧になるので、前の文の内容を主語にして書き直してください。"
+        },
+        {
+          "pattern": "計装",
+          "message": "なじみの薄い用語なので、何を差し込むのかを書いてください。"
+        },
+        {
+          "pattern": "前任|後継",
+          "message": "グラフの用語として分かりにくいので、「参照する」「参照される」で書いてください。"
+        },
+        {
+          "pattern": "(?<![0-9A-Za-z_.,:/#\\-])[0-9]{4,}(?![0-9A-Za-z_.\\-]|\\s?年)",
+          "message": "4桁以上の数は3桁ごとにコンマで区切ってください（公用文作成の考え方）。"
+        },
+        {
+          "pattern": "[0-9０-９]\\s*[ヶケカヵ箇][所月国年]",
+          "message": "算用数字の後は「か所」「か月」のように平仮名で書いてください（公用文作成の考え方）。"
+        },
+        {
+          "pattern": "[ゝゞヽヾ〻]",
+          "message": "繰り返し符号は「々」だけを使い、それ以外は繰り返す文字をそのまま書いてください（公用文作成の考え方）。"
+        },
+        {
+          "pattern": "[，．]",
+          "message": "句読点は「、」と「。」を使ってください（公用文作成の考え方）。"
+        },
+        {
+          "pattern": "[Ａ-Ｚａ-ｚ０-９]",
+          "message": "英数字は半角で書いてください（公用文作成の考え方）。"
+        },
+        {
+          "pattern": "するべき|(?<!なる)べく(?!し)|べし",
+          "message": "「べき」は「すべき」の形で使い、「べく」「べし」は使わないでください（公用文作成の考え方）。"
+        },
+        {
+          "pattern": "ごとく|ごとき|べからざる|大いなる|せしめ",
+          "message": "文語の言い方なので、口語で書いてください（ように、ような、べきでない、大きな、させ）（公用文作成の考え方）。"
+        },
+        {
+          "pattern": "ございます|申します|参ります",
+          "message": "過剰な敬語は使わないでください（公用文作成の考え方）。"
+        },
+        {
+          "pattern": "まず最初|一番最初|従来から|違和感を感じ|後で後悔|各.{1,8}ごとに",
+          "message": "意味が重複する表現なので、一方を削ってください（公用文作成の考え方）。"
+        }
+      ]
+    },
+    "no-block-after-heading": true,
+    "ja-hiragana-keishikimeishi": true,
+    "ja-hiragana-hojodoushi": true,
+    "no-desumasu-in-table": true,
+    "no-taigendome": true,
+    "katakana-orthography": {
+      "allow": [
+        "ラッパー"
+      ]
+    },
+    "joyo-kanji": true,
+    "@textlint-ja/no-synonyms": true,
+    "dearu-style": true
+  }
+}

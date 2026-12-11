@@ -1,0 +1,88 @@
+{
+  "filters": {
+    "allowlist": {
+      "allow": [
+        "/^(?:- |[0-9]+\\. ).*<https?:\\/\\/[^>]+>$/m"
+      ]
+    }
+  },
+  "rules": {
+    "write-good": {
+      "passive": false,
+      "tooWordy": true,
+      "weasel": false,
+      "so": false,
+      "thereIs": false,
+      "illusion": true,
+      "adverb": false,
+      "cliches": true,
+      "eprime": false,
+      "whitelist": [
+        "validate",
+        "implement",
+        "terminate",
+        "type of"
+      ]
+    },
+    "terminology": {
+      "exclude": [
+        "(?<=(?:\\w+[^.?!])? )base64\\b"
+      ]
+    },
+    "en-capitalization": {
+      "allowHeading": true,
+      "allowLists": true,
+      "allowFigures": true,
+      "allowWords": [
+        "dsdos"
+      ]
+    },
+    "no-start-duplicated-conjunction": true,
+    "common-misspellings": true,
+    "alex": {
+      "profanitySureness": 2
+    },
+    "sentence-length": {
+      "max": 250
+    },
+    "max-comma": {
+      "max": 5
+    },
+    "prh": {
+      "rulePaths": [
+        "./prh.en.yml"
+      ],
+      "checkBlockQuote": true
+    },
+    "list-size": {
+      "maxItems": 8,
+      "maxItemLength": 300
+    },
+    "table-size": {
+      "maxRows": 12,
+      "maxColumns": 7,
+      "maxCellLength": 100
+    },
+    "no-block-after-heading": true,
+    "banned-words": {
+      "words": [
+        {
+          "pattern": "\\b(?:sees|tells)\\b",
+          "message": "Do not attribute human qualities to software; say what it receives, counts or determines (Google developer documentation style guide)."
+        },
+        {
+          "pattern": "\\b(?:currently|latest)\\b|(?<!as )\\bsoon\\b",
+          "message": "Avoid words that date the text; state the version or condition instead (Google developer documentation style guide)."
+        },
+        {
+          "pattern": "\\\"[^\\\"]+\\\"[.,?]",
+          "message": "Put commas and periods inside quotation marks, unless the quoted text is code or a literal value (then use a code span) (Google developer documentation style guide)."
+        },
+        {
+          "pattern": "\\bvia\\b",
+          "message": "Do not use via; say through, by or by using (Google developer documentation style guide)."
+        }
+      ]
+    }
+  }
+}

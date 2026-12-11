@@ -1,0 +1,66 @@
+# Terms for the English documents, checked by textlint-rule-prh (see AGENTS.md).
+version: 1
+rules:
+  - expected: serialization
+    pattern: /serialisation/i
+  - expected: deserialization
+    pattern: /deserialisation/i
+  - expected: serialize
+    pattern: /serialise/i
+  - expected: deserialize
+    pattern: /deserialise/i
+  - expected: hash code
+    pattern: /\bhashcode/i
+  - expected: allowlist
+    pattern: /white ?list/i
+  - expected: denylist
+    pattern: /black ?list/i
+  - expected: child-recursive
+    pattern: /child recursive/i
+  - expected: many-to-many
+    pattern: /many to many/i
+  # Serialization filters, as named in the Javadoc of ObjectInputFilter (see templates/style-guide.md)
+  - expected: JVM-wide filter
+    pattern: /(?:process-wide|global) filter/i
+  - expected: stream-specific filter
+    pattern: /per-stream filter/i
+  - expected: class path
+    pattern: /\bclasspath\b/i
+  # Google developer documentation style guide: word list and abbreviations
+  # (see templates/style-guide.md). Only entries that apply to these documents.
+  - expected: preceding
+    pattern: /\b(?<=(?:described|listed|shown|mentioned) )above\b|\babove(?=[.,:;])/
+  - expected: for example
+    pattern: /\be\.g\.(?=[\s,;]|$)/
+  - expected: that is
+    pattern: /\bi\.e\.(?=[\s,;]|$)/
+  - expected: versus
+    pattern: /\bvs\./
+  - expected: also known as
+    pattern: /\ba\.k\.a\.?/i
+  - expected: approximately
+    pattern: /\bapprox\./
+  - expected: email
+    pattern: /\be-mail\b/i
+  - expected: to
+    pattern: /\bin order to\b/i
+  - expected: data is
+    pattern: /\bdata are\b/i
+  - expected: filename
+    pattern: /\bfile name\b/i
+  - expected: open source
+    pattern: /\bopen-source\b/i
+  - expected: regular expression
+    pattern: /\bregex(?:es)?\b/i
+  # Negation contractions, as the Google style guide recommends. To stress a
+  # negation, write it in italics instead (is *not*).
+  - expected: $1n't
+    pattern: /\b(is|are|was|were|does|do|did|has|have|had|could|should|would)\snot\b/
+  - expected: $1n't
+    pattern: /\b(Is|Are|Was|Were|Does|Do|Did|Has|Have|Had|Could|Should|Would)\snot\b/
+  - expected: can't
+    pattern: /\bcannot\b/
+  - expected: Can't
+    pattern: /\bCannot\b/
+  - expected: won't
+    pattern: /\bwill not\b/

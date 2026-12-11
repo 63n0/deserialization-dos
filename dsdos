@@ -1,0 +1,49 @@
+#!/bin/sh
+# Wrapper around the payload generator images. See tools/SPEC.md.
+#
+#   ./dsdos <runtime> <subcommand> [options]
+#
+# Builds tools/<runtime> into the image dsdos-<runtime> on first use, mounts the
+# current directory at /work, and runs the image without network access.
+#
+# Environment:
+#   DSDOS_IMAGE           image to run instead of dsdos-<runtime> (e.g. dsdos-java:jdk8)
+#   DSDOS_DOCKER_MEMORY   container memory limit for `test` (default: 2g)
+#   DSDOS_DOCKER_CPUS     container CPU limit for `test` (default: 2)
+set -eu
+
+if [ $# -lt 2 ]; then
+  echo "usage: ./dsdos <runtime> <subcommand> [options]" >&2
+  exit 2
+fi
+
+root=$(cd "$(dirname "$0")" && pwd)
+runtime=$1
+subcommand=$2
+shift
+
+if [ ! -d "$root/tools/$runtime" ]; then
+  echo "dsdos: unknown runtime '$runtime' (no tools/$runtime)" >&2
+  exit 2
+fi
+
+image=${DSDOS_IMAGE:-dsdos-$runtime}
+if ! docker image inspect "$image" >/dev/null 2>&1; then
+  if [ -n "${DSDOS_IMAGE:-}" ]; then
+    echo "dsdos: image '$image' not found" >&2
+    exit 2
+  fi
+  echo "dsdos: building $image from tools/$runtime" >&2
+  docker build -q -t "$image" "$root/tools/$runtime" >&2
+fi
+
+limits=
+if [ "$subcommand" = test ]; then
+  limits="--memory ${DSDOS_DOCKER_MEMORY:-2g} --cpus ${DSDOS_DOCKER_CPUS:-2}"
+fi
+
+# shellcheck disable=SC2086 # $limits is intentionally split into options
+exec docker run --rm -i --network none $limits \
+  --user "$(id -u):$(id -g)" \
+  -v "$PWD:/work" \
+  "$image" "$@"

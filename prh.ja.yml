@@ -1,0 +1,175 @@
+# Terms for the Japanese documents, checked by textlint-rule-prh (see AGENTS.md).
+version: 1
+rules:
+  # Serialization
+  - expected: 逆直列化
+    pattern: /(?<!安全でない)デシリアライ(?:ズ|ゼーション)/
+    specs:
+      - from: デシリアライズする
+        to: 逆直列化する
+  - expected: 直列化
+    pattern: /(?<!デ)シリアライ(?:ズ|ゼーション)/
+    specs:
+      - from: シリアライズ形式
+        to: 直列化形式
+  - expected: シリアライザ
+    pattern: /デシリアライザー?|シリアライザー/
+  # Hashing
+  - expected: ハッシュ値
+    pattern: ハッシュコード
+  - expected: ハッシュテーブル
+    pattern: /ハッシュ表/
+  # Object graphs and collections
+  - expected: 共有参照
+    pattern: /共有された参照/
+  - expected: Set
+    pattern: /集合/
+  - expected: Map
+    pattern: /マップ/
+  # The name of the vulnerability class (OWASP)
+  - expected: 安全でないデシリアライゼーション
+    pattern: /逆直列化攻撃/
+  # The dsdos parameter, written as code
+  - expected: marker
+    pattern: /目印/
+  # Lists and filters
+  - expected: 許可リスト
+    pattern: /ホワイトリスト|allowリスト/
+  - expected: 拒否リスト
+    pattern: /ブラックリスト|denyリスト/
+  - expected: 処理系
+    pattern: /ランタイム(?!ライブラリ)/
+  # Long vowels: omit the final ー in these words, also inside compounds
+  # (the local rule katakana-orthography checks the end of every word; see templates/style-guide.md)
+  - expected: フィルタ
+    pattern: /フィルター/
+  - expected: パラメータ
+    pattern: /パラメーター/
+  - expected: コンパレータ
+    pattern: /コンパレーター/
+  - expected: ファクトリ
+    pattern: /ファクトリー/
+  - expected: コンテナ
+    pattern: /コンテナー/
+  - expected: イテレータ
+    pattern: /イテレーター/
+  - expected: ワーカ
+    pattern: /ワーカー/
+  - expected: ビルダ
+    pattern: /ビルダー/
+  - expected: テスタ
+    pattern: /テスター/
+  - expected: インタフェース
+    pattern: /インターフェース/
+  - expected: child-recursive な
+    pattern: 子に再帰する
+  - expected: 入力点
+    pattern: /入口|エントリー?ポイント/
+  - expected: 参照数
+    pattern: 参照の数
+  - expected: 非チェック例外
+    pattern: /非検査例外|未チェック例外/
+  # Adverbs and conjunctions that the Japanese official document rules
+  # (公用文における漢字使用等について, 2010) write in kanji. Words whose kana
+  # form is also correct in another use, such as さらに (conjunction) and
+  # もっとも (conjunction), are left out.
+  - expected: 例えば
+    pattern: たとえば
+  - expected: 既に
+    pattern: すでに
+  - expected: 全て
+    pattern: すべて
+  - expected: 及び
+    pattern: および
+  - expected: 又は
+    pattern: または
+  - expected: 若しくは
+    pattern: もしくは
+  - expected: 並びに
+    pattern: ならびに
+  - expected: 特に
+    pattern: とくに
+  - expected: 必ず
+    pattern: かならず
+  - expected: 再び
+    pattern: ふたたび
+  - expected: 全く
+    pattern: まったく
+  - expected: 僅か
+    pattern: わずか
+  - expected: 恐らく
+    pattern: おそらく
+  - expected: 極めて
+    pattern: きわめて
+  - expected: 常に
+    pattern: つねに
+  - expected: 直ちに
+    pattern: ただちに
+  - expected: 互いに
+    pattern: たがいに
+  - expected: 少し
+    pattern: すこし
+  - expected: 分か$1
+    pattern: /わか([らりるれろっ])/
+  - expected: Coekaerts のペイロード
+    pattern: 元のペイロード
+  # Serialization filters, as named in the Japanese Javadoc of ObjectInputFilter (see templates/style-guide.md)
+  - expected: JVM全体のフィルタ
+    pattern: /プロセス全体のフィルタ/
+  - expected: ストリーム固有のフィルタ
+    pattern: /ストリームごとのフィルタ|1つのストリームのフィルタ/
+  - expected: 後方参照
+    pattern: /バック参照|逆参照/
+  - expected: クラス記述子
+    pattern: /クラスディスクリプタ/
+  # Words written in kana or in kanji, following 公用文作成の考え方 (see templates/style-guide.md)
+  - expected: できる
+    pattern: /出来(?=[るなまたてれ])/
+  - expected: いる
+    pattern: /(?<![一-龯])居(?=[るたてま])/
+  - expected: ない
+    pattern: /(?<![一-龯])無い/
+  - expected: ある
+    pattern: /(?<![一-龯])[有在]る/
+  - expected: ような
+    pattern: /(?<![一-龯])様な/
+  - expected: ように
+    pattern: /(?<![一-龯])様に/
+  - expected: いろいろ
+    pattern: /色々/
+  - expected: たくさん
+    pattern: /沢山/
+  - expected: ちょうど
+    pattern: /丁度/
+  - expected: よほど
+    pattern: /余程/
+  - expected: かつ
+    pattern: /且つ/
+  - expected: ただし
+    pattern: /但し/
+  - expected: なお、
+    pattern: /尚、/
+  - expected: また、
+    pattern: /(?<=^|。)又、/
+  - expected: したがって、
+    pattern: /(?<=^|。)従って、/
+  - expected: ある
+    pattern: /或る/
+  - expected: ほか
+    pattern: /(?<!その|この)(?<![一-龯])他(?=[のにはもを])/
+  - expected: あふれ
+    pattern: /溢れ/
+  # Verbs whose reading the jōyō table gives, written in kanji
+  # (see templates/style-guide.md).
+  - expected: 掛か$1
+    pattern: /かか([らりるれろっ])/
+  - expected: 関わ$1
+    pattern: /かかわ([らりるれろっ])/
+  - expected: 当た$1
+    pattern: /あた([らりるれろっ])/
+  - expected: 幾つ
+    pattern: いくつ
+  - expected: 大抵
+    pattern: たいてい
+  - expected: 併せて
+    pattern: あわせて

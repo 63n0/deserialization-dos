@@ -1,0 +1,146 @@
+# Style guide
+
+This guide fixes the terms used in `docs/`, `README.md`, and `README.ja.md`, and records why each was chosen. It complements [`AGENTS.md`](../AGENTS.md), which states the rules for structure and style; it isn't part of the published site. Where a term is also enforced by textlint, the rule lives in [`prh.en.yml`](../prh.en.yml) or [`prh.ja.yml`](../prh.ja.yml); add it there too when it can be checked mechanically.
+
+The tables list, for each concept, the variants to avoid, the term the specification or official documentation uses, the term this repository uses, and the reason. Where this repository deviates from the official term, the reason says why. Add a row before using a new term for a concept that already has one, or a term that an official document translates differently.
+
+## Sources
+
+The official terms below were taken from these documents:
+
+- **Java (English)**: the Javadoc of `java.io.ObjectInputFilter` and `java.io.ObjectInputStream` in the OpenJDK source, and the Java SE Core Libraries guide, *Serialization Filtering* (<https://docs.oracle.com/en/java/javase/21/core/serialization-filtering1.html>).
+- **Java (Japanese)**: the Japanese Java SE 21 API documentation (<https://docs.oracle.com/javase/jp/21/docs/api/>) and the Japanese guide, シリアライズ・フィルタリング (<https://docs.oracle.com/javase/jp/21/core/serialization-filtering1.html>). Oracle's Japanese documents aren't consistent with each other: the API documentation says 直列化復元, the guide デシリアライズ.
+- **Techniques**: Dietrich et al., *Evil Pickles: DoS Attacks Based on Object-Graph Engineering*, ECOOP 2017 (<https://doi.org/10.4230/LIPIcs.ECOOP.2017.10>).
+- **English usage**: the Google developer documentation style guide (<https://developers.google.com/style>), with American spelling as it prescribes. Its rules are encoded for the Vale linter in the `Google` package (<https://github.com/errata-ai/Google>); the rules ported to textlint follow that package.
+- **Japanese orthography**: 公用文作成の考え方 (2022, <https://www.bunka.go.jp/seisaku/bunkashingikai/kokugo/hokoku/pdf/93731901_01.pdf>) and the Cabinet notices it builds on, such as 常用漢字表 and 外来語の表記.
+
+## English
+
+These terms apply to the English documents.
+
+| Avoid | Official term | Use | Why |
+|---|---|---|---|
+| process-wide filter, global filter | JVM-wide filter (Javadoc) | JVM-wide filter | Official term |
+| per-stream filter, a filter set on a stream | stream-specific filter (Javadoc, guide) | stream-specific filter | Official term; "set on a stream" stays where it describes the act of setting one |
+| pattern (for the whole string), element (for one entry) | string of patterns, pattern string; pattern for one entry (`Config.createFilter`) | pattern string for the whole, pattern for one entry | Official term |
+| serial filter factory | filter factory, serial filter factory (Javadoc) | filter factory | Shorter of the official terms |
+| (for `maxrefs`) number of references | maximum number of internal references (`Config.createFilter`) | internal references, explained as objects and back-references | Official name, with what is counted |
+| back reference | back reference, back-reference (Javadoc, both) | back-reference | One of the official spellings, used consistently |
+| class-descriptor | class descriptor (Javadoc) | class descriptor | Official term |
+| hashcode, hash-code | hash code (Javadoc) | hash code; `hashCode()` only for the method | Official term |
+| classpath | class path (Oracle documents) | class path | Official term |
+| whitelist, blacklist, reject-list | allow-list, reject-list (guide) | allowlist, denylist | Technique pages are runtime-neutral and use the general terms; avoid whitelist and blacklist |
+| deserialisation filter | deserialization filter (Javadoc), serialization filter (guide, JEP 290) | serialization filter | Official, as in the guide and JEP 290 |
+| self-recursive, recursive method (for the requirement) | child-recursive method (Evil Pickles) | child-recursive method | Term of the paper that defines the requirement |
+| entry, callback (for the requirement) | trampoline (Evil Pickles) | trampoline | Term of the paper |
+| shared graph | many-to-many pattern (Evil Pickles) | many-to-many pattern | Term of the paper |
+| language, platform | — | runtime | Repository term: a language implementation with its standard library |
+| endpoint (for any input) | — | entry point | Repository term: any place where untrusted data reaches a deserializer |
+
+## Japanese
+
+These terms apply to the Japanese documents. The Japanese term for a concept above follows the English choice unless a row here says otherwise.
+
+| 避ける語 | 公式の語 | 使う語 | 理由 |
+|---|---|---|---|
+| デシリアライズ、デシリアライゼーション、直列化復元 | 直列化復元（Javadoc）、デシリアライズ（ガイド） | 逆直列化 | 公式の文書間で揺れているため、リポジトリで1つに決めた（prh） |
+| シリアライズ | 直列化（Javadoc）、シリアライズ（ガイド） | 直列化 | 逆直列化と対にする（prh） |
+| 逆直列化攻撃 | Insecure Deserialization（OWASP） | 安全でないデシリアライゼーション | 脆弱性の分類名として定着した語（prh） |
+| シリアライザー、デシリアライザ | — | シリアライザ | 読み書きの両方を担う部品の名前（prh） |
+| ハッシュコード、ハッシュ・コード | ハッシュ・コード（Javadoc） | ハッシュ値 | 一般的な技術用語。メソッド名 `hashCode()` と区別できる（prh） |
+| ハッシュ表 | ハッシュ表（Javadoc） | ハッシュテーブル | 一般的な技術用語（prh） |
+| 集合、セット、マップ | セット、マップ（Javadoc） | Set、Map | インタフェース名と一致させる（prh） |
+| 共有された参照 | — | 共有参照 | 用語として固定する（prh） |
+| バック参照、逆参照 | 後方参照（Javadoc） | 後方参照 | 公式の語 |
+| クラスディスクリプタ | クラス記述子（Javadoc） | クラス記述子 | 公式の語 |
+| オブジェクト・グラフ | オブジェクト・グラフ（Javadoc） | オブジェクトグラフ | 公式の語。中黒は使わない |
+| プロセス全体のフィルタ | JVM全体のフィルタ（Javadoc、ガイド） | JVM全体のフィルタ | 公式の語 |
+| ストリームごとのフィルタ、1つのストリームのフィルタ | ストリーム固有のフィルタ（Javadoc、ガイド） | ストリーム固有のフィルタ | 公式の語 |
+| 要素（パターンの1項目として） | パターンの文字列、一連のパターン | 全体はパターン文字列、1項目はパターン | 公式の語 |
+| フィルタ・ファクトリ | フィルタ・ファクトリ（Javadoc） | フィルタのファクトリ | 公式の語。中黒は使わない |
+| 参照の数（`maxrefs`） | 内部参照の最大数（`Config.createFilter`） | 内部参照数 | 公式の語。何を数えるかを併記する（prh） |
+| 否認 | 否認済（`Status`）、拒否（ガイド） | 拒否 | ガイドの語 |
+| ホワイトリスト、ブラックリスト | 許可リスト、拒否リスト（ガイド） | 許可リスト、拒否リスト | 公式の語 |
+| アイデンティティ | 参照の同一性（Javadoc） | 同一性 | 公式の語 |
+| 割込み | 割込み（Javadoc） | 割り込み | 送り仮名の付け方の本則に従う |
+| 上書き（メソッドについて） | オーバーライド（Javadoc） | オーバーライド | 公式の語 |
+| 子再帰的な | — | child-recursive な | 論文の語を訳さない（prh） |
+| 計算量（処理の総量として） | — | 処理量 | 計算量は計算量理論の語と紛らわしい |
+| 他の | — | ほかの | 公用文作成の考え方（法令に倣い「外・他」は仮名で書く） |
+| インターフェース | インタフェース（Javadoc） | インタフェース | 公式の語。長音の方針（下記）にも合う |
+| ワーカー、サーバー、メモリー | — | ワーカ、サーバ、メモリ | 長音の方針（下記） |
+
+## Katakana
+
+Loanwords follow 外来語の表記 (1991 Cabinet notice) for small kana and 公用文作成の考え方 for ヴ, but deviate from both for long vowel marks. The local textlint rule [`katakana-orthography`](../textlint-rules/katakana-orthography/index.js) checks all three, and prh checks the long vowel marks inside compounds.
+
+**Small kana** appear only in the combinations of the first and second tables of 外来語の表記, such as ファ, ティ, ジェ, and ウェ (ミドルウェア). 公用文作成の考え方 prefers the first table and doesn't use combinations outside the two tables.
+
+**ヴ** isn't used; the バ row is written instead. 公用文作成の考え方 allows ヴ under the second table but asks that it not be used without need, since Japanese rarely pronounces it.
+
+**Long vowel marks** at the end of a word of three or more morae are dropped: サーバ, ワーカ, フィルタ, メモリ, ライブラリ. Words of one or two morae keep them: キー, エラー. A mora is a kana other than a small ァィゥェォャュョ, and ー, ッ, and ン each count as one. 外来語の表記 and 公用文作成の考え方 write the mark (コンピューター, カテゴリー); this repository drops it instead, as the Japanese Java SE documentation does and as has long been common in technical writing, so that the terms match the official Java terms (フィルタ, ファクトリ, インタフェース). Exceptions are listed in the rule's `allow` option with a reason:
+
+| Word | Why it keeps the mark |
+|---|---|
+| ラッパー | ラッパ reads as the trumpet |
+
+Loanwords are written without a middle dot (オブジェクトグラフ, not オブジェクト・グラフ).
+
+## Google developer documentation style guide
+
+The English documents follow the Google developer documentation style guide for spelling, word choice, and punctuation. The table lists the rules that textlint checks and where each is configured.
+
+| Rule | Checked by |
+|---|---|
+| American spelling (serialization, behavior) | `common-misspellings`, prh for the -ise forms |
+| Word list: preceding for above, email, filename, open source, regular expression, to for in order to | prh |
+| for example and that is instead of e.g. and i.e.; no via | prh, `banned-words` |
+| No human qualities for software (sees, tells) | `banned-words` |
+| No words that date the text (currently, latest, soon) | `banned-words` |
+| Commas and periods inside quotation marks | `banned-words` |
+| Sentence case for headings | `en-capitalization` |
+| Negation contractions (isn't, doesn't, can't) | prh |
+
+Two rules change the most text. **Negation contractions** (isn't, doesn't, can't) are used throughout, because a reader who scans can miss the not in is not; to stress a negation, write it in italics. **A serial comma** goes before and or or in a list of three or more items (zones, regions, and multi-regions), because without it the last two items can read as one.
+
+Some choices apply the guide rather than depart from it. **application** stays, as the word list allows for complex software such as servers. **killed** stays where it names what the operating system does to a process, since the word list only asks to avoid kill when possible. **JVM, JDK, and JRE** aren't spelled out, because the guide spells out only abbreviations that are likely to be unfamiliar to the audience and every page that uses them is about Java; other abbreviations are spelled out on first use on each page, for example JDK Enhancement Proposal (JEP) 290.
+
+The other rules are left to review, because a pattern can't tell when they apply. Examples are the serial comma, which a pattern can't tell from a comma between clauses, preferring the active voice, using will only for an action that happens later, spelling out numbers from zero through nine except technical quantities such as a width or a depth, starting the text after a colon in lowercase, using parentheses and semicolons sparingly, avoiding etc., and spelling out an unfamiliar abbreviation on its first use on a page.
+
+## 公用文作成の考え方
+
+The Japanese documents follow 公用文作成の考え方 as explanatory documents for general readers (解説・広報等). The table lists the rules that textlint checks and where each is configured.
+
+Where a word can be written in kana or in kanji, the jōyō table decides: if it gives the kanji with that reading, write the kanji (掛かる, 関わる), unless 公用文作成の考え方 writes the word in kana, as it does for formal nouns, auxiliary verbs, and some adverbs and conjunctions (こと, とき, ていく, ただし). When the synonym check finds both spellings in a document, add the word to prh.ja.yml following this rule. Words whose kana form is also correct in another use are left to review instead: さらに is 更に as an adverb but stays in kana as a conjunction, and 〜し得る isn't checked because え and うる also occur inside other words.
+
+| Rule | Checked by |
+|---|---|
+| Kanji only from the jōyō list | local rule `joyo-kanji` |
+| A word in kanji where the jōyō table gives its reading, unless one of the rules below writes it in kana | prh for each word; `@textlint-ja/no-synonyms` (Sudachi synonym dictionary) finds both spellings in one document |
+| Formal nouns, auxiliary verbs, and other words in kana (こと, とき, ていく, ない, できる, ほか) | `ja-hiragana-keishikimeishi`, `ja-hiragana-hojodoushi`, prh |
+| Conjunctions and adverbs in kanji (及び, 又は, 並びに, 若しくは, 例えば, 既に, 全て) | prh |
+| Small kana, ヴ | local rule `katakana-orthography` |
+| Commas in numbers of four or more digits, except years | `banned-words` |
+| 3 か所, 7 か月, not ヶ所 or カ月 | `banned-words` |
+| 、 and 。, not ， and ． | `banned-words` |
+| Half-width Latin letters and digits | `banned-words` |
+| No repetition marks other than 々 | `banned-words` |
+| である, not だ, in the plain style | local rule `dearu-style` |
+| すべき, not するべき; no べく or べし | `banned-words` |
+| No literary forms (ごとく, べからざる, 大いなる) | `banned-words` |
+| No excessive honorifics (ございます, 申します, 参ります) | `banned-words` |
+| No redundant expressions (まず最初, 従来から, 違和感を感じる) | `banned-words`, `ja-no-redundant-expression` |
+| No ？ or ！ | `no-exclamation-question-mark` |
+| No double negatives | `no-double-negative-ja` |
+| No repeated particles in a sentence | `no-doubled-joshi` |
+
+This repository departs from 公用文作成の考え方 in these points:
+
+- **Long vowel marks** are dropped at the end of a word of three or more morae (see [Katakana](#katakana)).
+- **Sentence length** is limited to 100 characters. 公用文作成の考え方 suggests checking a sentence once it reaches 50 to 60 characters; that is a prompt for review, not a limit.
+- **脆弱** is allowed in 脆弱性 and 脆弱な, as the established term for a vulnerability, although 脆 isn't a jōyō kanji.
+- **Numbers counted with つ** are written in Arabic numerals (1つ, 2つ), not in kanji (一つ, 二つ), as the maintainer prefers; the preset rule `arabic-kanji-numbers` of `preset-ja-technical-writing` checks this.
+
+**Okurigana** follow the main rule (本則) of 送り仮名の付け方, also for the 186 compound nouns that official notices write without okurigana (呼び出し, 組み合わせ, not 呼出し, 組合せ). 公用文作成の考え方 allows this in explanatory documents for general readers; it isn't a departure.
+
+The other rules can't be checked mechanically and are left to review. Examples are using から for a starting point and より only for comparisons, putting three or more parallel items into a list, keeping one point per sentence, placing a modifier next to what it modifies, and ending a sentence inside parentheses with 。 before the closing parenthesis.

@@ -1,0 +1,36 @@
+{{- /*
+  Resolve a relative image, such as a diagram next to the document, to the page
+  resource of the same bundle, or of the section for a page such as jdk.md that
+  sits next to the section's README.md; a section index reaches the diagrams of
+  its parent section with ../. Diagrams are not translated: a Japanese page uses
+  the image of its English bundle. An unresolvable image fails the build.
+*/ -}}
+{{- $dest := .Destination -}}
+{{- $src := $dest -}}
+{{- $u := urls.Parse $dest -}}
+{{- if and (not $u.IsAbs) (ne $u.Path "") -}}
+  {{- $path := $u.Path -}}
+  {{- $page := .PageInner -}}
+  {{- /* A section index such as java/README.md reaches its parent's diagrams with ../ */ -}}
+  {{- if and (hasPrefix $path "../") $page.IsSection $page.Parent -}}
+    {{- $path = strings.TrimPrefix "../" $path -}}
+    {{- $page = $page.Parent -}}
+  {{- end -}}
+  {{- $r := $page.Resources.Get $path -}}
+  {{- if not $r -}}
+    {{- range $page.AllTranslations -}}
+      {{- if not $r }}{{ $r = .Resources.Get $path }}{{ end -}}
+      {{- if and (not $r) (not .IsSection) .Parent -}}
+        {{- range .Parent.AllTranslations -}}
+          {{- if not $r }}{{ $r = .Resources.Get $path }}{{ end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- with $r -}}
+    {{- $src = .RelPermalink -}}
+  {{- else -}}
+    {{- errorf "%s: unresolved image %q" .PageInner.File.Path $dest -}}
+  {{- end -}}
+{{- end -}}
+<img src="{{ $src | safeURL }}" alt="{{ .Text }}"{{ with .Title }} title="{{ . }}"{{ end }}>

@@ -1,0 +1,53 @@
+#!/bin/sh
+# Checks the Java tool through the "$dsdos" wrapper. Used by .github/workflows/tools.yml.
+# Set DSDOS_IMAGE to check an image other than dsdos-java.
+set -eu
+dsdos="$(cd "$(dirname "$0")/../.." && pwd)/dsdos"
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+cd "$work"
+
+check() { # check <description> <python expression on d>
+  python3 -c "import json,sys; d=json.load(sys.stdin); assert $2, d" || { echo "FAIL: $1" >&2; exit 1; }
+  echo "ok: $1"
+}
+
+"$dsdos" java list --json | check "list --json" 'any(t["id"] == "java/jdk/serialdos" for t in d["techniques"])'
+"$dsdos" java list --json | python3 -c '
+import json, sys
+for t in json.load(sys.stdin)["techniques"]:
+    print(t["id"])' | while read -r id; do
+  "$dsdos" java describe "$id" --json | check "describe $id" 'd["id"] == "'"$id"'" and isinstance(d["params"], list)'
+  "$dsdos" java describe "$id" --json | check "describe $id parameter types" 'all(p["type"] in ("integer", "choice") and (p["type"] != "choice" or p["default"] in p["choices"]) for p in d["params"])'
+  "$dsdos" java test "$id" --param depth=8 --timeout 30 | check "test $id (small)" 'd["outcome"] == "completed"'
+done
+
+for node in hashset linkedhashset arraylist linkedlist vector copyonwritearraylist; do
+  for trampoline in hashset linkedhashset hashmap linkedhashmap hashtable concurrenthashmap; do
+    "$dsdos" java test java/jdk/serialdos --param node=$node --param trampoline=$trampoline --param width=3 --param depth=4 --timeout 30 \
+      | check "test node=$node trampoline=$trampoline" 'd["outcome"] == "completed"'
+  done
+done
+"$dsdos" java test java/jdk/serialdos --param node=arraylist --param cycle=self --param depth=4 --timeout 30 \
+  | check "test cycle=self ends in a stack overflow" 'd["outcome"] == "exception" and "StackOverflowError" in d["exception"]'
+for node in hashset linkedhashset arraylist linkedlist vector copyonwritearraylist; do
+  "$dsdos" java test java/jdk/serialdos --param node=$node --param marker=needed --param width=3 --param depth=4 --timeout 30 \
+    | check "test node=$node marker=needed" 'd["outcome"] == "completed"'
+done
+"$dsdos" java test java/jdk/serialdos --param node=arraylist --param marker=needed --param cycle=self --param depth=4 --timeout 30 \
+  | check "test marker=needed cycle=self ends in a stack overflow" 'd["outcome"] == "exception" and "StackOverflowError" in d["exception"]'
+size() { "$dsdos" java generate java/jdk/serialdos "$@" --out - | wc -c; }
+[ "$(size --param node=hashset --param marker=needed)" -eq "$(size --param node=hashset)" ] \
+  && echo "ok: marker=needed keeps every marker under sets" || { echo "FAIL: marker=needed with hashset" >&2; exit 1; }
+[ "$(size --param node=arraylist --param marker=needed)" -lt "$(size --param node=arraylist)" ] \
+  && echo "ok: marker=needed drops markers under lists" || { echo "FAIL: marker=needed with arraylist" >&2; exit 1; }
+"$dsdos" java test java/jdk/serialdos --param depth=60 --timeout 3 | check "test timeout" 'd["outcome"] == "timeout"'
+"$dsdos" java generate java/jdk/serialdos --param depth=10 --out p.bin
+"$dsdos" java test java/jdk/serialdos --in p.bin | check "test --in" 'd["outcome"] == "completed" and d["payload_bytes"] == '"$(wc -c < p.bin)"
+"$dsdos" java generate java/jdk/serialdos --param depth=10 --out - --encoding base64 | base64 -d | cmp - p.bin && echo "ok: base64 encoding"
+
+set +e
+"$dsdos" java describe java/jdk/no-such-technique >/dev/null 2>&1; [ $? -eq 3 ] && echo "ok: unknown technique exits 3" || { echo "FAIL: unknown technique" >&2; exit 1; }
+"$dsdos" java generate java/jdk/serialdos --param depth=x --out - >/dev/null 2>&1; [ $? -eq 2 ] && echo "ok: bad parameter exits 2" || { echo "FAIL: bad parameter" >&2; exit 1; }
+"$dsdos" java generate java/jdk/serialdos --param node=treeset --out - >/dev/null 2>&1; [ $? -eq 2 ] && echo "ok: bad choice exits 2" || { echo "FAIL: bad choice" >&2; exit 1; }
+"$dsdos" java generate java/jdk/serialdos --param width=1 --out - >/dev/null 2>&1; [ $? -eq 2 ] && echo "ok: out-of-range parameter exits 2" || { echo "FAIL: out-of-range parameter" >&2; exit 1; }

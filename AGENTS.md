@@ -10,9 +10,9 @@ These rules apply to everything you write here: documents, code, labs, commit me
 
 1. **Only publicly documented techniques.** Do not write techniques, variants or payloads that are not already publicly documented. This includes pull request descriptions and review comments. If you think you found something new, stop and tell the maintainer privately instead of writing it down here.
 2. **Always cite public sources.** Every technique document and every realization of a technique must link to public references (papers, talks, advisories, blog posts, upstream documentation or source code) that support what it says.
-3. **No unverified content.** Everything stated in `docs/` must be verified, normally with the tool's `test` subcommand or a lab. Do not add content you have not verified. Do not mark content as "verified" or "unverified" in documents either: verification is an internal step, not something to publish.
-4. **No network delivery in tools.** Tools generate payloads and deserialize them locally. They never open network connections or send payloads anywhere.
-5. **Never target systems you are not authorized to test.** Run payloads only in the tools' containers or in the labs on your own machine.
+3. **No unverified content.** Everything stated in `docs/` must be verified, normally with `dsdos test` or a lab. Do not add content you have not verified. Do not mark content as "verified" or "unverified" in documents either: verification is an internal step, not something to publish.
+4. **No network delivery in dsdos.** dsdos generates payloads and deserializes them locally. They never open network connections or send payloads anywhere.
+5. **Never target systems you are not authorized to test.** Run payloads only in the dsdos containers or in the labs on your own machine.
 6. **No generated payloads in git.** Commit the generators, never their output. Large or harmful binaries do not belong in the repository.
 
 ## Scope
@@ -27,21 +27,25 @@ Out of scope: formats that carry only data (as a rule), ReDoS, XXE and XML parse
 docs/                          Documentation (Hugo source, CC BY 4.0)
   techniques/<technique>/
     README.md                  The technique, independent of any runtime
-    <runtime>.md               How it is realized on one runtime (only where it works)
+    <runtime>/
+      README.md                What the realization owes to the runtime alone (only where it works)
+      <serializer>.md          The realization on one serializer: <runtime>/<serializer>/<technique>
   runtimes/<runtime>/
     README.md                  Runtime knowledge only (no serializer knowledge)
     <serializer>.md            One serializer, e.g. jdk.md, kryo.md, binaryformatter.md, pickle.md
-tools/                         Payload generators, one Docker image per runtime (see tools/SPEC.md)
+tools/                         dsdos, the payload generator, one Docker image per runtime (usage: tools/README.md, contract: tools/SPEC.md)
   <runtime>/
 labs/                          Deliberately vulnerable applications (see labs/README.md)
   <runtime>/<lab>/
+examples/                      Programs that reproduce a measurement or mitigation in docs/ (see examples/README.md)
+  <runtime>/<example>/
 site/                          Hugo configuration and layouts for GitHub Pages
-templates/                     Templates for new documents
+templates/                     Templates for new documents, and the style guide for terms (style-guide.md)
 ```
 
 ### Identifiers
 
-A technique on a runtime and serializer is identified as `<runtime>/<serializer>/<technique>`, for example `java/jdk/nested-hash-collection`. Use exactly this form in documents, tools and labs.
+A technique on a runtime and serializer is identified as `<runtime>/<serializer>/<technique>`, for example `java/jdk/serialdos`. Use exactly this form in documents, dsdos and labs.
 
 - `<technique>` is the directory name under `docs/techniques/`. It names the technique, not a runtime.
 - `<serializer>` is the file name under `docs/runtimes/<runtime>/`. The runtime's built-in mechanism has a concrete name, such as `jdk`, not `native`.
@@ -54,7 +58,24 @@ A technique on a runtime and serializer is identified as `<runtime>/<serializer>
 - English is the source. Every document is `name.md`.
 - The Japanese translation sits next to it as `name.ja.md`, with the same sections in the same order.
 - A Japanese file records the commit of the English file it was translated from, in its front matter: `source-commit: <sha>`.
+- Documents in both languages are checked with [textlint](https://textlint.github.io/): `npm ci && npm run lint` (or `lint:en` / `lint:ja`). The configurations are [`.textlintrc.en.json`](.textlintrc.en.json) and [`.textlintrc.ja.json`](.textlintrc.ja.json), and the required terms are in [`prh.en.yml`](prh.en.yml) and [`prh.ja.yml`](prh.ja.yml): for example 逆直列化 for deserialization, ハッシュ値 for a hash code, ハッシュテーブル for a hash table, 共有参照 for a shared reference, Set and Map for the collection types, and child-recursive な for a child-recursive method. The vulnerability class is 安全でないデシリアライゼーション (insecure deserialization), not 逆直列化攻撃. Add a term there before using it in a new way. Fix a finding by rewording; do not disable a rule to silence one. Two local rules in [`textlint-rules/`](textlint-rules/) keep lists and tables short: `list-size` limits the items of a list and the length of an item (300 characters in English, 170 in Japanese; reference lists are exempt), and `table-size` limits the rows, columns and cell length of a table. When an item or a cell is too long, write a paragraph or a subsection instead. The English documents follow the Google developer documentation style guide for spelling, word choice, and punctuation, including negation contractions (isn't, doesn't) and the serial comma (A, B, and C); the style guide records how it's checked. The Japanese configuration also follows the kanji and kana usage of Japanese official documents (公用文作成の考え方): formal nouns and auxiliary verbs are written in kana, for example こと, とき and していく, most adverbs and the conjunctions 及び, 並びに, 又は and 若しくは in kanji, for example 例えば, 全て and 既に, and kanji are limited to the jōyō list. Numbers counted with つ are written in Arabic numerals (1つ, 2つ), departing from 公用文作成の考え方, numbers of four or more digits take commas, and the plain style uses である, not だ. [`templates/style-guide.md`](templates/style-guide.md) lists which rules of 公用文作成の考え方 textlint checks and where this repository departs from it. Loanwords in katakana drop the final long vowel mark of a word of three or more morae (サーバ, ワーカ, but キー, エラー), never use ヴ, and use small kana only as 外来語の表記 allows; the local rule `katakana-orthography` checks this, and [`templates/style-guide.md`](templates/style-guide.md) explains why. In Japanese, list items and table cells are written in the plain style (常体, checked by `preferInList` and the local rule `no-desumasu-in-table`), and the body text in the polite style. More local rules apply: `list-item-period` rejects 「。」 at the end of every list item, `no-taigendome` rejects body sentences that end with a noun (体言止め; headings, lists and tables are exempt), and `banned-words` rejects vague connectives such as そうすれば (name what the previous sentence did instead), unfamiliar jargon such as 計装 (say what is inserted), and 前任/後継 for graph neighbors (say which object refers to which).
+- Headings are translated too. Links to a section of a Japanese document use the anchor of the translated heading, for example `java.ja.md#仕組み`. Translate the standard section headings consistently:
+
+  | English | Japanese |
+  |---|---|
+  | Summary / Mechanism / Requirements / Applicability | 概要 / 仕組み / 要件 / 適用可能性 |
+  | Impact / Observed results / Detection / Mitigation / References | 影響 / 観測結果 / 検出 / 対策 / 参考文献 |
+  | Realization / Reproduction | 実現方法 / 再現 |
+  | Object model / Hashing and equality / String conversion and comparison | オブジェクトモデル / ハッシュと等価性 / 文字列変換と比較 |
+  | Memory allocation / Recursion and stack depth / Stopping a computation / Collections / Serializers | メモリ割り当て / 再帰とスタックの深さ / 計算の停止 / コレクション / シリアライザ |
+  | How deserialization works / Methods run on deserialized objects / Deserializable classes | 逆直列化の仕組み / 逆直列化したオブジェクトで実行されるメソッド / 逆直列化可能なクラス |
+  | Type validation / Complexity limits / Techniques | 型の検証 / 複雑さの制限 / 手法 |
+
 - A missing translation is acceptable. A translation that contradicts its English source is not: update or remove it.
+
+### Formulas
+
+Write formulas in TeX: `$w^n$` inline, `$$...$$` as a block. The site renders them to MathML at build time (`site/layouts/_markup/render-passthrough.html`), and invalid TeX fails the build. Do not write formulas as code spans.
 
 ### Front matter
 
@@ -62,26 +83,42 @@ Every document starts with YAML front matter that has at least `title`. Do not r
 
 ### What goes where
 
-- **Technique (`techniques/<technique>/README.md`)**: Summary, Mechanism, Requirements, Applicability, Impact, Detection, Mitigation, References.
+- **Technique (`techniques/<technique>/README.md`)**: Summary (its first sentence defines the technique narrowly enough to tell it apart from related ones; sizes and timings only for a named runtime), Mechanism, Requirements, Applicability, Impact, Detection, Mitigation, References.
   - *Requirements* states what the technique needs: from classes (for example, a method that recurses during deserialization) and from the serializer (for example, shared references).
-  - *Applicability* covers each runtime and serializer pair. Where the technique works, link to the realization. Where it does not, explain which requirement is not met. This is the only place that says whether a technique works on a runtime; runtime documents link here instead of repeating it.
-- **Realization (`techniques/<technique>/<runtime>.md`)**: the classes that meet the requirements, how the payload is built, differences between serializers, Reproduction, Impact (including observed results and the environment they were observed in), runtime-specific mitigation, References.
-- **Runtime (`runtimes/<runtime>/README.md`)**: knowledge about the runtime itself, not about any serializer. Examples: how arrays and objects are allocated, how hashing, equality, string conversion and comparison work and which standard classes recurse or are expensive in them, stack depth and recursion limits, how collections are rebuilt.
-- **Serializer (`runtimes/<runtime>/<serializer>.md`)**: how deserialization works and where it is reachable, the callbacks it invokes while rebuilding objects, which classes it can instantiate, its type validation and how to configure it, its complexity limits and how to configure them, and links to the techniques that apply.
+  - *Applicability* covers each runtime and serializer pair, as a bulleted list with one item per pair. Where the technique works, link to the realization. Where it does not, explain which requirement is not met. This is the only place that explains why a technique works on a runtime or not. Serializer documents summarize it in the table under Techniques and link here; runtime documents link here instead of repeating it.
+- **Realization** is split into two levels, so that adding a serializer adds a page instead of growing one.
+  - *Runtime level (`techniques/<technique>/<runtime>/README.md`)*: what does not depend on a serializer, such as the classes that serve as nodes because of the runtime's hash code contracts, how the object graph is built, and the countermeasures that concern the runtime's classes or the stopping of a computation. It lists the serializer pages.
+  - *Serializer level (`techniques/<technique>/<runtime>/<serializer>.md`)*: the identifier `<runtime>/<serializer>/<technique>`, the callbacks of the serializer that serve as trampolines and how they chain to the child-recursive method, how the payload is written, Reproduction, Impact (including observed results and the environment they were observed in), the serializer's countermeasures, References.
+  - Every measure of the technique appears on both pages, under the technique's subsection name and in the same order, so that it can be followed from one page to another. It is discussed on the page of the level it belongs to; the other page names it in one paragraph that starts with the measure's name in bold, linked to the discussion. Measures that a level cannot apply, or that belong to the other level, may share one subsection, in the same form. A measure of the other level that bounds every payload, such as a time limit enforced by a separate process, keeps a subsection of its own with a short summary and the link, so that it is not hidden among the shared ones. The measures with their own subsections come first, in the technique's order, and the shared subsections follow them, so that all subsections before them are at the same level. Measures that belong to neither level, such as limiting the rate of requests, are discussed only in the technique; the realization pages link to them where they complement a measure. How to configure a serializer belongs in its serializer document.
+- **Runtime (`runtimes/<runtime>/README.md`)**: knowledge about the runtime itself, not about any serializer, starting from principles. Examples: the object model (references, sharing, cycles), the contracts of hashing, equality, string conversion and comparison and which standard classes recurse or are expensive in them, how memory is allocated and what happens when it runs out, stack depth and recursion limits, whether and how a running computation can be stopped, which methods of their elements the collections call in ordinary use (adding, looking up, building one from another). How a serializer rebuilds a collection belongs in the serializer document, which refers to the runtime document for the ordinary operations.
+- **Serializer (`runtimes/<runtime>/<serializer>.md`)**: how deserialization works and where it is reachable, the methods it runs on the objects it rebuilds, which classes it can deserialize, its type validation and how to configure it, its complexity limits and how to configure them, and a table of the techniques with whether each applies and a short note. Group the methods by what they do (reading the state, replacing the object, running after deserialization, such as finalizers or destructors), not by whether the serializer calls them directly.
 
 Start new documents from [`templates/`](templates/).
+
+### Terms
+
+Use the terms in [`templates/style-guide.md`](templates/style-guide.md). It lists, for each concept, the variants to avoid, the term of the specification or official documentation, the term to use and why. Prefer the official term; where this repository deviates, record the reason there. Add a row before introducing a term for a concept that already has one.
 
 ### Writing style
 
 - **Write prose, not tables.** A table invites one short verdict per cell and loses the conditions. Use tables only for genuinely tabular facts.
-- **Mitigation is a discussion, not a verdict.** For each countermeasure, explain what it stops, what it does not stop, and under which conditions it breaks. Do not label a countermeasure simply "effective" or "ineffective".
+- **Name countermeasures with verb phrases**, such as "Limiting the time" (時間を制限する), not noun phrases.
+- **Mitigation is a discussion, not a verdict.** For each countermeasure, first describe what it does and what it stops, then what it does not stop and under which conditions it breaks; a subsection that opens with its limits leaves the reader without the measure. Do not label a countermeasure simply "effective" or "ineffective". Where a countermeasure stops the technique but not a related one (for example, a depth limit against a self-containing cycle on a runtime without a fixed stack), say so in a `> **Note:**` block.
+- **Technique pages stay runtime-neutral.** Describe the mechanism and each countermeasure in terms of the requirements; put runtime classes, APIs and measurements on the realization page. Name runtime-neutral concepts in runtime-neutral words, for example "reaches the limit of the stack" rather than `StackOverflowError`. Where a technique works with several methods, present the common one (such as hashing) as an example, not as the definition.
+- Use diagrams where they are clearer than prose, for example for an object graph. Draw them as SVG files next to the document and embed them as images (`![...](graph.svg)`). Draw nodes as circles with minimal labels (for example `r` for the root and `n` with a subscript `i,j`), without level labels, and let the layout carry the structure; where the order of traversal matters, lay the graph out so that it reads in that order. Keep the labels short and in English: diagrams are not translated, and the Japanese document embeds the same file. Support dark mode with a `prefers-color-scheme` media query inside the SVG.
+- Introduce every code block, table and figure in the text, and never put one, or a subheading, directly after a heading: a section starts with a sentence, which for a section with subsections says what they cover (checked by the local textlint rule `no-block-after-heading`).
+- Start every paragraph with its conclusion, so that the first sentences of the paragraphs alone summarize the section (paragraph reading). Keep one topic per paragraph: where a paragraph moves on to another point, such as from a mechanism to its observation, start a new one. Split long discussions, such as the measures under Mitigation, into subsections. Where paragraphs of a subsection each discuss one option, start each with the option's name in bold.
+- State specified behavior in the present tense, with a source. Write a result of an experiment so that it reads as one ("In a test on Java 21, ...", 「Java 21 で試したところ…」), not as a statement of how the runtime behaves; in runtime and serializer documents, use such a result only to support a statement, and link to the example or lab that reproduces it where that helps.
 - Mention runtime or library versions only where behavior differs, and only next to the behavior in question.
 - Reproduction steps are short: the `generate` / `test` commands and which lab to use. Do not write step-by-step tutorials.
+- Where a measurement or a mitigation needs code beyond dsdos (for example, a woven runtime), put that code in `examples/<runtime>/<example>/` and link to it from the section that reports the result.
 
 ### Links
 
+- Cite sources by number instead of repeating authors and titles in the text: list them as a numbered list under References and link the number to that section, `[[2]](#references)` (`[[2]](#参考文献)` in Japanese). Name an author in the text only where it matters, such as who published or analyzed a technique first.
+- For the contracts of standard classes (what a method must do), cite the API documentation, such as the Javadoc, first; cite source code for what an implementation does.
 - Use relative links to files, as you would on GitHub: `../../runtimes/java/jdk.md`, `java.ja.md#mechanism`, `../../../labs/java/<lab>/README.md`.
-- The site build resolves them: links inside `docs/` go to the page, a `README.md` goes to its directory's page, and links that leave `docs/` go to the file on GitHub. An unresolvable link fails the build.
+- The site build resolves them: links inside `docs/` go to the page, a `README.md` goes to its directory's page, and links that leave `docs/` go to the file on GitHub. An unresolvable link fails the build: a missing page or file, or an anchor that names no heading of the target (for Markdown outside `docs/`, by GitHub's anchor rules).
 
 ### Building the site
 
@@ -93,13 +130,13 @@ sh site/prepare.sh && hugo --source site
 
 `site/prepare.sh` copies `docs/` into `site/build/content/`, renaming `README.md` to `_index.md`. Do not edit `site/build/`.
 
-## Tools (`tools/`)
+## dsdos (`tools/`)
 
-Follow [`tools/SPEC.md`](tools/SPEC.md). In short:
+Follow [`tools/SPEC.md`](tools/SPEC.md), and keep [`tools/README.md`](tools/README.md) (usage) and `tools/<runtime>/README.md` (parameters, in tables) up to date with every change to the command line or a technique. In short:
 
-- One implementation per runtime, written in that runtime's language, under `tools/<runtime>/`, shipped as a Docker image whose entrypoint is the tool.
+- One implementation per runtime, written in that runtime's language, under `tools/<runtime>/`, shipped as a Docker image whose entrypoint is dsdos.
 - Subcommands `list`, `describe`, `generate` and `test`, with the same options on every runtime.
-- Technique parameters are passed as `--param key=value`. Reuse the shared names in the SPEC's vocabulary (`depth`, `width`, `count`, `declared-length`, `size`). Add a new name to the vocabulary in the same change that introduces it.
+- Technique parameters are passed as `--param key=value`. Reuse the shared names in the SPEC's vocabulary (`depth`, `width`, `count`, `declared-length`, `size`, `node`, `trampoline`, `cycle`, `marker`). Where the class of a part of the payload can vary, expose it as a choice parameter, so that a payload can be shaped to what a target admits. Add a new name to the vocabulary in the same change that introduces it.
 - `test` deserializes in a child process with its own time and memory limits, so the image is safe even when run without the wrapper's Docker limits.
 
 ## Labs (`labs/`)
@@ -116,8 +153,8 @@ Follow [`labs/README.md`](labs/README.md). In short:
 ## Git
 
 - Write commit messages in English, in the imperative mood.
-- Keep a change focused: one technique, one tool feature or one lab at a time.
+- Keep a change focused: one technique, one dsdos feature or one lab at a time.
 
 ## Licenses
 
-Code, tools, labs and configuration are MIT ([`LICENSE`](LICENSE)). Everything under `docs/` is CC BY 4.0 ([`docs/LICENSE`](docs/LICENSE)). Do not copy text from sources whose license does not allow it; cite and summarize instead.
+Code (including dsdos), labs and configuration are MIT ([`LICENSE`](LICENSE)). Everything under `docs/` is CC BY 4.0 ([`docs/LICENSE`](docs/LICENSE)). Do not copy text from sources whose license does not allow it; cite and summarize instead.

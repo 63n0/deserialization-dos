@@ -10,11 +10,14 @@ Everything stated here must be verified and backed by public references.
 
 ## Summary
 
-<!-- One or two sentences: what the input looks like and which resource it exhausts. -->
+<!-- The first sentence defines the technique: what the input makes the deserializer do, narrowly enough to tell it from related techniques. Then which resource it exhausts. State sizes and timings only for a named runtime. -->
 
 ## Mechanism
 
-<!-- The principle, independent of any runtime: why the cost grows, and how fast relative to the payload size. -->
+<!--
+The principle, independent of any runtime: why the cost grows, and how fast relative to the payload size.
+Draw the object graph as an SVG diagram where it helps (see AGENTS.md). Explain how the parameters (depth, width, ...) trade against each other.
+-->
 
 ## Requirements
 
@@ -28,9 +31,9 @@ Link to the runtime and serializer documents that describe these properties.
 ## Applicability
 
 <!--
-One paragraph per runtime and serializer pair.
-- Where it works: say so and link to the realization, e.g. [Java](java.md).
-- Where it does not: explain which requirement is not met.
+A bulleted list with one item per runtime and serializer pair.
+- Where it works: say so and link to the realization, e.g. [Java with jdk](java/jdk.md).
+- Where it doesn't: explain which requirement isn't met.
 This is the only place that states applicability; runtime documents link here.
 -->
 
@@ -45,10 +48,10 @@ This is the only place that states applicability; runtime documents link here.
 ## Mitigation
 
 <!--
-Discuss each countermeasure: what it stops, what it does not stop, and when it breaks.
-Do not label countermeasures simply "effective" or "ineffective".
+Discuss each countermeasure in a subsection: first what it does and what it stops, then what it doesn't stop and when it breaks.
+Don't label countermeasures simply "effective" or "ineffective".
 -->
 
 ## References
 
-<!-- Public sources only. -->
+<!-- Public sources only, as a numbered list. Cite them in the text as [[1]](#references). -->
