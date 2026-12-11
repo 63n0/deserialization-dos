@@ -14,18 +14,30 @@ updates:
     directory: "/tools/java"
     schedule:
       interval: monthly
+    ignore:
+      # Stay on the Java LTS line. The examples' READMEs record results from JDK 21.
+      - dependency-name: eclipse-temurin
+        update-types: ["version-update:semver-major"]
     exclude-paths:
       - "labs/**"
   - package-ecosystem: docker
     directory: "/examples/java/aspectj-timeout"
     schedule:
       interval: monthly
+    ignore:
+      # Stay on the Java LTS line. The examples' READMEs record results from JDK 21.
+      - dependency-name: eclipse-temurin
+        update-types: ["version-update:semver-major"]
     exclude-paths:
       - "labs/**"
   - package-ecosystem: docker
     directory: "/examples/java/filter-arrays"
     schedule:
       interval: monthly
+    ignore:
+      # Stay on the Java LTS line. The examples' READMEs record results from JDK 21.
+      - dependency-name: eclipse-temurin
+        update-types: ["version-update:semver-major"]
     exclude-paths:
       - "labs/**"
   - package-ecosystem: npm
