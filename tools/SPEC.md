@@ -130,6 +130,7 @@ Parameters differ from technique to technique, but a parameter that means one of
 | `size` | Actual size in bytes |
 | `node` | Class of the objects that make up the repeated part of the graph (a choice) |
 | `trampoline` | Class whose deserialization callback starts the expensive computation (a choice) |
+| `cycle` | Whether and how the payload adds a cycle to the graph, e.g. `none` or `self` (a choice) |
 
 To introduce a new name, add it to this table in the same change. Technique-specific parameters are expected; keep their names consistent across runtimes when they mean the same thing.
 

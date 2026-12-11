@@ -38,6 +38,7 @@ final class SerialDos implements Technique {
         "hashset", "linkedhashset", "arraylist", "linkedlist", "vector", "copyonwritearraylist"};
     static final String[] TRAMPOLINES = {
         "hashset", "linkedhashset", "hashmap", "linkedhashmap", "hashtable", "concurrenthashmap"};
+    static final String[] CYCLES = {"none", "self"};
 
     @Override
     public String id() {
@@ -61,7 +62,10 @@ final class SerialDos implements Technique {
                 Param.integer("width", 2, 2, 64, "Number of nodes per level; each contains all nodes of the next level"),
                 Param.choice("node", "hashset", NODES, "Collection class of the nodes"),
                 Param.choice("trampoline", "hashset", TRAMPOLINES,
-                        "Hash-based collection at the root whose readObject hashes the first level"));
+                        "Hash-based collection at the root whose readObject hashes the first level"),
+                Param.choice("cycle", "none", CYCLES,
+                        "self: put the first level into a node that also contains itself, so that hashing"
+                                + " repeats the whole graph at every level of recursion until the stack overflows"));
     }
 
     @Override
@@ -71,11 +75,21 @@ final class SerialDos implements Technique {
         int width = ((Long) params.get("width")).intValue();
         String node = (String) params.get("node");
         String trampoline = (String) params.get("trampoline");
+        boolean cycle = params.get("cycle").equals("self");
 
         // The graph is built from the root down: a node is added to its parents while it holds
         // only its marker, so building it never computes the exponential hash codes.
         Object root = newTrampoline(trampoline);
         List<Object> parents = Collections.singletonList(root);
+        Collection self = null;
+        if (cycle) {
+            // Turtles all the way down (Dietrich et al.): a node that contains itself. It is added
+            // to the root while empty, and to itself after the first level, so that iterating it
+            // visits the first level before recursing into itself.
+            self = newNode(node);
+            add(root, self);
+            parents = Collections.<Object>singletonList(self);
+        }
         for (long level = 0; level < depth; level++) {
             List<Object> nodes = new ArrayList<Object>(width);
             for (int i = 0; i < width; i++) {
@@ -84,11 +98,9 @@ final class SerialDos implements Technique {
                 nodes.add(n);
             }
             for (Object parent : parents) {
-                for (Object n : nodes) {
-                    if (parent instanceof Map) ((Map) parent).put(n, "");
-                    else ((Collection) parent).add(n);
-                }
+                for (Object n : nodes) add(parent, n);
             }
+            if (self != null && level == 0) self.add(self);
             parents = nodes;
         }
 
@@ -97,6 +109,12 @@ final class SerialDos implements Technique {
         out.writeObject(root);
         out.close();
         return bytes.toByteArray();
+    }
+
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    static void add(Object parent, Object child) {
+        if (parent instanceof Map) ((Map) parent).put(child, "");
+        else ((Collection) parent).add(child);
     }
 
     @SuppressWarnings("rawtypes")

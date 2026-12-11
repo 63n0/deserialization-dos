@@ -28,6 +28,8 @@ for node in hashset linkedhashset arraylist linkedlist vector copyonwritearrayli
       | check "test node=$node trampoline=$trampoline" 'd["outcome"] == "completed"'
   done
 done
+"$dsdos" java test java/jdk/serialdos --param node=arraylist --param cycle=self --param depth=4 --timeout 30 \
+  | check "test cycle=self ends in a stack overflow" 'd["outcome"] == "exception" and "StackOverflowError" in d["exception"]'
 "$dsdos" java test java/jdk/serialdos --param depth=60 --timeout 3 | check "test timeout" 'd["outcome"] == "timeout"'
 "$dsdos" java generate java/jdk/serialdos --param depth=10 --out p.bin
 "$dsdos" java test java/jdk/serialdos --in p.bin | check "test --in" 'd["outcome"] == "completed" and d["payload_bytes"] == '"$(wc -c < p.bin)"

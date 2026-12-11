@@ -31,6 +31,8 @@ DSDOS_IMAGE=dsdos-java:jdk8 ./dsdos java test java/jdk/serialdos --param depth=2
 ./dsdos java test java/jdk/serialdos --param node=linkedlist --param trampoline=hashtable --param width=8 --param depth=9
 ```
 
+`cycle=self` wraps the graph in a collection that contains itself, which multiplies the cost until the stack overflows (see [Amplification with a cycle](../../docs/techniques/serialdos/README.md#amplification-with-a-cycle)).
+
 ## Running the image directly
 
 ```bash
