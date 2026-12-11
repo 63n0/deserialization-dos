@@ -11,7 +11,7 @@ Wouter Coekaerts published the technique for Java in 2015 [[1]](#references). Di
 
 ## Mechanism
 
-The cost comes from processing a graph that has few nodes but exponentially many paths with a method that visits every path. This page uses hash code computation as the example. The payload nests collections like a tree, in levels, except that the collections of one level share the collections of the next. Every level holds $w$ collections (the *width*), and every collection of a level contains all $w$ collections of the next level. The original payload by Coekaerts has width 2 and depth 100 [[1]](#references). The following graph has width 2 and depth 3; each arrow means "contains".
+The cost comes from processing a graph that has few nodes but exponentially many paths with a method that visits every path. This page uses hash code computation as the example. The payload is a stack of levels of collections. Every level holds $w$ collections (the *width*), and every collection of a level contains all $w$ collections of the next level. The original payload by Coekaerts has width 2 and depth 100 [[1]](#references). The following graph has width 2 and depth 3; each arrow means "contains".
 
 ![Object graph of SerialDOS with width 2 and depth 3](graph.svg)
 
