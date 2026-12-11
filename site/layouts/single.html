@@ -1,4 +1,4 @@
 {{ define "main" }}
 {{ with .TableOfContents }}{{ if ne . `<nav id="TableOfContents"></nav>` }}<details class="toc" open><summary>Contents</summary>{{ . }}</details>{{ end }}{{ end }}
-{{ .Content }}
+{{ partial "content.html" . }}
 {{ end }}

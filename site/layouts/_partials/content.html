@@ -1,0 +1,15 @@
+{{- /*
+  The page content, with an id on every item of the References list
+  (ref-1, ref-2, ...), so that a citation such as [[2]](#references) can
+  point to its entry; layouts/_markup/render-link.html rewrites the link.
+*/ -}}
+{{- $c := string .Content -}}
+{{- range findRESubmatch `(?s)(<h2 id="(?:references|参考文献)">.*?</h2>\s*<ol>)(.*?)(</ol>)` $c 1 -}}
+  {{- $items := split (index . 2) "<li>" -}}
+  {{- $list := index $items 0 -}}
+  {{- range $i, $item := after 1 $items -}}
+    {{- $list = printf `%s<li id="ref-%d">%s` $list (add $i 1) $item -}}
+  {{- end -}}
+  {{- $c = replace $c (index . 0) (printf "%s%s%s" (index . 1) $list (index . 3)) -}}
+{{- end -}}
+{{ $c | safeHTML }}

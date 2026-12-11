@@ -115,7 +115,7 @@ Use the terms in [`templates/style-guide.md`](templates/style-guide.md). It list
 
 ### Links
 
-- Cite sources by number instead of repeating authors and titles in the text: list them as a numbered list under References and link the number to that section, `[[2]](#references)` (`[[2]](#参考文献)` in Japanese). Name an author in the text only where it matters, such as who published or analyzed a technique first.
+- Cite sources by number instead of repeating authors and titles in the text: list them as a numbered list under References and link the number to that section, `[[2]](#references)` (`[[2]](#参考文献)` in Japanese). The site build points such a link to the numbered entry and highlights it; a number with no entry in the list fails the build. Name an author in the text only where it matters, such as who published or analyzed a technique first.
 - For the contracts of standard classes (what a method must do), cite the API documentation, such as the Javadoc, first; cite source code for what an implementation does.
 - Use relative links to files, as you would on GitHub: `../../runtimes/java/jdk.md`, `java.ja.md#mechanism`, `../../../labs/java/<lab>/README.md`.
 - The site build resolves them: links inside `docs/` go to the page, a `README.md` goes to its directory's page, and links that leave `docs/` go to the file on GitHub. An unresolvable link fails the build: a missing page or file, or an anchor that names no heading of the target (for Markdown outside `docs/`, by GitHub's anchor rules).
