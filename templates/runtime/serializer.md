@@ -40,4 +40,4 @@ For techniques that do not apply, link to the Applicability section of the techn
 
 ## References
 
-<!-- Public sources only. -->
+<!-- Public sources only, as a numbered list. Cite them in the text as [[1]](#references). -->

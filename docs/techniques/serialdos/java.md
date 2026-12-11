@@ -6,13 +6,13 @@ Identifier: `java/jdk/serialdos`
 
 ## Realization
 
-On Java, the payload is the graph described in [SerialDOS](README.md#mechanism), built from collections of the standard library and written with `java.io.ObjectOutputStream`. Nothing else from the class path is needed. In the original by Coekaerts, every collection is a `java.util.HashSet` and the width is 2.
+On Java, the payload is the graph described in [SerialDOS](README.md#mechanism), built from collections of the standard library and written with `java.io.ObjectOutputStream`. Nothing else from the class path is needed. In the original by Coekaerts [[1]](#references), every collection is a `java.util.HashSet` and the width is 2.
 
 The [requirements](README.md#requirements) are met as follows:
 
 - **Many-to-many pattern**: [`ObjectOutputStream`](../../runtimes/java/jdk.md#how-deserialization-works) writes each collection once and refers back to it afterwards, so a payload of width 2 grows by about 57 bytes per level.
-- **Child-recursive method**: the `hashCode()` of the node class. The `Set` and `List` contracts define the hash code from the contents, and the implementations in `java.util` compute it on every call by visiting the elements (see [Hashing and equality](../../runtimes/java/README.md#hashing-and-equality)). `HashSet`, `LinkedHashSet`, `ArrayList`, `LinkedList`, `Vector` and `java.util.concurrent.CopyOnWriteArrayList` all work as nodes.
-- **Trampoline**: the `readObject` method of a hash-based collection, which puts every element (or key) into a hash table and so calls its `hashCode()` (see [Callbacks during reconstruction](../../runtimes/java/jdk.md#callbacks-during-reconstruction)). `HashSet`, `LinkedHashSet`, `HashMap`, `LinkedHashMap`, `Hashtable` and `java.util.concurrent.ConcurrentHashMap` all work as the trampoline; with a map, the nodes are its keys.
+- **Child-recursive method**: the `hashCode()` of the node class. The `Set` and `List` contracts define the hash code from the contents, and the implementations in `java.util` compute it on every call by visiting the elements [[6]](#references) (see [Hashing and equality](../../runtimes/java/README.md#hashing-and-equality)). `HashSet`, `LinkedHashSet`, `ArrayList`, `LinkedList`, `Vector` and `java.util.concurrent.CopyOnWriteArrayList` all work as nodes.
+- **Trampoline**: the `readObject` method of a hash-based collection, which puts every element (or key) into a hash table and so calls its `hashCode()` [[5]](#references) (see [Callbacks during reconstruction](../../runtimes/java/jdk.md#callbacks-during-reconstruction)). `HashSet`, `LinkedHashSet`, `HashMap`, `LinkedHashMap`, `Hashtable` and `java.util.concurrent.ConcurrentHashMap` all work as the trampoline; with a map, the nodes are its keys.
 
 Every pair of these node and trampoline classes deserializes and recurses on Java 8, 11, 17, 21 and 25. The choice matters for two reasons.
 
@@ -23,7 +23,7 @@ First, a [filter](../../runtimes/java/jdk.md#type-validation) sees different cla
 - `ConcurrentHashMap` brings `ConcurrentHashMap$Segment`, an array of it, and the classes of `java.util.concurrent.locks.ReentrantLock`, which its serialized form contains for compatibility.
 - `Vector` writes its element array as an object, which doubles the nesting depth and the number of references the filter counts.
 
-Second, the cost differs by a constant factor. When the nodes are hash-based, every nested `readObject` also hashes its own elements during rebuilding; when they are lists, only the trampoline at the root does. Counting every `hashCode()` call made while deserializing `HashSet` graphs of width 2 and depth 1 to 16 gave a total that doubles with each level, at about `9 × 2^n` calls for depth `n`. This is a constant factor more than the call tree of the root alone, which Dietrich et al. count as `5 × 2^(n−1) − 2`.
+Second, the cost differs by a constant factor. When the nodes are hash-based, every nested `readObject` also hashes its own elements during rebuilding; when they are lists, only the trampoline at the root does. Counting every `hashCode()` call made while deserializing `HashSet` graphs of width 2 and depth 1 to 16 gave a total that doubles with each level, at about $9 \cdot 2^n$ calls for depth $n$. This is a constant factor more than the call tree of the root alone, which Dietrich et al. count as $5 \cdot 2^{n-1} - 2$ [[2]](#references).
 
 A thread dump taken while the original payload is being deserialized shows the call path, with `AbstractSet.hashCode` repeated once per level:
 
@@ -46,7 +46,7 @@ Building from the root down also avoids computing the exponential hash codes whi
 
 ### Amplification with a cycle
 
-The tool's `cycle=self` adds the [cycle](README.md#amplification-with-a-cycle) of *Turtles all the way down*. The root then contains one collection of the node class, and that collection contains the first level of the graph and itself. The trampoline hashes it, every level of the resulting recursion hashes the whole graph, and the deserialization ends with `java.lang.StackOverflowError`.
+The tool's `cycle=self` adds the [cycle](README.md#amplification-with-a-cycle) of *Turtles all the way down* [[2]](#references). The root then contains one collection of the node class, and that collection contains the first level of the graph and itself. The trampoline hashes it, every level of the resulting recursion hashes the whole graph, and the deserialization ends with `java.lang.StackOverflowError`.
 
 The collection that contains itself must iterate the graph before itself. Lists and `LinkedHashSet` keep the order in which the tool adds the elements. With `HashSet`, the order depends on the hash codes: with width 2, depth 12 ended in a stack overflow after 27 ms, without the amplification, while depth 14 and 16 were amplified.
 
@@ -71,7 +71,7 @@ The parameters are:
 
 ## Impact
 
-Deserializing the payload keeps one thread busy computing hash codes. The time grows as `width^depth`, and memory use stays flat. Without a cycle, `readObject` neither throws nor returns for any practical size, and nothing is logged. With a cycle, it throws `StackOverflowError` after a time that the attacker chooses through the width and depth.
+Deserializing the payload keeps one thread busy computing hash codes. The time grows as $w^n$ for width $w$ and depth $n$, and memory use stays flat. Without a cycle, `readObject` neither throws nor returns for any practical size, and nothing is logged. With a cycle, it throws `StackOverflowError` after a time that the attacker chooses through the width and depth.
 
 ### Observed results
 
@@ -137,11 +137,11 @@ The measures are discussed in the order of the [technique's mitigation](README.m
 
 ### Measures not available in the JDK
 
-The standard library rules out three of the abstract measures. The `Set` and `List` contracts define the hash code from the contents, and the implementations neither cache it nor remember visited nodes. `HashSet`, `HashMap` and the other hash-based collections compare keys by equality, and their `readObject` methods cannot be changed by the application; `IdentityHashMap` compares by identity but is a different class with different semantics. Serialization filters see one object at a time, with its class, array length, depth, reference count and stream size, so they cannot check the shape of the graph. An application can apply these measures only to its own classes, or by deserializing into its own types instead of the standard collections.
+The standard library rules out three of the abstract measures. The `Set` and `List` contracts define the hash code from the contents, and the implementations neither cache it nor remember visited nodes. `HashSet`, `HashMap` and the other hash-based collections compare keys by equality, and their `readObject` methods cannot be changed by the application; `IdentityHashMap` compares by identity but is a different class with different semantics [[7]](#references). Serialization filters see one object at a time, with its class, array length, depth, reference count and stream size, so they cannot check the shape of the graph. An application can apply these measures only to its own classes, or by deserializing into its own types instead of the standard collections.
 
 ### Class allowlists
 
-A class allowlist with [`ObjectInputFilter`](../../runtimes/java/jdk.md#type-validation) stops the payload only if it admits no pair of a node and a trampoline. The payload contains nothing but collections, the arrays they validate, and strings, which are not subject to class checks at all. Each of these three allowlists lets a payload through:
+A class allowlist with [`ObjectInputFilter`](../../runtimes/java/jdk.md#type-validation) [[3]](#references) stops the payload only if it admits no pair of a node and a trampoline. The payload contains nothing but collections, the arrays they validate, and strings, which are not subject to class checks at all. Each of these three allowlists lets a payload through:
 
 ```
 java.util.HashSet;java.util.Map$Entry;!*
@@ -155,7 +155,7 @@ Leaving out the array element types is not a defense either. Without `java.util.
 
 ### Graph limits
 
-Limits on depth and references (`maxdepth`, `maxrefs`) bound the work only together, and only when they are far lower than ordinary data needs. The filter sees a payload of depth `n` as nested `n + 1` levels deep (one more with a cycle, twice as deep with `Vector` nodes) and counts about `n × width²` references; for width 2, about five per level.
+Limits on depth and references (`maxdepth`, `maxrefs`) bound the work only together, and only when they are far lower than ordinary data needs. The filter sees a payload of depth $n$ as nested $n + 1$ levels deep (one more with a cycle, twice as deep with `Vector` nodes) and counts about $n w^2$ references for width $w$; for width 2, about five per level.
 
 Each limit alone leaves the work unbounded:
 
@@ -175,7 +175,7 @@ A size limit (`maxbytes`) is weaker still. The payload is small, and the inner c
 
 An array limit (`maxarray`) adds nothing against SerialDOS. The arrays that the collections validate are sized from their number of elements, so they stay short.
 
-Context-specific filters (`jdk.serialFilterFactory`, JEP 415) make per-entry-point limits practical, because they let an application apply different allowlists and limits to different streams. A factory that merges `maxdepth=10;maxrefs=100` into every stream rejected width 8 at depth 9 and admitted depth 8 on Java 17, 21 and 25. Java 11 does not have the factory and ignored the property without a warning, so the same payload completed after 2,261 ms; on Java 8 and 11 a process-wide or per-stream filter is the only option.
+Context-specific filters (`jdk.serialFilterFactory`, JEP 415 [[4]](#references)) make per-entry-point limits practical, because they let an application apply different allowlists and limits to different streams. A factory that merges `maxdepth=10;maxrefs=100` into every stream rejected width 8 at depth 9 and admitted depth 8 on Java 17, 21 and 25. Java 11 does not have the factory and ignored the property without a warning, so the same payload completed after 2,261 ms; on Java 8 and 11 a process-wide or per-stream filter is the only option.
 
 ### Time limits
 
@@ -183,22 +183,22 @@ A timeout on the deserializing thread does not stop the work. `AbstractSet.hashC
 
 Running the deserialization in a separate process that is killed after a time limit stops the work on every Java version, which is what the tool's `test` does. It costs a process start or a pool of worker processes, and the deserialized objects have to be passed back to the application in some other form.
 
-Injecting interruption checks (Dietrich et al., *SecureObjectInputStream*) makes a timeout effective inside the process, but only in the methods it instruments. Deserialization runs in a worker thread created by a dedicated thread factory. After a timeout the worker is interrupted, and an AspectJ aspect woven into the standard library throws an unchecked exception at the start of every `hashCode()` in `java.util` when the current thread is such a worker and has been interrupted. A reproduction on Java 21 wove the aspect `before(): execution(int java.util.*.hashCode())` into the classes of `java.util` with AspectJ 1.9.27 and loaded them with `--patch-module java.base=...`. It recognized the workers by a thread name set by their factory. Deserializations interrupted after two seconds gave the following results:
+Injecting interruption checks, as in *SecureObjectInputStream* [[2]](#references), makes a timeout effective inside the process, but only in the methods it instruments. Deserialization runs in a worker thread created by a dedicated thread factory. After a timeout the worker is interrupted, and an AspectJ aspect woven into the standard library throws an unchecked exception at the start of every `hashCode()` in `java.util` when the current thread is such a worker and has been interrupted. A reproduction on Java 21 wove the aspect `before(): execution(int java.util.*.hashCode())` into the classes of `java.util` with AspectJ 1.9.27 [[8]](#references) and loaded them with `--patch-module java.base=...`. It recognized the workers by a thread name set by their factory. Deserializations interrupted after two seconds gave the following results:
 
 - With the original payload of depth 40 and without weaving, the worker used 2,996 ms of CPU in the three seconds after the interrupt.
 - With weaving, it used 0 ms in the same period: the next `hashCode()` threw and the deserialization ended.
 - In a thread not created by the factory, weaving made no difference: it used 2,987 ms. The guard skips threads outside the sandbox, so other code in the application is not affected.
 - With weaving and a payload of depth 60, `ArrayList` nodes were stopped (0 ms), while `CopyOnWriteArrayList` nodes were not (2,991 ms). That class is in `java.util.concurrent`, which the pointcut `java.util.*` does not match.
 
-The last case is the main limitation. The measure stops only the child-recursive methods that the pointcut names, and an attacker picks a node class outside it, including classes of third-party libraries on the class path. The pointcut has to cover every class with a content-based hash code that the filter admits. The measure also changes the bytecode of `java.base`, which needs `--patch-module` (or a modified runtime image) from Java 9 on and has to be repeated for every JDK update. The overhead was small in this reproduction (deserializing a depth-22 payload took 207 to 213 ms woven against 200 to 211 ms unwoven), while Dietrich et al. measured up to 37% on the DaCapo benchmarks.
+The last case is the main limitation. The measure stops only the child-recursive methods that the pointcut names, and an attacker picks a node class outside it, including classes of third-party libraries on the class path. The pointcut has to cover every class with a content-based hash code that the filter admits. The measure also changes the bytecode of `java.base`, which needs `--patch-module` (or a modified runtime image) from Java 9 on and has to be repeated for every JDK update. The overhead was small in this reproduction (deserializing a depth-22 payload took 207 to 213 ms woven against 200 to 211 ms unwoven), while the paper measured up to 37% on the DaCapo benchmarks [[2]](#references).
 
 ## References
 
-- Wouter Coekaerts, *SerialDOS*, 2015: <https://gist.github.com/coekie/a27cc406fc9f3dc7a70d>
-- Jens Dietrich et al., *Evil Pickles: DoS Attacks Based on Object-Graph Engineering*, ECOOP 2017, sections 2.2, 2.3 and 5.3 to 5.6: <https://doi.org/10.4230/LIPIcs.ECOOP.2017.10>
-- JEP 290, *Filter Incoming Serialization Data*: <https://openjdk.org/jeps/290>
-- JEP 415, *Context-Specific Deserialization Filters*: <https://openjdk.org/jeps/415>
-- `java.util.HashSet` source (OpenJDK): <https://github.com/openjdk/jdk/blob/master/src/java.base/share/classes/java/util/HashSet.java>
-- `java.util.AbstractSet` source (OpenJDK): <https://github.com/openjdk/jdk/blob/master/src/java.base/share/classes/java/util/AbstractSet.java>
-- `java.util.IdentityHashMap` (Java SE API): <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/IdentityHashMap.html>
-- AspectJ: <https://eclipse.dev/aspectj/>
+1. Wouter Coekaerts, *SerialDOS*, 2015: <https://gist.github.com/coekie/a27cc406fc9f3dc7a70d>
+2. Jens Dietrich et al., *Evil Pickles: DoS Attacks Based on Object-Graph Engineering*, ECOOP 2017, sections 2 and 5: <https://doi.org/10.4230/LIPIcs.ECOOP.2017.10>
+3. JEP 290, *Filter Incoming Serialization Data*: <https://openjdk.org/jeps/290>
+4. JEP 415, *Context-Specific Deserialization Filters*: <https://openjdk.org/jeps/415>
+5. `java.util.HashSet` source (OpenJDK): <https://github.com/openjdk/jdk/blob/master/src/java.base/share/classes/java/util/HashSet.java>
+6. `java.util.AbstractSet` source (OpenJDK): <https://github.com/openjdk/jdk/blob/master/src/java.base/share/classes/java/util/AbstractSet.java>
+7. `java.util.IdentityHashMap` (Java SE API): <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/IdentityHashMap.html>
+8. AspectJ: <https://eclipse.dev/aspectj/>

@@ -69,13 +69,17 @@ A technique on a runtime and serializer is identified as `<runtime>/<serializer>
 
 - A missing translation is acceptable. A translation that contradicts its English source is not: update or remove it.
 
+### Formulas
+
+Write formulas in TeX: `$w^n$` inline, `$$...$$` as a block. The site renders them to MathML at build time (`site/layouts/_markup/render-passthrough.html`), and invalid TeX fails the build. Do not write formulas as code spans.
+
 ### Front matter
 
 Every document starts with YAML front matter that has at least `title`. Do not repeat the title as a `#` heading in the body; the site renders it.
 
 ### What goes where
 
-- **Technique (`techniques/<technique>/README.md`)**: Summary, Mechanism, Requirements, Applicability, Impact, Detection, Mitigation, References.
+- **Technique (`techniques/<technique>/README.md`)**: Summary (its first sentence defines the technique narrowly enough to tell it apart from related ones; sizes and timings only for a named runtime), Mechanism, Requirements, Applicability, Impact, Detection, Mitigation, References.
   - *Requirements* states what the technique needs: from classes (for example, a method that recurses during deserialization) and from the serializer (for example, shared references).
   - *Applicability* covers each runtime and serializer pair. Where the technique works, link to the realization. Where it does not, explain which requirement is not met. This is the only place that says whether a technique works on a runtime; runtime documents link here instead of repeating it.
 - **Realization (`techniques/<technique>/<runtime>.md`)**: the classes that meet the requirements, how the payload is built, differences between serializers, Reproduction, Impact (including observed results and the environment they were observed in), runtime-specific mitigation, References.
@@ -96,6 +100,7 @@ Start new documents from [`templates/`](templates/).
 
 ### Links
 
+- Cite sources by number instead of repeating authors and titles in the text: list them as a numbered list under References and link the number to that section, `[[2]](#references)` (`[[2]](#参考文献)` in Japanese). Name an author in the text only where it matters, such as who published or analyzed a technique first.
 - Use relative links to files, as you would on GitHub: `../../runtimes/java/jdk.md`, `java.ja.md#mechanism`, `../../../labs/java/<lab>/README.md`.
 - The site build resolves them: links inside `docs/` go to the page, a `README.md` goes to its directory's page, and links that leave `docs/` go to the file on GitHub. An unresolvable link fails the build.
 

@@ -55,4 +55,4 @@ and what a computation must do to be stoppable.
 
 ## References
 
-<!-- Public sources only. -->
+<!-- Public sources only, as a numbered list. Cite them in the text as [[1]](#references). -->

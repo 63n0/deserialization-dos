@@ -45,4 +45,4 @@ For each: what it stops, what it does not stop, and when it breaks.
 
 ## References
 
-<!-- Public sources only. -->
+<!-- Public sources only, as a numbered list. Cite them in the text as [[1]](#references). -->

@@ -2,7 +2,7 @@
 title: jdk (Java)
 ---
 
-The serialization built into the JDK: `java.io.ObjectOutputStream` writes object graphs and `java.io.ObjectInputStream` reads them back.
+The serialization built into the JDK: `java.io.ObjectOutputStream` writes object graphs and `java.io.ObjectInputStream` reads them back [[4]](#references).
 
 ## How deserialization works
 
@@ -10,13 +10,13 @@ The stream describes the classes of the objects it contains, and `ObjectInputStr
 
 Objects are read depth first. When an object's fields or contents include other objects, those are read, completely, before the reading of the enclosing object continues.
 
-Java serialization is used directly by applications and underneath platform features such as RMI, JMX and JMS, which makes these protocols entry points as well (Dietrich et al., section 1).
+Java serialization is used directly by applications and underneath platform features such as RMI, JMX and JMS, which makes these protocols entry points as well [[3]](#references).
 
 ## Callbacks during reconstruction
 
 A class can define a private `readObject(ObjectInputStream)` method, which `ObjectInputStream` invokes to read the object's state. Many collections of the standard library use it to rebuild their internal structure from their elements instead of reading that structure from the stream, and so call methods of the elements while the stream is still being read.
 
-- `java.util.HashSet.readObject` reads the capacity, load factor and number of elements. It asks the stream to validate an array of `java.util.Map$Entry` sized for that number of elements (see [Complexity limits](#complexity-limits)) and creates an empty `HashMap` (or `LinkedHashMap` for a `LinkedHashSet`). Then it reads the elements one by one, putting each into the map. Putting an element calls its `hashCode()`, and `equals()` when another element has the same hash code. Each element is complete at that point, including everything it contains.
+- `java.util.HashSet.readObject` reads the capacity, load factor and number of elements. It asks the stream to validate an array of `java.util.Map$Entry` sized for that number of elements (see [Complexity limits](#complexity-limits)) and creates an empty `HashMap` (or `LinkedHashMap` for a `LinkedHashSet`). Then it reads the elements one by one, putting each into the map. Putting an element calls its `hashCode()`, and `equals()` when another element has the same hash code. Each element is complete at that point, including everything it contains [[7]](#references).
 - `HashMap`, `LinkedHashMap`, `Hashtable` and `ConcurrentHashMap` do the same with their keys.
 - `PriorityQueue.readObject` reads its elements into an array and then restores the heap order, which compares them with `compareTo` or the queue's comparator.
 - `TreeMap` and `TreeSet` read their elements in sorted order and build the tree without comparing them.
@@ -28,7 +28,7 @@ Any serializable class on the class path that is named in the stream can be inst
 
 ## Type validation
 
-Serialization filters were added by JEP 290 and extended by JEP 415.
+Serialization filters were added by JEP 290 [[1]](#references) and extended by JEP 415 [[2]](#references), and are described in the Java SE guide [[5]](#references) and API [[6]](#references).
 
 **JEP 290** added the `java.io.ObjectInputFilter` interface (on Java 8, `sun.misc.ObjectInputFilter`). A filter is consulted for each class read from the stream, for each array (with its length), for each back-reference, and for arrays that classes validate in their `readObject`. Each call reports the current nesting depth, the number of references and the number of bytes read so far. The filter accepts, rejects or leaves the decision open; a rejection makes `readObject` throw `java.io.InvalidClassException`. A filter is set for one stream with `ObjectInputStream.setObjectInputFilter`, or for the whole process with the system or security property `jdk.serialFilter` or `ObjectInputFilter.Config.setSerialFilter`, for example:
 
@@ -51,7 +51,7 @@ The pattern syntax of JEP 290 also sets limits. A process-wide pattern applies t
 
 The limits are checked independently, but the cost of a payload depends on how they combine. A graph that is wide and shallow passes a depth limit, and one that is narrow and deep passes a reference limit; see [SerialDOS on Java](../../techniques/serialdos/java.md#graph-limits) for what the combination does and does not bound.
 
-`maxarray` covers two kinds of arrays. Arrays written in the stream are checked when they are read. Arrays that a class allocates itself in `readObject`, from a length it read from the stream, are checked only if the class asks the stream to validate the length first. It does so through an internal method of the JDK (`checkArray`) that is not part of the public API. On Java 21, the following standard classes in `java.base` call it:
+`maxarray` covers two kinds of arrays. Arrays written in the stream are checked when they are read. Arrays that a class allocates itself in `readObject`, from a length it read from the stream, are checked only if the class asks the stream to validate the length first. It does so through an internal method of the JDK (`checkArray`) that is not part of the public API [[8]](#references). On Java 21, the following standard classes in `java.base` call it:
 
 - The lists and queues `ArrayDeque`, `ArrayList` and `PriorityQueue`
 - The maps and sets `HashMap`, `HashSet`, `Hashtable`, `IdentityHashMap` and `Properties`
@@ -66,11 +66,11 @@ Outside `java.base`, `javax.management.openmbean.TabularDataSupport` and `javax.
 
 ## References
 
-- JEP 290, *Filter Incoming Serialization Data*: <https://openjdk.org/jeps/290>
-- JEP 415, *Context-Specific Deserialization Filters*: <https://openjdk.org/jeps/415>
-- Jens Dietrich et al., *Evil Pickles: DoS Attacks Based on Object-Graph Engineering*, ECOOP 2017: <https://doi.org/10.4230/LIPIcs.ECOOP.2017.10>
-- *Java Object Serialization Specification*: <https://docs.oracle.com/en/java/javase/21/docs/specs/serialization/index.html>
-- *Serialization Filtering* (Java SE Core Libraries guide): <https://docs.oracle.com/en/java/javase/21/core/serialization-filtering1.html>
-- `java.io.ObjectInputFilter` (Java SE API): <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/io/ObjectInputFilter.html>
-- `java.util.HashSet` source (OpenJDK): <https://github.com/openjdk/jdk/blob/master/src/java.base/share/classes/java/util/HashSet.java>
-- `java.io.ObjectInputStream` source (OpenJDK): <https://github.com/openjdk/jdk/blob/master/src/java.base/share/classes/java/io/ObjectInputStream.java>
+1. JEP 290, *Filter Incoming Serialization Data*: <https://openjdk.org/jeps/290>
+2. JEP 415, *Context-Specific Deserialization Filters*: <https://openjdk.org/jeps/415>
+3. Jens Dietrich et al., *Evil Pickles: DoS Attacks Based on Object-Graph Engineering*, ECOOP 2017, section 1: <https://doi.org/10.4230/LIPIcs.ECOOP.2017.10>
+4. *Java Object Serialization Specification*: <https://docs.oracle.com/en/java/javase/21/docs/specs/serialization/index.html>
+5. *Serialization Filtering* (Java SE Core Libraries guide): <https://docs.oracle.com/en/java/javase/21/core/serialization-filtering1.html>
+6. `java.io.ObjectInputFilter` (Java SE API): <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/io/ObjectInputFilter.html>
+7. `java.util.HashSet` source (OpenJDK): <https://github.com/openjdk/jdk/blob/master/src/java.base/share/classes/java/util/HashSet.java>
+8. `java.io.ObjectInputStream` source (OpenJDK): <https://github.com/openjdk/jdk/blob/master/src/java.base/share/classes/java/io/ObjectInputStream.java>

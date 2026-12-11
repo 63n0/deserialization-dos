@@ -5,47 +5,47 @@ weight: 10
 
 ## Summary
 
-SerialDOS is a serialized object graph of a few kilobytes that keeps a thread computing hash codes for longer than any server will wait. Its deserialization starts a call tree that grows exponentially with the depth of the graph, while the payload grows only polynomially. The resource exhausted is CPU time; memory use stays flat.
+SerialDOS is a payload that makes a deserializer call, on a rebuilt graph of shared references, a method that recurses along every path without accumulating memory, such as a hash code computation. The number of paths, and with it the CPU time, grows exponentially with the depth of the graph, while the graph itself grows only polynomially. On Java, a payload of a few kilobytes keeps a thread busy for longer than any server will wait.
 
-Wouter Coekaerts published the technique for Java in 2015. Dietrich et al. (ECOOP 2017) analyzed it as a combination of general features, and this page follows their abstraction.
+Wouter Coekaerts published the technique for Java in 2015 [[1]](#references). Dietrich et al. analyzed it as a combination of general features [[2]](#references), and this page follows their abstraction. It also follows their distinction from *Pufferfish*: a method that accumulates memory along the paths makes a different technique (see [Requirements](#requirements)).
 
 ## Mechanism
 
-The cost comes from hashing a graph that has few nodes but exponentially many paths. The payload is a stack of levels of collections. Every level holds `w` collections (the *width*), and every collection of a level contains all `w` collections of the next level. The original payload by Coekaerts has width 2 and depth 100. The following graph has width 2 and depth 3; each arrow means "contains".
+The cost comes from hashing a graph that has few nodes but exponentially many paths. The payload is a stack of levels of collections. Every level holds $w$ collections (the *width*), and every collection of a level contains all $w$ collections of the next level. The original payload by Coekaerts has width 2 and depth 100 [[1]](#references). The following graph has width 2 and depth 3; each arrow means "contains".
 
 ![Object graph of SerialDOS with width 2 and depth 3](graph.svg)
 
-Hashing the root visits every path from the root to the last level. The hash code of a collection is defined from the hash codes of its elements and is computed by visiting them. Every collection of a level contains every collection of the next level, so a graph of depth `n` and width `w` has `w^n` paths to visit. The graph itself has only `n × w` collections and about `n × w²` references. For width 2, Dietrich et al. count the invocations in the call tree of the root as `5 × 2^(n−1) − 2`, which is about `3 × 10^30` for depth 100.
+Hashing the root visits every path from the root to the last level. The hash code of a collection is defined from the hash codes of its elements and is computed by visiting them. Every collection of a level contains every collection of the next level, so a graph of depth $n$ and width $w$ has $w^n$ paths to visit. The graph itself has only $n w$ collections and about $n w^2$ references. For width 2, the call tree of the root has $5 \cdot 2^{n-1} - 2$ invocations [[2]](#references), about $3 \cdot 10^{30}$ for depth 100.
 
 Deserialization starts this computation, and the stream stays small. Rebuilding a hash-based collection puts each element into a hash table, which asks for the element's hash code. The serializer rebuilds shared references as they were, so every collection is written once and its later occurrences are back-references.
 
 The computation does not fail; it does not finish either. The graph is acyclic and shallow, so the recursion never becomes deep enough to overflow the stack.
 
-Width and depth trade against each other. The work grows as `w^n` and the payload as `n × w²`. Width 2 gives the smallest payload for a given amount of work, which is why the original uses it. A larger width reaches the same number of paths with far fewer levels: width 16 and depth 7 have as many paths as width 2 and depth 28. Limits on the depth alone do not bound the work (see [Mitigation](#mitigation)).
+Width and depth trade against each other. The work grows as $w^n$ and the payload as $n w^2$. Width 2 gives the smallest payload for a given amount of work, which is why the original uses it. A larger width reaches the same number of paths with far fewer levels: width 16 and depth 7 have as many paths as width 2 and depth 28. Limits on the depth alone do not bound the work (see [Mitigation](#mitigation)).
 
 ### Amplification with a cycle
 
-A cycle multiplies the cost of a SerialDOS graph by the number of recursion levels that the stack allows. A collection that contains itself (*Turtles all the way down*) recurses until the stack overflows when hashed. When that collection also contains a SerialDOS graph and visits it first, every level of the recursion hashes the whole graph before recursing again.
+A cycle multiplies the cost of a SerialDOS graph by the number of recursion levels that the stack allows. A collection that contains itself (*Turtles all the way down* [[2]](#references)) recurses until the stack overflows when hashed. When that collection also contains a SerialDOS graph and visits it first, every level of the recursion hashes the whole graph before recursing again.
 
-![A collection that contains a SerialDOS graph and itself](cycle.svg)
+![A collection s, drawn as its slots of references, that holds the first level of a SerialDOS graph and then itself](cycle.svg)
 
-The order of the elements decides whether the amplification happens. In the figure, `s` contains the first level of the graph and itself. If `s` visits the graph first, each level of the recursion pays the full cost of the graph before it recurses. If `s` visits itself first, the recursion reaches the end of the stack before it hashes any of the graph, and the cost stays small. A collection that keeps the order of its elements makes the order predictable.
+The order of the elements decides whether the amplification happens. In the figure, `s` is drawn as its slots of references: the first two refer to the first level of the graph and the last one to `s` itself. If `s` visits the graph first, each level of the recursion pays the full cost of the graph before it recurses. If `s` visits itself first, the recursion reaches the end of the stack before it hashes any of the graph, and the cost stays small. A collection that keeps the order of its elements makes the order predictable.
 
-The recursion ends with a stack overflow error, but only after every level of it has paid the full cost of the graph. A graph that takes less than a tenth of a second on its own, such as width 3 and depth 10, then takes seconds or longer. The amplification needs only one more object and one back-reference, so it barely changes the depth and the number of references that a filter sees.
+The recursion ends with a stack overflow error, but only after every level of it has paid the full cost of the graph. On Java, a graph that takes less than a tenth of a second on its own, such as width 3 and depth 10, then takes seconds. The amplification needs only one more object and one back-reference, so it barely changes the depth and the number of references that a filter sees.
 
 ## Requirements
 
-Dietrich et al. describe the technique as the combination of the following features. The technique works only when every one of them is present.
+The technique combines the following features [[2]](#references). The technique works only when every one of them is present.
 
-- **A many-to-many pattern in the object graph.** Objects of the same type have more than one predecessor and more than one successor. Here every collection below the root is an element of `w` collections and contains `w` collections. This needs a serializer that preserves shared references. A serializer that writes every occurrence of an object separately would make the payload grow as fast as the computation.
-- **A child-recursive method.** Invoking it on an object invokes it on the object's successors in the graph. Here the method computes the hash code of a collection from the hash codes of its elements every time the hash code is requested, without caching and without a guard against repeated visits. Any class with such a hash code can serve as a node: hash-based sets, but also lists, whose hash code depends on their elements as well.
+- **A many-to-many pattern in the object graph.** Objects of the same type have more than one predecessor and more than one successor. Here every collection below the root is an element of $w$ collections and contains $w$ collections. This needs a serializer that preserves shared references. A serializer that writes every occurrence of an object separately would make the payload grow as fast as the computation.
+- **A child-recursive method that does not accumulate resources.** Invoking it on an object invokes it on the object's successors in the graph, and after it returns, the program holds no more memory than before. Here the method computes the hash code of a collection from the hash codes of its elements every time the hash code is requested, without caching and without a guard against repeated visits. Any class with such a hash code can serve as a node: hash-based sets, but also lists, whose hash code depends on their elements as well.
 - **A trampoline.** Deserialization itself must invoke the child-recursive method on the rebuilt objects. Here the trampoline is the rebuilding of a hash-based collection, a set or a map, which hashes its elements or keys. Only the root of the graph needs to be a trampoline. When the nodes are hash-based too, each of them also hashes its own elements during its own rebuilding, which adds a constant factor to the work.
 
 The node class and the trampoline class are independent choices. An attacker who faces a class allowlist picks, among the allowed classes, any collection with a content-based hash code as the node and any hash-based collection as the trampoline. If the depth is limited, the attacker widens the graph.
 
 The graph itself must be acyclic, or the child-recursive method ends in a stack overflow instead of running for a long time. A cycle outside the graph, as in [Amplification with a cycle](#amplification-with-a-cycle), multiplies the cost instead.
 
-The same paper describes *Pufferfish*, a child-recursive method that also accumulates memory (`toString()`). This repository does not document it yet.
+A child-recursive method that does accumulate resources, called *resource-monotonic* in the paper, makes a different technique. *Pufferfish* uses string conversion, whose result grows with every path, and exhausts memory as well as time [[2]](#references). This repository counts a payload as SerialDOS only when its method is not resource-monotonic, and does not document Pufferfish yet. The two can meet in one payload: the paper notes that if the collections of a Pufferfish payload were hash sets, their hash codes would be computed, as in SerialDOS, before the string conversion.
 
 ## Applicability
 
@@ -55,9 +55,9 @@ Other runtimes and serializers are not documented yet.
 
 ## Impact
 
-The payload exhausts CPU time on the thread that deserializes it, at a cost the attacker chooses. With width 2, each level doubles the work and adds a few dozen bytes to the payload: a depth in the twenties already takes seconds, and depth 100 does not finish. A cycle multiplies the cost further.
+The payload exhausts CPU time on the thread that deserializes it, at a cost the attacker chooses. With width 2, each level doubles the work and adds a constant number of references to the payload. On Java, a depth in the twenties already takes seconds, and depth 100 does not finish. A cycle multiplies the cost further.
 
-The thread stays busy without failing or logging anything. Each request that carries the payload occupies one more thread and one more CPU core. Dietrich et al. observed lasting degradation of service on Jenkins/Tomcat and JBoss after a handful of such requests.
+The thread stays busy without failing or logging anything. Each request that carries the payload occupies one more thread and one more CPU core. On Jenkins/Tomcat and JBoss, both on Java, a handful of such requests caused a lasting degradation of service [[2]](#references).
 
 ## Detection
 
@@ -106,11 +106,11 @@ A class restriction stops SerialDOS only if it leaves the attacker without a tra
 
 Limits on the shape of the graph bound the work only if both the depth and the number of references are limited, and only if the limits are low.
 
-- A depth limit alone leaves the width free, and the work `w^n` is unbounded for any fixed depth.
+- A depth limit alone leaves the width free, and the work $w^n$ is unbounded for any fixed depth.
 - A reference limit alone leaves the depth free, since width 2 needs only a handful of references per level.
 - With both limits, the attacker picks the width and depth that maximize the work within them, and [a cycle](#amplification-with-a-cycle) multiplies that work by the number of recursion levels the stack allows.
 
-The limits that keep the amplified cost small are much lower than the shape of ordinary data. A combination that admits a graph ten levels deep with ten thousand objects also admits a payload that does not finish, even without a cycle. With a cycle, a combination of about a dozen levels and a few hundred references is already too generous (see the [Java measurements](java.md#graph-limits)).
+The limits that keep the amplified cost small are much lower than the shape of ordinary data. On Java, a combination that admits a graph ten levels deep with ten thousand objects also admits a payload that does not finish, even without a cycle. With a cycle, a combination of about a dozen levels and a few hundred references is already too generous (see the [Java measurements](java.md#graph-limits)).
 
 Limiting the size of the stream is weaker still. The payload is small, and hash codes are computed while the stream is being read, so part of the work is done before the limit is reached.
 
@@ -120,7 +120,7 @@ Limiting the size of the stream is weaker still. The payload is small, and hash 
 
 A time limit helps only if the runtime can stop the computation. The cancellation model of the runtime decides this.
 
-- **Cooperative cancellation** stops a computation only at points where the running code checks for a request to stop. A child-recursive method of a standard library usually has no such point, so a timeout leaves the deserializing thread running. Instrumenting the child-recursive methods with checks makes them stoppable. Dietrich et al. did this for Java with AspectJ. Only the instrumented methods are stopped, so a node class outside the instrumented set is not, and the runtime library of the whole application is modified.
+- **Cooperative cancellation** stops a computation only at points where the running code checks for a request to stop. A child-recursive method of a standard library usually has no such point, so a timeout leaves the deserializing thread running. Instrumenting the child-recursive methods with checks makes them stoppable, as shown for Java with AspectJ [[2]](#references). Only the instrumented methods are stopped, so a node class outside the instrumented set is not, and the runtime library of the whole application is modified.
 - **Forced termination** of a thread or task, where the runtime offers it, stops the computation at any point. It can leave shared state, such as locks and partly updated objects, inconsistent.
 - **A separate process** that is killed after the limit stops the work on any runtime, at the cost of a process per call and of passing the result back.
 
@@ -130,5 +130,5 @@ Runtime-specific details of these measures are on the realization pages listed u
 
 ## References
 
-- Wouter Coekaerts, *SerialDOS*, 2015: <https://gist.github.com/coekie/a27cc406fc9f3dc7a70d>
-- Jens Dietrich, Kamil Jezek, Shawn Rasheed, Amjed Tahir, Alex Potanin, *Evil Pickles: DoS Attacks Based on Object-Graph Engineering*, ECOOP 2017, LIPIcs vol. 74, 10:1–10:32: <https://doi.org/10.4230/LIPIcs.ECOOP.2017.10>
+1. Wouter Coekaerts, *SerialDOS*, 2015: <https://gist.github.com/coekie/a27cc406fc9f3dc7a70d>
+2. Jens Dietrich, Kamil Jezek, Shawn Rasheed, Amjed Tahir, Alex Potanin, *Evil Pickles: DoS Attacks Based on Object-Graph Engineering*, ECOOP 2017, LIPIcs vol. 74, 10:1–10:32, sections 2 and 5: <https://doi.org/10.4230/LIPIcs.ECOOP.2017.10>

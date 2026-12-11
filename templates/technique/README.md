@@ -10,7 +10,7 @@ Everything stated here must be verified and backed by public references.
 
 ## Summary
 
-<!-- One or two sentences: what the input looks like and which resource it exhausts. -->
+<!-- The first sentence defines the technique: what the input makes the deserializer do, narrowly enough to tell it from related techniques. Then which resource it exhausts. State sizes and timings only for a named runtime. -->
 
 ## Mechanism
 
@@ -54,4 +54,4 @@ Do not label countermeasures simply "effective" or "ineffective".
 
 ## References
 
-<!-- Public sources only. -->
+<!-- Public sources only, as a numbered list. Cite them in the text as [[1]](#references). -->
