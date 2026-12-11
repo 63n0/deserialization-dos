@@ -73,15 +73,19 @@ The thread stays busy without failing or logging anything. Each request that car
 
 ### Black-box testing
 
-A black-box test first confirms that an entry point deserializes, then sends payloads of increasing cost and watches the response time. The payload keeps a thread busy after the response has timed out, so the test has to raise the cost in small steps and stop as soon as the trend is clear.
+A black-box test first confirms that an entry point deserializes, then sends payloads that differ only in depth and compares their response times. The evidence is the difference between response times, not a single response time: the network, the load of the server and fixed overheads make one measurement ambiguous. The payload keeps a thread busy after the response has timed out, so the test raises the cost in small steps and stops as soon as the growth is clear.
 
 #### Confirming deserialization
 
 Find an entry point that deserializes untrusted data, and confirm it with a well-formed payload of negligible cost, such as a SerialDOS graph a few levels deep.
 
-#### Raising the cost in small steps
+#### Confirming exponential growth
 
-With width 2, every level doubles the work, so a step of one or two levels doubles or quadruples the response time on an affected entry point. Start from a depth whose cost is lost in the noise of the response time (on Java, about 15) and measure a baseline. Then add one or two levels at a time. Stop at the first depth that adds a clear, repeatable delay: deeper payloads only occupy the target longer.
+An affected entry point shows a time that grows exponentially with the depth. With width 2, the response time at depth $n$ is about $t_0 + c \cdot 2^n$, where $t_0$ is everything that does not depend on the depth. The difference between consecutive depths, $c \cdot 2^n$, cancels $t_0$ and doubles with each level.
+
+Start from a depth whose cost is lost in the noise of the response time (on Java, about 15), and measure several responses per depth. Add one or two levels at a time and compare each depth with the previous one. The differences become visible once the cost exceeds the noise, on Java around depth 20. Stop when the differences have doubled, or quadrupled for steps of two levels, over a few consecutive steps, and the last depth adds a clear, repeatable delay over the first. Deeper payloads only occupy the target longer.
+
+A delay that does not grow with the depth, or grows only linearly, has another cause, such as the size of the request.
 
 #### Adapting to the countermeasures
 
