@@ -71,6 +71,8 @@ The thread stays busy without failing or logging anything. Each request that car
 
 ## Detection
 
+SerialDOS can be detected from outside, by comparing the response times of payloads that differ only in depth, and from inside, by reviewing what a deserializer admits and how it limits the work.
+
 ### Black-box testing
 
 A black-box test first confirms that an entry point deserializes, then sends payloads that differ only in depth and compares their response times. The evidence is the difference between response times, not a single response time: the network, the load of the server and fixed overheads make one measurement ambiguous. The payload keeps a thread busy after the response has timed out, so the test raises the cost in small steps and stops as soon as the growth is clear.

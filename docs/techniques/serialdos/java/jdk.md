@@ -122,6 +122,8 @@ The amplification of width 3 and depth 10 was the same on the other versions: wi
 
 ## Mitigation
 
+With `jdk`, only not deserializing untrusted data stops every payload. A class allowlist and the graph limits of a filter narrow the payloads that pass, but leave some through, and the other measures of the technique either cannot be applied with `jdk` or belong to the runtime.
+
 ### Not deserializing untrusted data
 
 Not using `ObjectInputStream` on untrusted input is the only measure that does not depend on the shape of the payload. The other measures below each leave some payload through.

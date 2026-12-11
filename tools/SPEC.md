@@ -25,6 +25,8 @@ dsdos                Wrapper script at the repository root
 
 ## Invocation
 
+dsdos is run through a wrapper in the repository root, which builds the image and applies resource limits, or directly as a Docker image.
+
 ### Through the wrapper
 
 The wrapper `./dsdos` in the repository root takes the runtime as its first argument:
@@ -62,6 +64,8 @@ Techniques are addressed as `<runtime>/<serializer>/<technique>`, for example `j
 Each implementation accepts only identifiers of its own runtime. Any other identifier is an unknown technique (exit code 3).
 
 ## Subcommands
+
+Every implementation offers the same four subcommands: `list` and `describe` report the techniques, `generate` writes a payload, and `test` deserializes one in a child process.
 
 ### `list`
 

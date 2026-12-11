@@ -1,5 +1,6 @@
-// Reports a code block, a table or a paragraph that holds only images directly after a heading.
-// A section opens with text that says what the block shows; the block follows from the text.
+// Reports a code block, a table, a paragraph that holds only images, or another heading directly
+// after a heading. A section opens with text: a sentence that says what the block shows, or what
+// the subsections that follow cover.
 "use strict";
 
 function onlyImages(node) {
@@ -17,6 +18,11 @@ module.exports = function (context) {
       if (!next) return;
       const block = next.type === Syntax.CodeBlock || next.type === "Table" ||
         (next.type === Syntax.Paragraph && onlyImages(next));
+      if (next.type === Syntax.Header && next.depth > node.depth) {
+        report(next, new RuleError(
+          "A heading is followed by text, not directly by a subheading. Say in a sentence what the subsections cover."));
+        return;
+      }
       if (block) {
         report(next, new RuleError(
           "A heading is followed by text, not directly by a code block, a table or a figure. Introduce the block in a sentence."));

@@ -75,6 +75,8 @@ Rebuilding the root hashes `self`, every level of the resulting recursion hashes
 
 ## Mitigation
 
+On Java, the work can be stopped inside a process only by checks inserted into the hash code methods, or outside it by a separate process. The standard collections leave no room to avoid child-recursive methods or to key hash tables by identity, and the other measures depend on the serializer.
+
 ### Avoiding child-recursive methods
 
 The standard collections cannot avoid child-recursive hash codes. The `Set` and `List` contracts define the hash code from the elements [[6]](#references) [[7]](#references), and the implementations in `java.util` recompute it on every call without caching [[3]](#references). An application can apply the measure only to its own classes, for example by leaving fields that hold collections out of `hashCode()`. This helps only while the standard collections cannot serve as nodes, that is, while the serializer rejects them.
