@@ -11,7 +11,7 @@ The official terms below were taken from these documents:
 - **Java (English)**: the Javadoc of `java.io.ObjectInputFilter` and `java.io.ObjectInputStream` in the OpenJDK source, and the Java SE Core Libraries guide, *Serialization Filtering* (<https://docs.oracle.com/en/java/javase/21/core/serialization-filtering1.html>).
 - **Java (Japanese)**: the Japanese Java SE 21 API documentation (<https://docs.oracle.com/javase/jp/21/docs/api/>) and the Japanese guide, シリアライズ・フィルタリング (<https://docs.oracle.com/javase/jp/21/core/serialization-filtering1.html>). Oracle's Japanese documents are not consistent with each other: the API documentation says 直列化復元, the guide デシリアライズ.
 - **Techniques**: Dietrich et al., *Evil Pickles: DoS Attacks Based on Object-Graph Engineering*, ECOOP 2017 (<https://doi.org/10.4230/LIPIcs.ECOOP.2017.10>).
-- **Japanese orthography**: 外来語の表記 (1991 Cabinet notice).
+- **Japanese orthography**: 公用文作成の考え方 (2022, <https://www.bunka.go.jp/seisaku/bunkashingikai/kokugo/hokoku/pdf/93731901_01.pdf>) and the Cabinet notices it builds on, such as 常用漢字表 and 外来語の表記.
 
 ## English
 
@@ -61,11 +61,11 @@ These terms apply to the Japanese documents. The Japanese term for a concept abo
 | 否認 | 否認済（`Status`）、拒否（ガイド） | 拒否 | ガイドの語 |
 | ホワイトリスト、ブラックリスト | 許可リスト、拒否リスト（ガイド） | 許可リスト、拒否リスト | 公式の語 |
 | アイデンティティ | 参照の同一性（Javadoc） | 同一性 | 公式の語 |
-| 割込み | 割込み（Javadoc） | 割り込み | リポジトリで統一する |
+| 割込み | 割込み（Javadoc） | 割り込み | 送り仮名の付け方の本則に従う |
 | 上書き（メソッドについて） | オーバーライド（Javadoc） | オーバーライド | 公式の語 |
 | 子再帰的な | — | child-recursive な | 論文の語を訳さない（prh） |
 | 計算量（処理の総量として） | — | 処理量 | 計算量は計算量理論の語と紛らわしい |
-| 他の | — | ほかの | リポジトリで統一する |
+| 他の | — | ほかの | 公用文作成の考え方（法令に倣い「外・他」は仮名で書く） |
 | インターフェース | インタフェース（Javadoc） | インタフェース | 公式の語。長音の方針（下記）にも合う |
 | ワーカー、サーバー、メモリー | — | ワーカ、サーバ、メモリ | 長音の方針（下記） |
 
@@ -84,3 +84,39 @@ Loanwords follow 外来語の表記 (1991 Cabinet notice) for small kana and 公
 | ラッパー | ラッパ reads as the trumpet |
 
 Loanwords are written without a middle dot (オブジェクトグラフ, not オブジェクト・グラフ).
+
+## 公用文作成の考え方
+
+The Japanese documents follow 公用文作成の考え方 as explanatory documents for general readers (解説・広報等). The table lists the rules that textlint checks and where each is configured.
+
+| Rule | Checked by |
+|---|---|
+| Kanji only from the jōyō list | local rule `joyo-kanji` |
+| Formal nouns, auxiliary verbs and other words in kana (こと, とき, ていく, ない, できる, ほか) | `ja-hiragana-keishikimeishi`, `ja-hiragana-hojodoushi`, prh |
+| Conjunctions and adverbs in kanji (及び, 又は, 並びに, 若しくは, 例えば, 既に, 全て) | prh |
+| Small kana, ヴ | local rule `katakana-orthography` |
+| Numbers counted with つ in kanji (一つ, 二つ) | `banned-words` |
+| Commas in numbers of four or more digits, except years | `banned-words` |
+| 3 か所, 7 か月, not ヶ所 or カ月 | `banned-words` |
+| 、 and 。, not ， and ． | `banned-words` |
+| Half-width Latin letters and digits | `banned-words` |
+| No repetition marks other than 々 | `banned-words` |
+| である, not だ, in the plain style | local rule `dearu-style` |
+| すべき, not するべき; no べく or べし | `banned-words` |
+| No literary forms (ごとく, べからざる, 大いなる) | `banned-words` |
+| No excessive honorifics (ございます, 申します, 参ります) | `banned-words` |
+| No redundant expressions (まず最初, 従来から, 違和感を感じる) | `banned-words`, `ja-no-redundant-expression` |
+| No ？ or ！ | `no-exclamation-question-mark` |
+| No double negatives | `no-double-negative-ja` |
+| No repeated particles in a sentence | `no-doubled-joshi` |
+
+This repository departs from 公用文作成の考え方 in these points:
+
+- **Long vowel marks** are dropped at the end of a word of three or more morae (see [Katakana](#katakana)).
+- **Sentence length** is limited to 100 characters. 公用文作成の考え方 suggests checking a sentence once it reaches 50 to 60 characters; that is a prompt for review, not a limit.
+- **脆弱** is allowed in 脆弱性 and 脆弱な, as the established term for a vulnerability, although 脆 is not a jōyō kanji.
+- **The preset rule `arabic-kanji-numbers`** of `preset-ja-technical-writing` is turned off. It asks for Arabic numerals wherever a number can be counted (1つ), which contradicts 一つ, 二つ.
+
+**Okurigana** follow the main rule (本則) of 送り仮名の付け方, also for the 186 compound nouns that official notices write without okurigana (呼び出し, 組み合わせ, not 呼出し, 組合せ). 公用文作成の考え方 allows this in explanatory documents for general readers; it is not a departure.
+
+The other rules cannot be checked mechanically and are left to review. Examples are using から for a starting point and より only for comparisons, putting three or more parallel items into a list, keeping one point per sentence, placing a modifier next to what it modifies, and ending a sentence inside parentheses with 。 before the closing parenthesis.

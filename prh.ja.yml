@@ -122,3 +122,40 @@ rules:
     pattern: /バック参照|逆参照/
   - expected: クラス記述子
     pattern: /クラスディスクリプタ/
+  # Words written in kana or in kanji, following 公用文作成の考え方 (see templates/style-guide.md)
+  - expected: できる
+    pattern: /出来(?=[るなまたてれ])/
+  - expected: いる
+    pattern: /(?<![一-龯])居(?=[るたてま])/
+  - expected: ない
+    pattern: /(?<![一-龯])無い/
+  - expected: ある
+    pattern: /(?<![一-龯])[有在]る/
+  - expected: ような
+    pattern: /(?<![一-龯])様な/
+  - expected: ように
+    pattern: /(?<![一-龯])様に/
+  - expected: いろいろ
+    pattern: /色々/
+  - expected: たくさん
+    pattern: /沢山/
+  - expected: ちょうど
+    pattern: /丁度/
+  - expected: よほど
+    pattern: /余程/
+  - expected: かつ
+    pattern: /且つ/
+  - expected: ただし
+    pattern: /但し/
+  - expected: なお、
+    pattern: /尚、/
+  - expected: また、
+    pattern: /(?<=^|。)又、/
+  - expected: したがって、
+    pattern: /(?<=^|。)従って、/
+  - expected: ある
+    pattern: /或る/
+  - expected: ほか
+    pattern: /(?<!その|この)(?<![一-龯])他(?=[のにはもを])/
+  - expected: あふれ
+    pattern: /溢れ/
