@@ -41,7 +41,7 @@ The node and trampoline classes that dsdos offers ([dsdos for Java](../../../../
 
 The graph from [SerialDOS on Java](README.md#building-the-graph) is written with `new ObjectOutputStream(out).writeObject(root)`. The stream does not record the buckets of a collection, and `readObject` hashes every element again. The order of construction does not matter.
 
-[The cycle](README.md#amplification-with-a-cycle) of *Turtles all the way down* [[2]](#references) adds one collection, called `self` there, that holds the first level of the graph and then itself. With it, the deserialization ends with `StackOverflowError`, but only after every level of the recursion has hashed the whole graph. On Java 21, a graph of width 3 and depth 10 with an `ArrayList` as `self` took 3.7 seconds, while the same graph without `self` took 2 ms.
+[The cycle](README.md#amplification-with-a-cycle) of *Turtles all the way down* [[2]](#references) adds one collection, called `self` there, that holds the first level of the graph and then itself. With it, the deserialization ends with `StackOverflowError`, but only after every level of the recursion has hashed the whole graph. In a measurement on Java 21, a graph of width 3 and depth 10 with an `ArrayList` as `self` took 3.7 seconds, while the same graph without `self` took 2 ms.
 
 A `HashSet` as `self` iterates in the order of the hash codes, so whether it amplifies depends on the shape. With width 2, depth 12 ended in `StackOverflowError` after 27 ms without the amplification, while depth 14 and 16 were amplified.
 
@@ -154,12 +154,12 @@ JEP 290 lets a filter limit the nesting depth (`maxdepth`), the number of refere
 
 The filter sees a payload of depth $n$ as nested $n + 1$ levels deep. A cycle adds one level, and `Vector` nodes double the depth because `Vector` writes its element array as an object. For width 2, the filter counts five references per level (see [Observed results](#observed-results)).
 
-Each limit alone leaves the work unbounded:
+Each limit alone leaves the work unbounded, as these measurements show:
 
 - `maxdepth=10` rejected the original payload but admitted width 16 at depth 9, a 13 KB payload that did not finish within 20 seconds.
 - `maxrefs=1000` admitted the original payload of depth 100, which did not finish within 20 seconds.
 
-Combined limits bound the work to the largest graph that fits under both, multiplied by the cycle:
+Combined limits bound the work to the largest graph that fits under both, multiplied by the cycle, as these measurements show:
 
 - `maxdepth=10;maxrefs=100` rejected width 8 at depth 9 within 72 ms. Width 3 at depth 8 passed and completed in 29 ms; with a cycle, `ArrayList` nodes of the same shape took 612 ms before `StackOverflowError`.
 - `maxdepth=12;maxrefs=200` admitted `ArrayList` nodes of width 4 and depth 10, which completed in 86 ms without a cycle and did not finish within 60 seconds with one (1,452 bytes).
@@ -186,7 +186,7 @@ Its cost is a process start, or a pool of worker processes, per deserialization,
 
 Two measures of the technique cannot be applied with `jdk`.
 
-**[Rejecting shared references](../README.md#rejecting-shared-references)** is not possible with a filter. `ObjectInputStream` always preserves shared references. The filter is consulted for each back-reference, but without a class, and back-references to class descriptors look the same. On Java 21, a stream of two distinct `HashSet`s with no shared object already produced two such calls, so a filter that rejects back-references rejects almost every stream.
+**[Rejecting shared references](../README.md#rejecting-shared-references)** is not possible with a filter. `ObjectInputStream` always preserves shared references. The filter is consulted for each back-reference, but without a class, and back-references to class descriptors look the same. In a test on Java 21, a stream of two distinct `HashSet`s with no shared object already produced two such calls, so a filter that rejects back-references rejects almost every stream.
 
 **[Counting the paths](../README.md#counting-the-paths)** is not possible with a filter either. Each call sees one object, with its class, array length, nesting depth, number of references and bytes read so far [[3]](#references) (see [Type validation](../../../runtimes/java/jdk.md#type-validation)). Counting the paths would need the whole graph, which only exists after the hash codes have been computed.
 

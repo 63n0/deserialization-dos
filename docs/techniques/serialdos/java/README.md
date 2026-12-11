@@ -105,9 +105,9 @@ try {
 }
 ```
 
-With the original payload of depth 40, `cancel(true)` returned `true`, but the worker stayed runnable and used 4.9 seconds of CPU time in the following five seconds.
+In a test with the original payload of depth 40, `cancel(true)` returned `true`, but the worker stayed runnable and used 4.9 seconds of CPU time in the following five seconds.
 
-**Forced termination** with `Thread.stop()` stopped such a thread on Java 8, 11 and 17, but `Thread.stop()` throws `UnsupportedOperationException` on Java 21 and 25.
+**Forced termination** with `Thread.stop()` stops such a thread up to Java 19, as tests on Java 8, 11 and 17 confirmed. From Java 20, `Thread.stop()` always throws `UnsupportedOperationException` (see [Stopping a computation](../../../runtimes/java/README.md#stopping-a-computation)).
 
 **A separate process** that is killed after a time limit stops the work on every Java version. It costs a process start or a pool of worker processes, and the deserialized objects have to be passed back to the application in some other form.
 
