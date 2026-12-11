@@ -7,7 +7,7 @@
 
 A body of knowledge and tooling on **denial of service through deserialization**: CPU, memory and stack exhaustion that happens while native serialization mechanisms and object-graph serialization libraries reconstruct untrusted input.
 
-It is written for **testers** who need to show that an endpoint is affected, and for **developers** who need to understand why and what to do about it.
+The material is for **testers** who need to show that an endpoint is affected, and for **developers** who need to understand why and what to do about it.
 
 > [!IMPORTANT]
 > **Status:** early. The first technique, [SerialDOS](docs/techniques/serialdos/README.md), is documented for Java with its tool. No labs exist yet.
@@ -16,7 +16,7 @@ It is written for **testers** who need to show that an endpoint is affected, and
 
 - **[`docs/`](docs/README.md)**: the documentation, published with GitHub Pages at <https://63n0.github.io/Deserialization-DoS/>.
   - `techniques/` is the main axis. A technique, such as a nested hash collection, is described once, independently of any runtime, together with the runtimes and serializers where it works and why it does not work elsewhere.
-  - `runtimes/` holds runtime knowledge (memory allocation, hashing, recursion, ...) and serializer knowledge (callbacks, type validation, complexity limits, ...).
+  - `runtimes/` holds runtime knowledge such as memory allocation, hashing and recursion, and serializer knowledge such as callbacks, type validation and complexity limits.
 - **[`tools/`](tools/SPEC.md)**: payload generators, one per runtime, each written in the language of its runtime and shipped as a Docker image with a common command line. They only generate payloads and deserialize them locally (`test`). They never send anything over the network.
 - **[`labs/`](labs/README.md)**: deliberately vulnerable applications built on real frameworks and middleware, run with Docker Compose, for reproducing the techniques.
 

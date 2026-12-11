@@ -1,0 +1,21 @@
+# Terms for the English documents, checked by textlint-rule-prh (see AGENTS.md).
+version: 1
+rules:
+  - expected: serialization
+    pattern: /serialisation/i
+  - expected: deserialization
+    pattern: /deserialisation/i
+  - expected: serialize
+    pattern: /serialise/i
+  - expected: deserialize
+    pattern: /deserialise/i
+  - expected: hash code
+    pattern: /\bhashcode/i
+  - expected: allowlist
+    pattern: /white ?list/i
+  - expected: denylist
+    pattern: /black ?list/i
+  - expected: child-recursive
+    pattern: /child recursive/i
+  - expected: many-to-many
+    pattern: /many to many/i

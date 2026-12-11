@@ -54,7 +54,7 @@ A technique on a runtime and serializer is identified as `<runtime>/<serializer>
 - English is the source. Every document is `name.md`.
 - The Japanese translation sits next to it as `name.ja.md`, with the same sections in the same order.
 - A Japanese file records the commit of the English file it was translated from, in its front matter: `source-commit: <sha>`.
-- Japanese documents are checked with [textlint](https://textlint.github.io/): `npm ci && npm run lint:ja`. Its configuration is [`.textlintrc.json`](.textlintrc.json), and the required terms are in [`prh.yml`](prh.yml), for example 逆直列化 for deserialization and ハッシュ値 for a hash code. Add a term there before using it in a new way.
+- Documents in both languages are checked with [textlint](https://textlint.github.io/): `npm ci && npm run lint` (or `lint:en` / `lint:ja`). The configurations are [`.textlintrc.en.json`](.textlintrc.en.json) and [`.textlintrc.ja.json`](.textlintrc.ja.json), and the required terms are in [`prh.en.yml`](prh.en.yml) and [`prh.ja.yml`](prh.ja.yml): for example 逆直列化 for deserialization, ハッシュ値 for a hash code, and child-recursive な for a child-recursive method. Add a term there before using it in a new way. Fix a finding by rewording; do not disable a rule to silence one.
 - Headings are translated too. Links to a section of a Japanese document use the anchor of the translated heading, for example `java.ja.md#仕組み`. Translate the standard section headings consistently:
 
   | English | Japanese |
@@ -87,8 +87,9 @@ Start new documents from [`templates/`](templates/).
 ### Writing style
 
 - **Write prose, not tables.** A table invites one short verdict per cell and loses the conditions. Use tables only for genuinely tabular facts.
-- **Mitigation is a discussion, not a verdict.** For each countermeasure, explain what it stops, what it does not stop, and under which conditions it breaks. Do not label a countermeasure simply "effective" or "ineffective".
-- Use diagrams where they are clearer than prose, for example for an object graph. Draw them as SVG files next to the document and embed them as images (`![...](graph.svg)`). Keep the labels short and in English: diagrams are not translated, and the Japanese document embeds the same file. Support dark mode with a `prefers-color-scheme` media query inside the SVG.
+- **Mitigation is a discussion, not a verdict.** For each countermeasure, explain what it stops, what it does not stop, and under which conditions it breaks. Do not label a countermeasure simply "effective" or "ineffective". Where a countermeasure stops the technique but not a related one (for example, a depth limit against a self-containing cycle on a runtime without a fixed stack), say so in a `> **Note:**` block.
+- **Technique pages stay runtime-neutral.** Describe the mechanism and each countermeasure in terms of the requirements; put runtime classes, APIs and measurements on the realization page.
+- Use diagrams where they are clearer than prose, for example for an object graph. Draw them as SVG files next to the document and embed them as images (`![...](graph.svg)`). Draw nodes as circles with minimal labels (for example `r` for the root and `n` with a subscript `i,j`), without level labels, and let the layout carry the structure; where the order of traversal matters, lay the graph out so that it reads in that order. Keep the labels short and in English: diagrams are not translated, and the Japanese document embeds the same file. Support dark mode with a `prefers-color-scheme` media query inside the SVG.
 - Start every paragraph with its conclusion, so that the first sentences of the paragraphs alone summarize the section (paragraph reading). Split long discussions, such as the measures under Mitigation, into subsections.
 - Mention runtime or library versions only where behavior differs, and only next to the behavior in question.
 - Reproduction steps are short: the `generate` / `test` commands and which lab to use. Do not write step-by-step tutorials.

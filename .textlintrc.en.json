@@ -1,0 +1,50 @@
+{
+  "filters": {
+    "allowlist": {
+      "allow": [
+        "/^- .*<https?:\\/\\/[^>]+>$/m"
+      ]
+    }
+  },
+  "rules": {
+    "write-good": {
+      "passive": false,
+      "tooWordy": true,
+      "weasel": false,
+      "so": false,
+      "thereIs": false,
+      "illusion": true,
+      "adverb": false,
+      "cliches": true,
+      "eprime": false,
+      "whitelist": [
+        "validate",
+        "implement",
+        "terminate",
+        "type of"
+      ]
+    },
+    "terminology": true,
+    "en-capitalization": {
+      "allowHeading": true,
+      "allowLists": true,
+      "allowFigures": true
+    },
+    "no-start-duplicated-conjunction": true,
+    "common-misspellings": true,
+    "alex": {
+      "profanitySureness": 2
+    },
+    "sentence-length": {
+      "max": 250
+    },
+    "max-comma": {
+      "max": 5
+    },
+    "prh": {
+      "rulePaths": [
+        "./prh.en.yml"
+      ]
+    }
+  }
+}

@@ -6,7 +6,7 @@ The serialization built into the JDK: `java.io.ObjectOutputStream` writes object
 
 ## How deserialization works
 
-The stream describes the classes of the objects it contains, and `ObjectInputStream.readObject` creates instances of those classes and fills in their fields. An object that occurs more than once in the graph is written once; later occurrences are back-references to it, so shared references and cycles survive a round trip, and the stream grows with the number of objects and references, not with the number of paths through the graph.
+The stream describes the classes of the objects it contains, and `ObjectInputStream.readObject` creates instances of those classes and fills in their fields. An object that occurs more than once in the graph is written once; later occurrences are back-references to it. Shared references and cycles thus survive a round trip, and the stream grows with the number of objects and references, not with the number of paths through the graph.
 
 Objects are read depth first. When an object's fields or contents include other objects, those are read, completely, before the reading of the enclosing object continues.
 
@@ -16,7 +16,7 @@ Java serialization is used directly by applications and underneath platform feat
 
 A class can define a private `readObject(ObjectInputStream)` method, which `ObjectInputStream` invokes to read the object's state. Many collections of the standard library use it to rebuild their internal structure from their elements instead of reading that structure from the stream, and so call methods of the elements while the stream is still being read.
 
-- `java.util.HashSet.readObject` reads the capacity, load factor and number of elements, asks the stream to validate an array of `java.util.Map$Entry` sized for that number of elements (see [Complexity limits](#complexity-limits)), creates an empty `HashMap` (or `LinkedHashMap` for a `LinkedHashSet`), and then reads the elements one by one, putting each into the map. Putting an element calls its `hashCode()`, and `equals()` when another element has the same hash code. Each element is complete at that point, including everything it contains.
+- `java.util.HashSet.readObject` reads the capacity, load factor and number of elements. It asks the stream to validate an array of `java.util.Map$Entry` sized for that number of elements (see [Complexity limits](#complexity-limits)) and creates an empty `HashMap` (or `LinkedHashMap` for a `LinkedHashSet`). Then it reads the elements one by one, putting each into the map. Putting an element calls its `hashCode()`, and `equals()` when another element has the same hash code. Each element is complete at that point, including everything it contains.
 - `HashMap`, `LinkedHashMap`, `Hashtable` and `ConcurrentHashMap` do the same with their keys.
 - `PriorityQueue.readObject` reads its elements into an array and then restores the heap order, which compares them with `compareTo` or the queue's comparator.
 - `TreeMap` and `TreeSet` read their elements in sorted order and build the tree without comparing them.
@@ -36,9 +36,9 @@ Serialization filters were added by JEP 290 and extended by JEP 415.
 -Djdk.serialFilter=java.util.HashSet;java.util.Map$Entry;!*
 ```
 
-Patterns are separated by `;`. A class name accepts that class, a name prefixed with `!` rejects it, a name ending in `.*` or `.**` matches a package or a package and its subpackages, and `!*` rejects everything not accepted earlier in the pattern. For an array, the pattern is matched against its element type. A pattern that admits `java.util.HashSet` must therefore also admit `java.util.Map$Entry`, which `HashSet.readObject` validates as an array, and one that admits `java.util.ArrayList` must admit `java.lang.Object`. Strings are not checked against class patterns.
+Patterns are separated by `;`. A class name accepts that class, a name prefixed with `!` rejects it, a name ending in `.*` or `.**` matches a package or a package and its subpackages, and `!*` rejects everything not accepted earlier in the pattern. For an array, the pattern is matched against its element type. A pattern that admits `java.util.HashSet` must also admit `java.util.Map$Entry`, which `HashSet.readObject` validates as an array, and one that admits `java.util.ArrayList` must admit `java.lang.Object`. Strings are not checked against class patterns.
 
-**JEP 415** (Java 17) added a filter factory: a function, set with the property `jdk.serialFilterFactory` or `ObjectInputFilter.Config.setSerialFilterFactory`, that is called for every new `ObjectInputStream` and again when a stream-specific filter is set, and that returns the filter to use for that stream. It allows an application to choose a filter per context, for example per thread or per entry point, instead of one filter for the whole process. The same JEP added methods to build and combine filters: `ObjectInputFilter.allowFilter`, `rejectFilter`, `merge` and `rejectUndecidedClass`. Java 11 has none of them and ignores the property `jdk.serialFilterFactory` without a warning.
+**JEP 415** (Java 17) added a filter factory, set with the property `jdk.serialFilterFactory` or `ObjectInputFilter.Config.setSerialFilterFactory`. The factory is a function that returns the filter to use for a stream; the JDK calls it for every new `ObjectInputStream` and again when a stream-specific filter is set. It allows an application to choose a filter per context, for example per thread or per entry point, instead of one filter for the whole process. The same JEP added methods to build and combine filters: `ObjectInputFilter.allowFilter`, `rejectFilter`, `merge` and `rejectUndecidedClass`. Java 11 has none of them and ignores the property `jdk.serialFilterFactory` without a warning.
 
 ## Complexity limits
 
@@ -51,7 +51,14 @@ The pattern syntax of JEP 290 also sets limits. A process-wide pattern applies t
 
 The limits are checked independently, but the cost of a payload depends on how they combine. A graph that is wide and shallow passes a depth limit, and one that is narrow and deep passes a reference limit; see [SerialDOS on Java](../../techniques/serialdos/java.md#graph-limits) for what the combination does and does not bound.
 
-`maxarray` covers two kinds of arrays. Arrays written in the stream are checked when they are read. Arrays that a class allocates itself in `readObject`, from a length it read from the stream, are checked only if the class asks the stream to validate the length first, through an internal method of the JDK (`checkArray`) that is not part of the public API. On Java 21, the standard classes that do so are, in `java.base`, `ArrayDeque`, `ArrayList`, `HashMap`, `HashSet`, `Hashtable`, `IdentityHashMap`, `PriorityQueue`, `Properties`, `CopyOnWriteArrayList`, `PriorityBlockingQueue`, and the serialized forms of the immutable collections and of `Collections.nCopies`; outside it, `javax.management.openmbean.TabularDataSupport` and `javax.smartcardio.CommandAPDU`. Classes outside the JDK cannot use that method, so a collection from another library, or an application class, that allocates an array from a declared length is not covered: with `maxarray=1000`, a 47-byte stream of such a class declaring a length of 100,000,000 bytes allocated 100 MB, and a length of 1,000,000,000 ended in `OutOfMemoryError`.
+`maxarray` covers two kinds of arrays. Arrays written in the stream are checked when they are read. Arrays that a class allocates itself in `readObject`, from a length it read from the stream, are checked only if the class asks the stream to validate the length first. It does so through an internal method of the JDK (`checkArray`) that is not part of the public API. On Java 21, the following standard classes in `java.base` call it:
+
+- The lists and queues `ArrayDeque`, `ArrayList` and `PriorityQueue`
+- The maps and sets `HashMap`, `HashSet`, `Hashtable`, `IdentityHashMap` and `Properties`
+- `CopyOnWriteArrayList` and `PriorityBlockingQueue`
+- The serialized forms of the immutable collections and of `Collections.nCopies`
+
+Outside `java.base`, `javax.management.openmbean.TabularDataSupport` and `javax.smartcardio.CommandAPDU` call it too. Classes outside the JDK cannot use that method. A collection from another library, or an application class, that allocates an array from a declared length is not covered. With `maxarray=1000`, a 47-byte stream of such a class declaring a length of 100 million bytes allocated 100 MB, and a length of one billion ended in `OutOfMemoryError`.
 
 ## Techniques
 

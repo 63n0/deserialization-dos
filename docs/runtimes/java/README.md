@@ -15,7 +15,7 @@ Operations defined by recursion over an object's contents, such as hash codes, e
 
 `Object.hashCode()` and `Object.equals(Object)` form a contract: objects that are equal must have the same hash code. Hash tables use the hash code to find a bucket and `equals` to tell entries in the bucket apart.
 
-The collection interfaces define both from the contents. The hash code of a `java.util.Set` is the sum of the hash codes of its elements; that of a `java.util.List` is computed from the hash codes of its elements in order; that of a `java.util.Map` is the sum of the hash codes of its entries, each combining the hash codes of key and value. The implementations in `java.util` (`AbstractSet`, `AbstractList`, `AbstractMap` and the classes that override them, such as `Vector`, `Hashtable` and `CopyOnWriteArrayList`) compute them on every call by visiting the contents. They do not cache the result, because a collection can change, and they do not guard against visiting the same element along different paths. The cost of one call is therefore the number of paths through the nested collections, not the number of collections. This is what [SerialDOS](../../techniques/serialdos/README.md) exploits.
+The collection interfaces define both from the contents. The hash code of a `java.util.Set` is the sum of the hash codes of its elements; that of a `java.util.List` is computed from the hash codes of its elements in order; that of a `java.util.Map` is the sum of the hash codes of its entries. Each entry combines the hash codes of its key and value. The implementations in `java.util` compute them on every call by visiting the contents. This holds for `AbstractSet`, `AbstractList`, `AbstractMap` and the classes that override them, such as `Vector`, `Hashtable` and `CopyOnWriteArrayList`. They do not cache the result, because a collection can change, and they do not guard against visiting the same element along different paths. The cost of one call is thus the number of paths through the nested collections, not the number of collections. This is what [SerialDOS](../../techniques/serialdos/README.md) exploits.
 
 Classes that cannot change can cache their hash code. `String` does: it stores the hash code in a field after the first computation, so hashing the same string again is cheap.
 
@@ -23,7 +23,7 @@ A collection that contains itself has no finite hash code. Calling `hashCode()` 
 
 ## String conversion and comparison
 
-`toString()` of the collections in `java.util` (`AbstractCollection.toString()`, `AbstractMap.toString()`) is defined by recursion over the contents as well. It guards only against a collection that contains itself directly, which it prints as `(this Collection)`; it does not guard against shared elements. Its result is a new string whose length is the sum over all paths, so it consumes memory as well as time: the string of a stack of 20 levels of two lists, each referring to both lists of the next level and holding a one-character marker, has 10,485,750 characters.
+`toString()` of the collections in `java.util` (`AbstractCollection.toString()`, `AbstractMap.toString()`) is defined by recursion over the contents as well. It guards only against a collection that contains itself directly, which it prints as `(this Collection)`; it does not guard against shared elements. Its result is a new string whose length is the sum over all paths, so it consumes memory as well as time. The string of a stack of 20 levels of two lists, each referring to both lists of the next level and holding a one-character marker, has 10,485,750 characters.
 
 Comparison is not recursive by default: `Comparable.compareTo` and `Comparator.compare` are whatever the element classes implement. Collections that order their elements call them while being built. A `java.util.PriorityQueue` that is rebuilt from its elements restores the heap order by comparing them, whereas `java.util.TreeMap` and `TreeSet`, rebuilt from elements that are already sorted, build the tree without comparing.
 
@@ -31,7 +31,7 @@ Comparison is not recursive by default: `Comparable.compareTo` and `Comparator.c
 
 Arrays are allocated in one piece, with their length fixed at allocation, so code that reads a length and then allocates an array of that length reserves the memory before any of the contents arrive. Strings are backed by arrays as well.
 
-When an allocation does not fit in the heap (`-Xmx`), the JVM throws `java.lang.OutOfMemoryError` in the allocating thread. It is an `Error`, not an `Exception`, but it can be caught, and once the large objects are unreachable the JVM continues normally.
+When an allocation does not fit in the heap (`-Xmx`), the JVM throws `java.lang.OutOfMemoryError` in the allocating thread. This `Error` is not an `Exception`, but code can catch it, and once the large objects are unreachable the JVM continues normally.
 
 ## Recursion and stack depth
 
@@ -41,7 +41,7 @@ How deep a recursion can go depends on the stack size and on the size of the fra
 
 ## Stopping a computation
 
-Java has no safe way to stop a thread from outside. Cancellation is cooperative: `Thread.interrupt()` sets a flag, and the thread stops only if the code it runs checks the flag (`Thread.interrupted()`, `isInterrupted()`) or calls a method that throws `InterruptedException`, such as `Object.wait`, `Thread.sleep` or blocking I/O on interruptible channels. A timeout on `Future.get` followed by `Future.cancel(true)` is only an interrupt. Code that computes without blocking and never checks the flag, such as `hashCode()` of the collections, runs on.
+Java has no safe way to stop a thread from outside. Cancellation is cooperative: `Thread.interrupt()` sets a flag, and the thread stops only if the code it runs reacts to it. The code must check the flag (`Thread.interrupted()`, `isInterrupted()`) or call a method that throws `InterruptedException`, such as `Object.wait`, `Thread.sleep` or blocking I/O on interruptible channels. A timeout on `Future.get` followed by `Future.cancel(true)` is only an interrupt. Code that computes without blocking and never checks the flag, such as `hashCode()` of the collections, runs on.
 
 `Thread.stop()` forced a thread to stop by throwing `ThreadDeath` into it. It has been deprecated since Java 1.2 because it releases locks in the middle of an update and leaves objects inconsistent. It stopped a thread that was computing a hash code on Java 8, 11 and 17, and threw `UnsupportedOperationException` on Java 21 and 25.
 

@@ -3,9 +3,9 @@ name: textlint
 on:
   push:
     branches: [main]
-    paths: ["**/*.ja.md", "prh.yml", ".textlintrc.json", "package.json", "package-lock.json", ".github/workflows/textlint.yml"]
+    paths: ["**/*.md", "prh.*.yml", ".textlintrc.*.json", "package.json", "package-lock.json", ".github/workflows/textlint.yml"]
   pull_request:
-    paths: ["**/*.ja.md", "prh.yml", ".textlintrc.json", "package.json", "package-lock.json", ".github/workflows/textlint.yml"]
+    paths: ["**/*.md", "prh.*.yml", ".textlintrc.*.json", "package.json", "package-lock.json", ".github/workflows/textlint.yml"]
   workflow_dispatch:
 
 permissions:
@@ -21,4 +21,4 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm run lint:ja
+      - run: npm run lint

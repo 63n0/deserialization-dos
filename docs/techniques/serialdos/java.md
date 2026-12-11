@@ -23,7 +23,7 @@ First, a [filter](../../runtimes/java/jdk.md#type-validation) sees different cla
 - `ConcurrentHashMap` brings `ConcurrentHashMap$Segment`, an array of it, and the classes of `java.util.concurrent.locks.ReentrantLock`, which its serialized form contains for compatibility.
 - `Vector` writes its element array as an object, which doubles the nesting depth and the number of references the filter counts.
 
-Second, the cost differs by a constant factor. When the nodes are hash-based, every nested `readObject` also hashes its own elements as it is rebuilt; when they are lists, only the trampoline at the root does. Counting every `hashCode()` call made while deserializing `HashSet` graphs of width 2 and depth 1 to 16 gave a total that doubles with each level, at about `9 × 2^n` calls for depth `n`. This is a constant factor more than the call tree of the root alone, which Dietrich et al. count as `5 × 2^(n−1) − 2`.
+Second, the cost differs by a constant factor. When the nodes are hash-based, every nested `readObject` also hashes its own elements during rebuilding; when they are lists, only the trampoline at the root does. Counting every `hashCode()` call made while deserializing `HashSet` graphs of width 2 and depth 1 to 16 gave a total that doubles with each level, at about `9 × 2^n` calls for depth `n`. This is a constant factor more than the call tree of the root alone, which Dietrich et al. count as `5 × 2^(n−1) − 2`.
 
 A thread dump taken while the original payload is being deserialized shows the call path, with `AbstractSet.hashCode` repeated once per level:
 
@@ -42,7 +42,7 @@ java.io.ObjectInputStream.readObject(...)
 
 The tool builds the graph through the public methods of the collections, from the root down, and adds a short string to all collections of a level but one. The strings are needed only because of how the payload is built: a set or a map keeps only one of several equal elements, and the collections of a level are equal while they are still empty. The original uses the string `"foo"` for the same reason. A payload built with reflection does not need them, and neither do nodes that are held only by lists.
 
-Building from the root down also avoids computing the exponential hash codes while building: each collection is added to its parents while it is still almost empty.
+Building from the root down also avoids computing the exponential hash codes while building: each collection joins its parents while still almost empty.
 
 ### Amplification with a cycle
 
@@ -102,7 +102,7 @@ Other node classes, with a `HashSet` trampoline and width 2:
 | `ArrayList` | 189 | 482 |
 | `CopyOnWriteArrayList` | 182 | 463 |
 
-With `HashSet` nodes, the trampolines `LinkedHashSet`, `HashMap`, `LinkedHashMap`, `Hashtable` and `ConcurrentHashMap` took between 888 and 912 ms at depth 24 and between 3,090 and 3,201 ms at depth 26. With `ArrayList` nodes and a `HashMap` trampoline, depth 28 took 1,565 ms and depth 30 took 6,239 ms.
+With `HashSet` nodes, each trampoline other than `HashSet` (`LinkedHashSet`, `HashMap`, `LinkedHashMap`, `Hashtable` or `ConcurrentHashMap`) took between 888 and 912 ms at depth 24. At depth 26 they took between 3,090 and 3,201 ms. With `ArrayList` nodes and a `HashMap` trampoline, depth 28 took 1,565 ms and depth 30 took 6,239 ms.
 
 Larger widths, with `HashSet` nodes and trampoline:
 
@@ -169,7 +169,7 @@ Combined limits bound the work to the largest graph that fits under both, multip
 - `maxdepth=15;maxrefs=500` admitted width 3 at depth 13 with a cycle, which did not finish within 60 seconds.
 - `maxdepth=10;maxrefs=10000` admitted width 16 at depth 9 even without a cycle, which did not finish within 20 seconds.
 
-Only the first combination kept the cost below one second, and it rejects any stream nested deeper than ten levels or with more than a hundred objects and references. Limits therefore have to be chosen per entry point, from the largest legitimate stream it receives, and checked with a cycle. Catching `StackOverflowError` does not help: it is thrown after the work has been done.
+Only the first combination kept the cost below one second, and it rejects any stream nested deeper than ten levels or with more than a hundred objects and references. Limits have to be chosen per entry point, from the largest legitimate stream it receives, and checked with a cycle. Catching `StackOverflowError` does not help, because the error comes after the work.
 
 A size limit (`maxbytes`) is weaker still. The payload is small, and the inner collections are hashed while the rest of the stream is still being read: with `maxbytes=1500`, the original payload of depth 28 was rejected only after about one second of computation.
 
@@ -183,11 +183,11 @@ A timeout on the deserializing thread does not stop the work. `AbstractSet.hashC
 
 Running the deserialization in a separate process that is killed after a time limit stops the work on every Java version, which is what the tool's `test` does. It costs a process start or a pool of worker processes, and the deserialized objects have to be passed back to the application in some other form.
 
-Injecting interruption checks (Dietrich et al., *SecureObjectInputStream*) makes a timeout effective inside the process, but only in the methods it instruments. Deserialization runs in a worker thread created by a dedicated thread factory. After a timeout the worker is interrupted, and an AspectJ aspect woven into the standard library throws an unchecked exception at the start of every `hashCode()` in `java.util` when the current thread is such a worker and has been interrupted. A reproduction on Java 21 wove the aspect `before(): execution(int java.util.*.hashCode())` into the classes of `java.util` with AspectJ 1.9.27, loaded them with `--patch-module java.base=...`, and recognized the workers by a thread name set by their factory. Deserializations interrupted after two seconds gave the following results:
+Injecting interruption checks (Dietrich et al., *SecureObjectInputStream*) makes a timeout effective inside the process, but only in the methods it instruments. Deserialization runs in a worker thread created by a dedicated thread factory. After a timeout the worker is interrupted, and an AspectJ aspect woven into the standard library throws an unchecked exception at the start of every `hashCode()` in `java.util` when the current thread is such a worker and has been interrupted. A reproduction on Java 21 wove the aspect `before(): execution(int java.util.*.hashCode())` into the classes of `java.util` with AspectJ 1.9.27 and loaded them with `--patch-module java.base=...`. It recognized the workers by a thread name set by their factory. Deserializations interrupted after two seconds gave the following results:
 
 - With the original payload of depth 40 and without weaving, the worker used 2,996 ms of CPU in the three seconds after the interrupt.
 - With weaving, it used 0 ms in the same period: the next `hashCode()` threw and the deserialization ended.
-- With weaving, but in a thread not created by the factory, it used 2,987 ms. The guard skips threads outside the sandbox, so other code in the application is not affected.
+- In a thread not created by the factory, weaving made no difference: it used 2,987 ms. The guard skips threads outside the sandbox, so other code in the application is not affected.
 - With weaving and a payload of depth 60, `ArrayList` nodes were stopped (0 ms), while `CopyOnWriteArrayList` nodes were not (2,991 ms). That class is in `java.util.concurrent`, which the pointcut `java.util.*` does not match.
 
 The last case is the main limitation. The measure stops only the child-recursive methods that the pointcut names, and an attacker picks a node class outside it, including classes of third-party libraries on the class path. The pointcut has to cover every class with a content-based hash code that the filter admits. The measure also changes the bytecode of `java.base`, which needs `--patch-module` (or a modified runtime image) from Java 9 on and has to be repeated for every JDK update. The overhead was small in this reproduction (deserializing a depth-22 payload took 207 to 213 ms woven against 200 to 211 ms unwoven), while Dietrich et al. measured up to 37% on the DaCapo benchmarks.
