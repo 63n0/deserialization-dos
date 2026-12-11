@@ -106,7 +106,7 @@ The measure doesn't stop the work before the error. With [a SerialDOS graph insi
 
 ### Limiting the size of the graph
 
-Limits on the depth and the number of references don't stop a cycle: a collection that contains itself adds one level of nesting and one reference, whatever the depth of the recursion it causes, as the [note under SerialDOS](../serialdos/README.md#limiting-the-size-of-the-graph) says. A depth limit stops only cycles longer than the limit, and the shortest cycle is one collection.
+Limits on the depth and the number of references don't stop a cycle: a collection that contains itself adds one level of nesting and one reference, whatever the depth of the recursion it causes, as the [note under SerialDOS](../serialdos/README.md#limiting-the-size-of-the-graph) says. The shortest cycle is one collection under the trampoline, so a depth limit stops it only when the limit is lower than these few levels, which also rejects ordinary nested data.
 
 ### Limiting the time
 
