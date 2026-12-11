@@ -1,6 +1,6 @@
 ---
 title: jdk (Java)
-source-commit: 2aa6f4ad3146
+source-commit: cdfa0085be34
 ---
 
 `jdk` は、JDK に組み込まれた直列化の機能です。`java.io.ObjectOutputStream` がオブジェクトグラフを書き出し、`java.io.ObjectInputStream` がそれを読み込みます[[4]](#参考文献)。
@@ -15,30 +15,35 @@ source-commit: 2aa6f4ad3146
 
 Java の直列化は、アプリケーションが直接使うだけでなく、RMI、JMX、JMS などのプラットフォームの機能の内部でも使われます。そのため、これらのプロトコルも入力点になります[[3]](#参考文献)。
 
-## 再構築中のコールバック
+## 逆直列化したオブジェクトで実行されるメソッド
 
-`ObjectInputStream` は、再構築するクラスが、そのために定義したメソッドを呼びます。標準ライブラリのコレクションは、これらのメソッドの中で要素のメソッドを呼びます。
+逆直列化は、再構築するクラスのコードを実行します。以下のサブセクションでは、オブジェクトの状態を読むメソッド、オブジェクトを置き換えるメソッド、逆直列化の後に実行されるメソッドを順に説明します。最後に、これらのメソッドの中で要素のメソッドを呼ぶ標準ライブラリのコレクションを扱います。
 
-### コールバックメソッド
+### 状態を読むメソッド
 
-クラスは次のメソッドを定義でき、`ObjectInputStream` はこれらを次の順に呼びます[[4]](#参考文献)。
+クラスは、`ObjectInputStream` が状態を読むために呼ぶメソッドを定義できます[[4]](#参考文献)。
 
-- `readObject(ObjectInputStream)` はオブジェクトの状態を読む。中にあるオブジェクトは、それぞれのコールバックも含めて、このメソッドから戻る前に読まれる
-- `readExternal(ObjectInput)` は、`Externalizable` なクラスで同じことをする
-- `readResolve()` はオブジェクトを読んだ直後に実行され、グラフの中でそのオブジェクトの代わりになるオブジェクトを返す
-- `registerValidation` で登録した検証の `validateObject()` は、グラフ全体を読み終えた後に実行される
+- `readObject(ObjectInputStream)` は、`Serializable` なクラスの状態を読む
+- `readExternal(ObjectInput)` は、`Externalizable` なクラスの状態を読む
+- `validateObject()` は、グラフ全体を読み終えた後に実行される。`ObjectInputValidation` を実装し、`ObjectInputStream.registerValidation` で登録したオブジェクトが対象になる
 
-Java 21 では、ほかのオブジェクトを保持するオブジェクトを逆直列化すると、内側の `readObject` と `readResolve` が外側の `readObject` より先に実行されました。登録した検証は、内側と外側の両方の `readResolve` の後に実行されました。
+オブジェクトの中にあるオブジェクトは、外側の `readObject` がフィールドを読む途中で、それぞれのメソッドも含めて読まれます。そのため、外側の `readObject` から戻る時点で、内側のオブジェクトは完成しています。
 
-`writeReplace()` は、書き出す側でこれらに対応するメソッドです。このオブジェクトの代わりに `ObjectOutputStream` が書き出すオブジェクトを返します[[4]](#参考文献)。Java 9 以降の不変コレクションは、これを使って `java.util.CollSer` として書き出されます。`CollSer` の `readResolve` が、要素から不変コレクションを新たに作ります。
+### オブジェクトを置き換えるメソッド
 
-`finalize()` は逆直列化のコールバックではありませんが、これをオーバーライドするクラスでは、逆直列化で生成された全てのオブジェクトに対して実行されます。ガベージコレクタは、オブジェクトが到達不能になった後、`readObject` の呼び出しとは別にこれを実行します。オブジェクトを生成した後で逆直列化が失敗した場合も同じです[[12]](#参考文献)。Java 21 では、`readObject` が例外を投げたオブジェクトでも、次のガベージコレクションの後に `finalize()` が実行されました。Java 18 以降で使えるオプション `--finalization=disabled` を指定すると、実行されませんでした[[13]](#参考文献)。
+`readResolve()` は、読んだオブジェクトの代わりになるオブジェクトを返します。`ObjectInputStream` は、そのオブジェクトの状態を読んだ後にこれを呼びます。外側のオブジェクトや呼び出し元が受け取るのは、置き換えた後のオブジェクトです[[4]](#参考文献)。
+
+`writeReplace()` は、書き出す側でこれに対応するメソッドで、このオブジェクトの代わりに `ObjectOutputStream` が書き出すオブジェクトを返します[[4]](#参考文献)。Java 9 以降の不変コレクションは、この2つを組み合わせて使います。`writeReplace` で `java.util.CollSer` として書き出され、`CollSer` の `readResolve` が要素から不変コレクションを新たに作ります。
+
+### 逆直列化の後に実行されるメソッド
+
+`finalize()` は、これをオーバーライドするクラスでは、逆直列化で生成された全てのオブジェクトに対して実行されます。実行されるのは逆直列化の途中ではなく、ガベージコレクタがオブジェクトを到達不能と判断したときです[[12]](#参考文献)。逆直列化が途中で失敗しても、それまでに生成されたオブジェクトは対象になるので、例外は `finalize()` の実行を止めません。ファイナライズは非推奨で、Java 18 以降で使えるオプション `--finalization=disabled` で無効にできます[[13]](#参考文献)。
 
 ### コレクション
 
-標準ライブラリの多くのコレクションは、`readObject` の中で、内部の構造をストリームから読むのではなく、要素から作り直します。そのため、ストリームを読んでいる途中で要素のメソッドを呼びます。各コレクションが呼ぶ要素（Map ではキー）のメソッドを、次の表に示します。
+標準ライブラリの多くのコレクションは、内部の構造をストリームから読むのではなく、要素から作り直します。そのため、ストリームを読んでいる途中で要素のメソッドを呼びます。各コレクションが呼ぶ要素（Map ではキー）のメソッドを、次の表に示します。
 
-| コレクション | `readObject` で呼ぶメソッド |
+| コレクション | 逆直列化の途中で呼ぶメソッド |
 |---|---|
 | `HashSet`、`LinkedHashSet`、`ConcurrentHashMap$KeySetView` | `hashCode()` |
 | `HashMap`、`LinkedHashMap`、`Hashtable`、`Properties`、`ConcurrentHashMap` | `hashCode()` |
@@ -49,25 +54,19 @@ Java 21 では、ほかのオブジェクトを保持するオブジェクトを
 | `IdentityHashMap`、`Collections$SingletonSet` | なし |
 | `ArrayList`、`LinkedList`、`Vector`、`ArrayDeque` | なし |
 
-\* `TreeMap` や `TreeSet` を `Map` や `Set` として受け付ける入力点は、クラスを制限しない限り、ハッシュに基づくクラスも受け付けます。詳しくは表の後で述べます。
+\* `TreeMap` はキーの比較結果に基づいてエントリを整列します。しかし、逆直列化はストリームが整列済みである前提で行われ、比較せずに木を作ります[[14]](#参考文献)。このため、逆直列化の後に Map として操作される場合を除き、比較処理は呼び出されません。
 
-ハッシュに基づくコレクションが `hashCode()` を呼ぶのは、ハッシュテーブルを作り直すからです。また、ハッシュ値の等しい要素があれば `equals()` も呼びます。`HashSet.readObject` は、空の `HashMap`（`LinkedHashSet` では `LinkedHashMap`）を作り、要素を1つずつ読みながら、その Map に追加します[[7]](#参考文献)。Map がハッシュするのはキーだけで、値はハッシュしません。
+ハッシュに基づくコレクションが `hashCode()` を呼ぶのは、ハッシュテーブルを作り直すからです。また、ハッシュ値の等しい要素があれば `equals()` も呼びます。例えば `HashSet.readObject` は、空の `HashMap`（`LinkedHashSet` では `LinkedHashMap`）を作り、要素を1つずつ読んで追加します[[7]](#参考文献)。
 
-表のそれ以外のコレクションは、作り直し方が異なります。不変コレクションは、`java.util.CollSer` が新たに作ります。`TreeMap` と `TreeSet` は要素を整列済みの順に読み、比較せずに木を作ります。`IdentityHashMap` は、オブジェクトの同一性に基づくハッシュ値を使います。
+これらのコレクションをフィールドに持つクラスでも、同じメソッドが呼ばれます。フィールドのコレクションも一緒に再構築されるからです。コレクションが要素を受け取る時点で、要素は、その中身も含めて完成しています[[7]](#参考文献)。
 
-メソッドを呼ばないのは、これらのクラスの性質であって、それを受け取る入力点の性質ではありません。各オブジェクトのクラスはストリームが指定します[[4]](#参考文献)。そのため、`Map` と宣言したフィールドやキャストのように任意の `Map` を受け付ける入力点は、`TreeMap` だけでなく `HashMap` も受け取ります。アプリケーションがそこに `TreeMap` が来ると想定していても、ハッシュの計算は防げません。防げるのは、[型の検証](#型の検証)で述べるクラスの制限です。
-
-これらのコレクションをフィールドに持つクラスでも、同じメソッドが呼ばれます。フィールドのコレクションも一緒に再構築されるからです。これらの呼び出しは、呼ばれた回数を数える要素を使って観測し、Java 8、11、17、21、25 で同じ結果でした。コレクションが要素を受け取る時点で、要素は、その中身も含めて完成しています[[7]](#参考文献)。
-
-## 生成可能なクラス
+## 逆直列化可能なクラス
 
 `ObjectInputStream` は、ストリームが指定するクラスのインスタンスを生成します。クラスパス上にあり、`java.io.Serializable` 又は `java.io.Externalizable` を実装するクラスなら、フィルタが拒否しない限り生成します[[4]](#参考文献)[[9]](#参考文献)。クラスを選ぶのはアプリケーションではなく、ストリームです。`readObject` の結果を受け取る変数の宣言型は、グラフ全体を読み終えた後、キャストで初めて検査されます。
 
 **`Serializable` を実装するクラス**は、自身のコンストラクタも、`Serializable` なスーパークラスのコンストラクタも実行せずに生成されます。実行されるのは、`Serializable` でない最初のスーパークラスの引数なしコンストラクタだけです。その後、フィールドにストリームの値が設定され、`readObject` を定義しているクラスでは、それが実行されます[[4]](#参考文献)。
 
 **`Externalizable` を実装するクラス**は、public な引数なしコンストラクタで生成され、その後 `readExternal` メソッドが状態を読みます。
-
-Java 21 では、スーパークラスが `Serializable` でないクラスを逆直列化すると、スーパークラスのコンストラクタだけが実行されました。`Externalizable` なクラスでは、コンストラクタの後に `readExternal` が実行されました。
 
 ## 型の検証
 
@@ -102,9 +101,9 @@ JEP 290 は、`java.io.ObjectInputFilter` インタフェース（Java 8 では 
 
 `HashSet.readObject` は、次に作るハッシュテーブルの大きさに合わせた `java.util.Map$Entry` の配列を検査させます。Set が空でも検査させます。そのため、パターン `java.util.HashSet;!*` は全ての `HashSet` を拒否し、`java.util.HashSet;java.util.Map$Entry;!*` は受け付けます。
 
-`ArrayList.readObject` は、要素がある場合に `java.lang.Object` の配列を検査させます。パターン `java.util.ArrayList;!*` では、空の `ArrayList` は受け付けられましたが、空の `ArrayList` を保持する `ArrayList` は拒否されました。パターンに `java.lang.Object` を加えると、受け付けられました。
+`ArrayList.readObject` は、要素がある場合に `java.lang.Object` の配列を検査させます。そのため、パターン `java.util.ArrayList;!*` は、空の `ArrayList` を受け付けますが、別の `ArrayList` を保持する `ArrayList` は拒否します。パターンに `java.lang.Object` を加えると、受け付けます。
 
-末尾の `!*` がなければ、こうした配列は `UNDECIDED` となり、ストリームはそれを受け付けます。これらの結果は、Java 11、17、21、25 で同じでした（[`examples/java/filter-arrays`](../../../examples/java/filter-arrays/README.md)）。
+末尾の `!*` がなければ、こうした配列は `UNDECIDED` となり、ストリームはそれを受け付けます。これらの例は [`examples/java/filter-arrays`](../../../examples/java/filter-arrays/README.md) で再現できます。
 
 ### フィルタのファクトリ
 
@@ -123,17 +122,35 @@ JEP 415 は、フィルタを作ったり組み合わせたりするメソッド
 
 各制限は独立に検査されますが、ペイロードのコストはそれらの組み合わせで決まります。幅が広く浅いグラフは深さの制限を通り、幅が狭く深いグラフは参照数の制限を通ります。組み合わせで何を抑えられ、何を抑えられないかは、[Java の jdk における SerialDOS](../../techniques/serialdos/java/jdk.ja.md#グラフの大きさを制限する) を参照してください。
 
-`maxarray` の対象になる配列は2種類あります。**ストリーム中の配列**は、オブジェクトの `int[]` 型のフィールドなどで、配列としてストリームに書かれ、読み込むときに検査されます。**クラスが `readObject` で作る配列**は、ストリームにはありません。例えば `ArrayList` は、要素数を書いた後に要素を1つずつ書きます。`readObject` は、その要素数の `Object[]` を作ります。
+`maxarray` の対象になる配列は2種類あります。**ストリーム中の配列**は、`int[]` 型のフィールドの値などで、配列としてストリームに書かれ、読み込むときに検査されます。**クラスが `readObject` で作る配列**は、ストリームにはありません。例えば `ArrayList` は、要素数を書いた後に要素を1つずつ書きます。`readObject` は、その要素数の `Object[]` を作ります。
 
-この配列が検査されるのは、クラスが配列を作る前に、その長さの検査をストリームに求める場合だけです。そのための JDK の内部メソッド（`checkArray`）は、公開 API ではありません[[8]](#参考文献)。Java 21 で、これを呼ぶ `java.base` のクラスは次のとおりです。`ArrayDeque`、`ArrayList`、`CopyOnWriteArrayList`、`PriorityBlockingQueue`、`PriorityQueue` です。`HashMap`、`HashSet`、`Hashtable`、`IdentityHashMap`、`Properties` も呼びます。`java.util.CollSer` と `Collections$CopiesList` も同様です。`java.base` の外では、`javax.management.openmbean.TabularDataSupport` と `javax.smartcardio.CommandAPDU` も呼びます。
+この配列が検査されるのは、クラスが配列を作る前に、その長さの検査をストリームに求める場合だけです。そのための JDK の内部メソッド（`checkArray`）は、公開 API ではありません[[8]](#参考文献)。Java 21 でこれを呼ぶクラスは、次のとおりです。
 
-JDK の外のクラスはこのメソッドを使えないので、それらが作る配列は `maxarray` の対象になりません。そうしたクラスは、ストリームが宣言する長さで配列を作らないことで、自身を守ります。Guava 24.1 までは、`AtomicDoubleArray` の配列を直列化形式が宣言する長さで作っていました（CVE-2018-10237）。Guava 24.1.1 は、要素を読むたびに大きくなるビルダーへ要素を追加していきます[[10]](#参考文献)[[11]](#参考文献)。
+```text
+java.util.ArrayDeque
+java.util.ArrayList
+java.util.CollSer
+java.util.Collections$CopiesList
+java.util.HashMap
+java.util.HashSet
+java.util.Hashtable
+java.util.IdentityHashMap
+java.util.PriorityQueue
+java.util.Properties
+java.util.concurrent.CopyOnWriteArrayList
+java.util.concurrent.PriorityBlockingQueue
+javax.management.openmbean.TabularDataSupport
+```
 
-Java 21、`maxarray=1000`、ヒープ 256 MiB の環境で、要素数を1億と宣言する `AtomicDoubleArray` の 87 バイトのストリームを逆直列化しました。Guava 24.1 では `OutOfMemoryError`、24.1.1 では `EOFException` で終わりました（[`examples/java/filter-arrays`](../../../examples/java/filter-arrays/README.md)）。
+JDK の外のクラスはこのメソッドを使えないので、それらが作る配列は `maxarray` の対象になりません。ストリームが大きな長さを宣言すれば、そのクラスはその分のメモリを確保します。そうしたクラスは、ストリームが宣言する長さで配列を作らないことで、自身を守ります。Guava 24.1 までは、`AtomicDoubleArray` の配列を直列化形式が宣言する長さで作っていました（CVE-2018-10237）。Guava 24.1.1 は、要素を読むたびに大きくなるビルダーへ要素を追加していきます[[10]](#参考文献)[[11]](#参考文献)。Guava 24.1 では、要素数を1億と宣言する 87 バイトのストリームで、`maxarray=1000` でもヒープ 256 MiB が尽きます。この例は [`examples/java/filter-arrays`](../../../examples/java/filter-arrays/README.md) で再現できます。
 
 ## 手法
 
-- [SerialDOS](../../techniques/serialdos/java/jdk.ja.md)（`java/jdk/serialdos`）
+次の表は、このリポジトリの手法と、それが `jdk` で成立するかを示します。理由は、各手法の「適用可能性」の節で説明しています。
+
+| 手法 | 成立 | 備考 |
+|---|---|---|
+| [SerialDOS](../../techniques/serialdos/java/jdk.ja.md)（`java/jdk/serialdos`） | [する](../../techniques/serialdos/README.ja.md#適用可能性) | ハッシュに基づくコレクションの `readObject` と、`CollSer` の `readResolve` がトランポリンになる |
 
 ## 参考文献
 
@@ -150,3 +167,4 @@ Java 21、`maxarray=1000`、ヒープ 256 MiB の環境で、要素数を1億と
 11. Guava, `AtomicDoubleArray` source: <https://github.com/google/guava/blob/master/guava/src/com/google/common/util/concurrent/AtomicDoubleArray.java>
 12. `java.lang.Object.finalize()` (Java SE API): <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Object.html#finalize()>
 13. JEP 421, *Deprecate Finalization for Removal*: <https://openjdk.org/jeps/421>
+14. `java.util.TreeMap` source (OpenJDK): <https://github.com/openjdk/jdk/blob/master/src/java.base/share/classes/java/util/TreeMap.java>
