@@ -40,15 +40,42 @@ java.io.ObjectInputStream.readObject(...)
 
 ### Building the payload
 
-The tool builds the graph through the public methods of the collections, from the root down, and adds a short string to all collections of a level but one. The strings are needed only because of how the payload is built: a set or a map keeps only one of several equal elements, and the collections of a level are equal while they are still empty. The original uses the string `"foo"` for the same reason. A payload built with reflection does not need them, and neither do nodes that are held only by lists.
+The payload can be built with the public methods of the collections and written with `ObjectOutputStream`. The following fragment builds a graph of `HashSet`s of width `width` and depth `depth`:
 
-Building from the root down also avoids computing the exponential hash codes while building: each collection joins its parents while still almost empty.
+```java
+Set<Object> root = new HashSet<>();
+List<Set<Object>> parents = List.of(root);
+for (int level = 0; level < depth; level++) {
+    List<Set<Object>> nodes = new ArrayList<>();
+    for (int i = 0; i < width; i++) {
+        Set<Object> node = new HashSet<>();
+        if (i > 0) node.add("marker" + i);  // unequal to its siblings
+        nodes.add(node);
+    }
+    for (Set<Object> parent : parents) parent.addAll(nodes);
+    parents = nodes;
+}
+new ObjectOutputStream(out).writeObject(root);
+```
+
+The graph is built from the root down, so that building it does not compute the exponential hash codes. Each set joins its parents while it holds at most its marker, and the levels below are added to it afterwards. The parents then keep it in a bucket chosen by its old hash code, which does not matter: the stream does not record buckets, and `readObject` hashes every element again.
+
+The markers exist only because a set or a map keeps one of several equal elements. The sets of a level are equal while they are being built, and without the markers each parent would hold a single child. The original payload by Coekaerts [[1]](#references) is this loop for width 2: it adds the string `"foo"` to one of the two new sets for the same reason. Nodes whose parents are lists need no marker, since a list keeps equal elements; only the nodes directly under a hash-based collection do.
 
 ### Amplification with a cycle
 
-The tool's `cycle=self` adds the [cycle](README.md#amplification-with-a-cycle) of *Turtles all the way down* [[2]](#references). The root then contains one collection of the node class, and that collection contains the first level of the graph and itself. The trampoline hashes it, every level of the resulting recursion hashes the whole graph, and the deserialization ends with `java.lang.StackOverflowError`.
+The [cycle](README.md#amplification-with-a-cycle) of *Turtles all the way down* [[2]](#references) takes one more collection. It joins the root, holds the first level of the graph in place of the root, and finally holds itself:
 
-The collection that contains itself must iterate the graph before itself. Lists and `LinkedHashSet` keep the order in which the tool adds the elements. With `HashSet`, the order depends on the hash codes: with width 2, depth 12 ended in a stack overflow after 27 ms, without the amplification, while depth 14 and 16 were amplified.
+```java
+List<Object> self = new ArrayList<>();
+root.add(self);
+// ... build the levels as above, with List.of(self) as the first parents ...
+self.add(self);
+```
+
+Rebuilding the root hashes `self`, every level of the resulting recursion hashes the whole graph, and the deserialization ends with `java.lang.StackOverflowError`.
+
+The collection that contains itself must iterate the graph before itself. Lists and `LinkedHashSet` iterate in the order of insertion, so adding `self` last is enough. A hash-based `self` hashes the element it receives, so it has to receive itself right after the first level, while the sets below are still almost empty. With `HashSet`, the order depends on the hash codes: with width 2, depth 12 ended in a stack overflow after 27 ms, without the amplification, while depth 14 and 16 were amplified.
 
 ## Reproduction
 
@@ -59,15 +86,7 @@ The collection that contains itself must iterate the graph before itself. Lists 
 ./dsdos java test java/jdk/serialdos --param node=arraylist --param cycle=self --param width=3 --param depth=10
 ```
 
-The parameters are:
-
-- `depth`: the number of levels (default 100).
-- `width`: the number of collections per level (default 2).
-- `node`: the class of the collections in the levels.
-- `trampoline`: the class of the root.
-- `cycle`: `self` to add a collection that contains itself (default `none`).
-
-`./dsdos java describe java/jdk/serialdos` lists the choices. Other JDK versions can be tested by building the image with another `JDK_VERSION`; see the [Java tool](../../../tools/java/README.md).
+The [Java tool](../../../tools/java/README.md#parameters) describes the parameters: `node`, `trampoline`, `width`, `depth`, `cycle` and `marker` choose the parts of the graph described above. `./dsdos java describe java/jdk/serialdos` lists the choices. Other JDK versions can be tested by building the image with another `JDK_VERSION`.
 
 ## Impact
 
@@ -181,7 +200,7 @@ Context-specific filters (`jdk.serialFilterFactory`, JEP 415 [[4]](#references))
 
 A timeout on the deserializing thread does not stop the work. `AbstractSet.hashCode()` does not check for interruption: after `Future.get` timed out and `Future.cancel(true)` interrupted the worker, the worker kept running and used a full CPU core for the following five seconds. `Thread.stop()` stopped such a thread on Java 8, 11 and 17, but threw `UnsupportedOperationException` on Java 21 and 25 (see [Stopping a computation](../../runtimes/java/README.md#stopping-a-computation)).
 
-Running the deserialization in a separate process that is killed after a time limit stops the work on every Java version, which is what the tool's `test` does. It costs a process start or a pool of worker processes, and the deserialized objects have to be passed back to the application in some other form.
+Running the deserialization in a separate process that is killed after a time limit stops the work on every Java version. It costs a process start or a pool of worker processes, and the deserialized objects have to be passed back to the application in some other form.
 
 Injecting interruption checks, as in *SecureObjectInputStream* [[2]](#references), makes a timeout effective inside the process, but only in the methods it instruments. Deserialization runs in a worker thread created by a dedicated thread factory. After a timeout the worker is interrupted, and an AspectJ aspect woven into the standard library throws an unchecked exception at the start of every `hashCode()` in `java.util` when the current thread is such a worker and has been interrupted. A reproduction on Java 21 wove the aspect `before(): execution(int java.util.*.hashCode())` into the classes of `java.util` with AspectJ 1.9.27 [[8]](#references) and loaded them with `--patch-module java.base=...`. It recognized the workers by a thread name set by their factory. Deserializations interrupted after two seconds gave the following results:
 
