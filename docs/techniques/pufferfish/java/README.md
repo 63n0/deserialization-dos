@@ -17,7 +17,7 @@ The [requirements](../README.md#requirements) are met as follows:
 - **Resource-monotonic child-recursive method**: the `toString()` of the node class, which builds the text from the elements on every call (see [String conversion and comparison](../../../runtimes/java/README.md#string-conversion-and-comparison)).
 - **Trampoline**: a method that `ObjectInputStream` calls while rebuilding an object and that reaches `toString()`, through an equality test, as the [`jdk` page](jdk.md#trampolines) describes.
 
-`AbstractCollection.toString()` and `AbstractMap.toString()` build the text from the `toString()` of every element [[2]](#references), without caching and without a guard against shared elements, so the result repeats the text of a shared node once per path. Java has no standard `readObject` that calls `toString()` on an element directly, which is why the trampoline reaches it through another method.
+`AbstractCollection.toString()` and `AbstractMap.toString()` build the text from the `toString()` of every element [[2]](#references), without caching and without a guard against shared elements, so the result repeats the text of a shared node once per path. No standard `readObject` in current Java calls `toString()` on an element directly, so the trampoline reaches it through another method; the [`jdk` page](jdk.md#trampolines) covers the one that did and no longer does.
 
 ### Nodes
 

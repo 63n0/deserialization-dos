@@ -18,7 +18,7 @@ Java では、[Pufferfish](../README.ja.md#仕組み) のグラフは [Java に�
 - **resource-monotonic な child-recursive なメソッド**：ノードのクラスの `toString()`。呼び出しのたびに要素から文字列を組み立てる ([文字列変換と比較](../../../runtimes/java/README.ja.md#文字列変換と比較)を参照)
 - **トランポリン**：`ObjectInputStream` が再構築中に呼び出し、等価性のテストを通じて `toString()` に達するメソッド。[`jdk` のページ](jdk.ja.md#トランポリン)を参照
 
-`AbstractCollection.toString()` と `AbstractMap.toString()` は、全ての要素の `toString()` から文字列を組み立てます[[2]](#参考文献)。キャッシュせず、共有要素への対策もないので、結果は共有ノードの文字列を経路ごとに繰り返します。Java には要素に対して `toString()` を直接呼ぶ標準の `readObject` がないので、トランポリンは別のメソッドを通じて達します。
+`AbstractCollection.toString()` と `AbstractMap.toString()` は、全ての要素の `toString()` から文字列を組み立てます[[2]](#参考文献)。キャッシュせず、共有要素への対策もないので、結果は共有ノードの文字列を経路ごとに繰り返します。現在の Java には、要素に対して `toString()` を直接呼ぶ標準の `readObject` がありません。そのため、トランポリンは別のメソッドを通じて達します。かつて直接呼んでいたものは [`jdk` のページ](jdk.ja.md#トランポリン)が扱います。
 
 ### ノード
 
