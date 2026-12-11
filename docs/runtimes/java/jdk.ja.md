@@ -1,6 +1,6 @@
 ---
 title: jdk (Java)
-source-commit: f7d85b325aa9
+source-commit: 5b658f2519d9
 ---
 
 `jdk` は、JDK に組み込まれた直列化の機能です。`java.io.ObjectOutputStream` がオブジェクトグラフを書き出し、`java.io.ObjectInputStream` がそれを読み込みます[[4]](#参考文献)。
@@ -70,7 +70,7 @@ Java の直列化は、アプリケーションが直接使うだけでなく、
 
 ## 型の検証
 
-直列化のフィルタは JEP 290[[1]](#参考文献) で追加され、JEP 415[[2]](#参考文献) で拡張されました。説明は Java SE のガイド[[5]](#参考文献)と API[[6]](#参考文献) にあります。フィルタは、ストリーム中の各クラスと各配列を受け付けるかを判断します。フィルタは通常パターンで記述し、ファクトリはストリームごとに使うフィルタを選びます。
+直列化のフィルタは JEP 290[[1]](#参考文献) で追加され、JEP 415[[2]](#参考文献) で拡張されました。説明は Java SE のガイド[[5]](#参考文献)と API[[6]](#参考文献) にあります。フィルタは、ストリーム中の各クラスと各配列を受け付けるかを判断します。フィルタは通常パターンで記述し、ファクトリはストリームごとに使うフィルタを選びます。最後のサブセクションでは、既定で適用されるフィルタと、フィルタの組み合わせ方を説明します。
 
 ### フィルタ
 
@@ -110,6 +110,16 @@ JEP 290 は、`java.io.ObjectInputFilter` インタフェース（Java 8 では 
 JEP 415（Java 17）は、フィルタのファクトリを追加しました。ファクトリを使うと、アプリケーションは、プロセス全体で1つのフィルタを使う代わりに、スレッドや入力点などの状況ごとにフィルタを選べます。ファクトリはフィルタを返す関数です。プロパティ `jdk.serialFilterFactory` か `ObjectInputFilter.Config.setSerialFilterFactory` で設定します。JDK は、`ObjectInputStream` が作られるたびと、ストリームにフィルタが設定されるたびにファクトリを呼びます。ストリームは、ファクトリが返したフィルタを使います。
 
 JEP 415 は、フィルタを作ったり組み合わせたりするメソッドも追加しました。`ObjectInputFilter.allowFilter`、`rejectFilter`、`merge`、`rejectUndecidedClass` です。Java 11 にはファクトリもこれらのメソッドもなく、プロパティ `jdk.serialFilterFactory` は警告なしに無視されます。
+
+### フィルタの設定
+
+既定では、フィルタは設定されていません。設定は `jdk.serialFilter` か `ObjectInputFilter.Config.setSerialFilter` で行います。設定しない限り、`ObjectInputStream` はクラスパス上の `Serializable` なクラスを全て、制限なしに受け付けます[[6]](#参考文献)。
+
+名前を挙げていないクラスを拒否するパターンは、`!*` で終わります。これがないと、パターンは名前を挙げたクラスだけを拒否し、残りを `UNDECIDED` とします。ストリームは `UNDECIDED` のクラスを受け付けるので、パターンが想定していないクラスは全て通ります。
+
+ストリームに設定したフィルタは、そのストリームではプロセス全体のフィルタを置き換えます。`setObjectInputFilter` はファクトリが返したフィルタを使い、既定のファクトリは設定されたフィルタをそのまま返します。そのため、`jdk.serialFilter` は適用されなくなります[[6]](#参考文献)[[15]](#参考文献)。プロセス全体のフィルタも適用するには、例えば `ObjectInputFilter.merge` やフィルタのファクトリで両者を組み合わせます。どちらも Java 17 からあります。
+
+JDK は、RMI の2つの入力点に独自のフィルタを設定しています。RMI レジストリと分散ガベージコレクタは、必要なクラスと大きさだけを受け付けます。このフィルタは、プロパティ `sun.rmi.registry.registryFilter` と `sun.rmi.transport.dgcFilter` で変えられます[[1]](#参考文献)[[16]](#参考文献)。アプリケーション独自のリモートメソッドの引数を検査するのは、プロセス全体のフィルタだけです。ただし、`UnicastRemoteObject.exportObject` でオブジェクト独自のフィルタを指定してエクスポートした場合は除きます[[17]](#参考文献)。
 
 ## 複雑さの制限
 
@@ -168,3 +178,6 @@ JDK の外のクラスはこのメソッドを使えないので、それらが�
 12. `java.lang.Object.finalize()` (Java SE API): <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Object.html#finalize()>
 13. JEP 421, *Deprecate Finalization for Removal*: <https://openjdk.org/jeps/421>
 14. `java.util.TreeMap` source (OpenJDK): <https://github.com/openjdk/jdk/blob/master/src/java.base/share/classes/java/util/TreeMap.java>
+15. `java.io.ObjectInputStream.setObjectInputFilter` (Java SE API): <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/io/ObjectInputStream.html#setObjectInputFilter(java.io.ObjectInputFilter)>
+16. `java.security` configuration file (OpenJDK): <https://github.com/openjdk/jdk/blob/master/src/java.base/share/conf/security/java.security>
+17. `java.rmi.server.UnicastRemoteObject` (Java SE API): <https://docs.oracle.com/en/java/javase/21/docs/api/java.rmi/java/rmi/server/UnicastRemoteObject.html>
