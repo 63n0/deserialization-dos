@@ -1,0 +1,43 @@
+# Terms for the Japanese documents, checked by textlint-rule-prh (see AGENTS.md).
+version: 1
+rules:
+  # Serialization
+  - expected: 逆直列化
+    pattern: /デシリアライ(?:ズ|ゼーション)/
+    specs:
+      - from: デシリアライズする
+        to: 逆直列化する
+  - expected: 直列化
+    pattern: /(?<!デ)シリアライ(?:ズ|ゼーション)/
+    specs:
+      - from: シリアライズ形式
+        to: 直列化形式
+  - expected: シリアライザ
+    pattern: /(?:デ)?シリアライザー/
+  # Hashing
+  - expected: ハッシュ値
+    pattern: ハッシュコード
+  - expected: ハッシュ表
+    pattern: /ハッシュテーブル/
+  # Lists and filters
+  - expected: 許可リスト
+    pattern: /ホワイトリスト|allowリスト/
+  - expected: 拒否リスト
+    pattern: /ブラックリスト|denyリスト/
+  - expected: 処理系
+    pattern: /ランタイム(?!ライブラリ)/
+  # Long vowels: omit the final ー in these words
+  - expected: フィルタ
+    pattern: /フィルター/
+  - expected: パラメータ
+    pattern: /パラメーター/
+  - expected: コンパレータ
+    pattern: /コンパレーター/
+  - expected: ファクトリ
+    pattern: /ファクトリー/
+  - expected: コンテナ
+    pattern: /コンテナー/
+  - expected: イテレータ
+    pattern: /イテレーター/
+  - expected: ワーカー
+    pattern: /ワーカ(?!ー)/

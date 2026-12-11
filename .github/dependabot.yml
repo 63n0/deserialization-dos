@@ -16,3 +16,9 @@ updates:
       interval: monthly
     exclude-paths:
       - "labs/**"
+  - package-ecosystem: npm
+    directory: "/"
+    schedule:
+      interval: monthly
+    exclude-paths:
+      - "labs/**"

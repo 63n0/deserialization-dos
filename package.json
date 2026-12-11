@@ -1,0 +1,13 @@
+{
+  "private": true,
+  "description": "Linting for the Japanese documents (see AGENTS.md)",
+  "license": "MIT",
+  "scripts": {
+    "lint:ja": "textlint \"docs/**/*.ja.md\" README.ja.md"
+  },
+  "devDependencies": {
+    "textlint": "16.1.4",
+    "textlint-rule-preset-ja-technical-writing": "12.1.0",
+    "textlint-rule-prh": "6.1.1"
+  }
+}
