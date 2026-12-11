@@ -1,13 +1,13 @@
 ---
 title: jdk (Java)
-source-commit: 1c74f921b13d
+source-commit: ed04ae64a7fd
 ---
 
 `jdk` は、JDK に組み込まれた直列化です。`java.io.ObjectOutputStream` がオブジェクトグラフを書き出し、`java.io.ObjectInputStream` がそれを読み戻します[[4]](#参考文献)。
 
 ## 逆直列化の仕組み
 
-ストリームはバイト列 `AC ED 00 05`（`STREAM_MAGIC` と `STREAM_VERSION`）で始まり、Base64 では `rO0AB` になります[[4]](#参考文献)。ストリームの大きさは、グラフを通る経路の数ではなく、オブジェクトと参照の数で決まります。ストリームは含まれるオブジェクトのクラスを記述しています。`ObjectInputStream.readObject` は、それらのクラスのインスタンスを作ってフィールドを埋めます。グラフに複数回現れるオブジェクトは一度だけ書かれ、2回目以降の出現は後方参照になります。そのため、共有参照や循環は、往復の後も保たれます。
+ストリームはバイト列 `AC ED 00 05`（`STREAM_MAGIC` と `STREAM_VERSION`）で始まり、Base64 では `rO0AB` になります[[4]](#参考文献)。ストリームの大きさは、グラフを通る経路の数ではなく、オブジェクトと参照数で決まります。ストリームは含まれるオブジェクトのクラスを記述しています。`ObjectInputStream.readObject` は、それらのクラスのインスタンスを作ってフィールドを埋めます。グラフに複数回現れるオブジェクトは一度だけ書かれ、2回目以降の出現は後方参照になります。そのため、共有参照や循環は、往復の後も保たれます。
 
 オブジェクトは深さ優先で読まれます。フィールドや内容にほかのオブジェクトがあれば、それらを完全に読んでから、外側のオブジェクトの読み込みを続けます。
 
@@ -18,13 +18,13 @@ Java の直列化は、アプリケーションが直接使うだけでなく、
 標準ライブラリの多くのコレクションは、ストリームを読んでいる途中で要素のメソッドを呼び出します。クラスは private な `readObject(ObjectInputStream)` メソッドを定義でき、`ObjectInputStream` はオブジェクトの状態を読むためにこれを呼び出します。多くのコレクションは、内部構造をストリームから読む代わりに、このメソッドで要素から作り直します。
 
 - `java.util.HashSet.readObject` は、空の `HashMap`（`LinkedHashSet` では `LinkedHashMap`）を作り、要素を1つずつ読んではそこに入れます。要素を入れると、その `hashCode()` が呼ばれます。同じハッシュ値の要素がほかにあれば、`equals()` も呼ばれます。
-- `HashMap`、`LinkedHashMap`、`Hashtable`、`Properties`、`ConcurrentHashMap` は、キーについて同じことをします。`ConcurrentHashMap.newKeySet()` の Set も同じです。値はハッシュしません。
-- `Set.of` と `Map.of` の不変のコレクション（Java 9 以降）は、要素から新たに作られます。要素が3つ以上、またはエントリが2つ以上なら要素をハッシュします。要素が2つの Set は、代わりに `equals()` を呼びます。
+- `HashMap` などの Map は、キーについて同じことをします。対象は `HashMap`、`LinkedHashMap`、`Hashtable`、`Properties`、`ConcurrentHashMap`、`ConcurrentHashMap$KeySetView` です。値はハッシュしません。
+- Java 9 以降の `ImmutableCollections$SetN` と `$MapN` は、`java.util.CollSer` として書かれます。要素から新たに作られるので、要素をハッシュします。要素が2つの `$Set12` は、代わりに `equals()` を呼びます。
 - `PriorityQueue`、`PriorityBlockingQueue`、`ConcurrentSkipListSet` は、`compareTo` またはコンパレータで要素を比較します。
 - `CopyOnWriteArraySet` は、要素の `equals()` を呼びます。
 - `TreeMap` と `TreeSet` は、要素を整列済みの順序で読み、比較せずに木を作ります。
 - `IdentityHashMap` は同一性のハッシュ値を使い、キーのメソッドを呼びません。
-- `ArrayList`、`LinkedList`、`Vector`、`ArrayDeque` などの List とキューは、要素のメソッドを呼びません。`Collections.singleton` も同じです。
+- `ArrayList`、`LinkedList`、`Vector`、`ArrayDeque` などの List とキューは、要素のメソッドを呼びません。`Collections$SingletonSet` も同じです。
 
 これらのコレクションをフィールドに持つクラスも、そのフィールドと一緒に再構築されるので、同じメソッドを呼びます。これらの呼び出しは、呼び出しを数える要素を使い、Java 8、11、17、21、25 で同じように観測しました。
 
@@ -45,7 +45,7 @@ Java の直列化は、アプリケーションが直接使うだけでなく、
 - 各後方参照
 - クラスが `readObject` の中で検証させる配列
 
-各呼び出しには、現在の入れ子の深さ、参照の数、それまでに読んだバイト数が渡されます。フィルタの結果は、受け付け、拒否、保留のいずれかです。拒否すると、`readObject` は `java.io.InvalidClassException` を投げます。1つのストリームには、`ObjectInputStream.setObjectInputFilter` でフィルタを設定します。プロセス全体には、`jdk.serialFilter` か `ObjectInputFilter.Config.setSerialFilter` で設定します。`jdk.serialFilter` は、システムプロパティとセキュリティプロパティのどちらでも指定できます。
+各呼び出しには、現在の入れ子の深さ、参照数、それまでに読んだバイト数が渡されます。フィルタの結果は、受け付け、拒否、保留のいずれかです。拒否すると、`readObject` は `java.io.InvalidClassException` を投げます。1つのストリームには、`ObjectInputStream.setObjectInputFilter` でフィルタを設定します。プロセス全体には、`jdk.serialFilter` か `ObjectInputFilter.Config.setSerialFilter` で設定します。`jdk.serialFilter` は、システムプロパティとセキュリティプロパティのどちらでも指定できます。
 
 ```
 -Djdk.serialFilter=java.util.HashSet;java.util.Map$Entry;!*
@@ -68,11 +68,11 @@ Java の直列化は、アプリケーションが直接使うだけでなく、
 JEP 290 のパターンでは、制限も設定できます。プロセス全体のパターンは、制限をすべてのストリームに適用します。制限は、フィルタが呼ばれるたびに検査されます。
 
 - `maxdepth` は、オブジェクトの入れ子の深さを制限します。ルートのオブジェクトが深さ 1 で、別のオブジェクトの中で読まれるオブジェクトは1段深くなります。
-- `maxrefs` は、オブジェクトと後方参照の数を制限します。
+- `maxrefs` は、オブジェクトと後方参照数を制限します。
 - `maxbytes` は、ストリームから読むバイト数を制限します。検査は読みながら行うので、上限までに読んだ部分が引き起こす処理は実行されてしまいます。
 - `maxarray` は、配列の長さを制限します。
 
-各制限は独立に検査されますが、ペイロードのコストはそれらの組み合わせで決まります。幅が広く浅いグラフは深さの制限を通り、幅が狭く深いグラフは参照の数の制限を通ります。組み合わせで何が抑えられ、何が抑えられないかは、[Java における SerialDOS](../../techniques/serialdos/java.ja.md#グラフの大きさを制限する) を参照してください。
+各制限は独立に検査されますが、ペイロードのコストはそれらの組み合わせで決まります。幅が広く浅いグラフは深さの制限を通り、幅が狭く深いグラフは参照数の制限を通ります。組み合わせで何が抑えられ、何が抑えられないかは、[Java における SerialDOS](../../techniques/serialdos/java.ja.md#グラフの大きさを制限する) を参照してください。
 
 `maxarray` が対象とする配列は2種類あり、2つ目は標準のクラスでしか検査されません。
 
