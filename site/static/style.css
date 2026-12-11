@@ -28,3 +28,15 @@ table { border-collapse: collapse; } th, td { border: 1px solid var(--border); p
 .toc { margin-bottom: 1.5rem; font-size: .9rem; }
 footer { padding: 1rem 0; border-top: 1px solid var(--border); color: var(--muted); font-size: .85rem; }
 @media (max-width: 48rem) { .layout { flex-direction: column; } .sidebar { flex: none; border-right: 0; border-bottom: 1px solid var(--border); } }
+/* Briefly highlight the element a URL fragment points to, such as a heading reached from the table of contents. */
+:target { scroll-margin-top: 1rem; }
+@media (prefers-reduced-motion: no-preference) {
+  :target { animation: target-flash 1.6s ease-out; border-radius: 4px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :target { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+}
+@keyframes target-flash {
+  0%, 25% { background-color: color-mix(in srgb, var(--accent) 25%, transparent); box-shadow: 0 0 0 .25em color-mix(in srgb, var(--accent) 25%, transparent); }
+  100% { background-color: transparent; box-shadow: 0 0 0 .25em transparent; }
+}

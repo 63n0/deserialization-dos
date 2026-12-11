@@ -1,5 +1,6 @@
 ---
 title: SerialDOS on Java
+linkTitle: Java
 ---
 
 This page covers what SerialDOS on Java owes to the runtime alone: the classes that serve as nodes, how the graph is built, the cycle, and the countermeasures that don't depend on a serializer. The serializer pages cover the trampolines, the payload format, the measurements, and the serializer's own countermeasures:

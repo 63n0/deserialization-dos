@@ -3,11 +3,11 @@
 <ul>
   {{- range .section.Sections }}
   <li>
-    <a href="{{ .RelPermalink }}"{{ if eq . $current }} aria-current="page"{{ end }}>{{ .Title }}</a>
+    <a href="{{ .RelPermalink }}"{{ if eq . $current }} aria-current="page"{{ end }}>{{ .LinkTitle }}</a>
     {{- if or .Sections .RegularPages }}{{ partial "nav.html" (dict "section" . "current" $current) }}{{ end }}
   </li>
   {{- end }}
   {{- range .section.RegularPages }}
-  <li><a href="{{ .RelPermalink }}"{{ if eq . $current }} aria-current="page"{{ end }}>{{ .Title }}</a></li>
+  <li><a href="{{ .RelPermalink }}"{{ if eq . $current }} aria-current="page"{{ end }}>{{ .LinkTitle }}</a></li>
   {{- end }}
 </ul>

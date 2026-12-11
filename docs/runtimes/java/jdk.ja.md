@@ -1,5 +1,6 @@
 ---
 title: jdk (Java)
+linkTitle: jdk
 source-commit: 44cfb1e5117a
 ---
 

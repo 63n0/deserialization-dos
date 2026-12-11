@@ -1,5 +1,6 @@
 ---
 title: <Technique name> on <Runtime> with <serializer>
+linkTitle: <serializer>
 ---
 
 <!--
