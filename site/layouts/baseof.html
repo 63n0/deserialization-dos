@@ -34,5 +34,9 @@
     Documentation: <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>
     </div>
   </footer>
+  {{- if .Store.Get "hasMermaid" }}
+  <script src="{{ printf "js/mermaid-%s.min.js" site.Params.mermaidVersion | relURL }}"></script>
+  <script>mermaid.initialize({ startOnLoad: true, securityLevel: "strict", theme: matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "neutral" });</script>
+  {{- end }}
 </body>
 </html>
