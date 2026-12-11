@@ -165,3 +165,11 @@ rules:
     pattern: /かか([らりるれろっ])/
   - expected: 関わ$1
     pattern: /かかわ([らりるれろっ])/
+  - expected: 当た$1
+    pattern: /あた([らりるれろっ])/
+  - expected: 幾つ
+    pattern: いくつ
+  - expected: 大抵
+    pattern: たいてい
+  - expected: 併せて
+    pattern: あわせて
