@@ -14,7 +14,7 @@ The [requirements](../README.md#requirements) are met as follows:
 
 - **Many-to-many pattern**: a serializer that preserves shared references writes each collection once. Each serializer page describes how the stream refers back to a collection.
 - **Child-recursive method**: the `hashCode()` of the node class. The `Set` and `List` contracts define the hash code from the elements [[6]](#references) [[7]](#references), and the implementations in `java.util` compute it on every call by visiting the elements [[3]](#references).
-- **Trampoline**: a collection that the serializer rebuilds by putting every element (or key) into a hash table, and so calls its `hashCode()`. Which collections do so depends on the serializer.
+- **Trampoline**: a collection that the serializer rebuilds by putting every element (or key) into a hash table, which calls the element's `hashCode()`. Which collections do so depends on the serializer.
 
 ### Nodes
 
@@ -81,17 +81,17 @@ On Java, a time limit stops the work when a separate process or checks inserted 
 
 The application's own classes stop serving as nodes when their hash codes do not recurse into the objects they hold, for example when fields that hold collections are left out of `hashCode()`. The recursion then ends at such an object, whatever it contains.
 
-The standard collections cannot be changed in this way. The `Set` and `List` contracts define the hash code from the elements [[6]](#references) [[7]](#references), and the implementations in `java.util` recompute it on every call without caching [[3]](#references). The measure protects only while the serializer also rejects the standard collections as nodes.
+The standard collections cannot be changed in this way. The `Set` and `List` contracts define the hash code from the elements [[6]](#references) [[7]](#references), and the implementations in `java.util` recompute it on every call without caching [[3]](#references). The measure protects only if the serializer also rejects the standard collections as nodes.
 
 ### Keying hash tables by identity
 
-`IdentityHashMap` compares keys by identity and calls no method of its keys when a serializer rebuilds it. A field of this type in the application's own classes does not serve as a trampoline.
+`IdentityHashMap` compares keys by identity and calls no method of its keys when a serializer rebuilds it. An `IdentityHashMap` field in the application's own classes does not serve as a trampoline.
 
 The measure does not change the existing collections. The hash-based collections of `java.util` compare keys by equality, and an application cannot change how a serializer rebuilds them. `IdentityHashMap` also has different semantics [[4]](#references), so it cannot replace `HashSet` or `HashMap` in existing types, and the standard collections remain trampolines unless the serializer rejects them.
 
 ### Limiting the time
 
-A time limit stops the work on every Java version when a separate process enforces it, and inside the process when checks are inserted into the hash code methods. A timeout that only interrupts the deserializing thread does not stop it on any version, and `Thread.stop()`, which can, always throws from Java 20. The measurements below deserialized the payload of [`java/jdk/serialdos`](jdk.md) on Java 21, but they depend only on the runtime.
+A time limit stops the work on every Java version when a separate process enforces it, and inside the process when checks are inserted into the hash code methods. A timeout that only interrupts the deserializing thread does not stop it on any version, and `Thread.stop()`, which could, always throws from Java 20 on. The measurements below deserialized the payload of [`java/jdk/serialdos`](jdk.md) on Java 21, but they depend only on the runtime.
 
 **Cooperative cancellation** is how Java stops a running thread (see [Stopping a computation](../../../runtimes/java/README.md#stopping-a-computation)), and `AbstractSet.hashCode()` does not check for interruption. In the following fragment, `cancel(true)` interrupts the worker after the timeout [[8]](#references):
 
@@ -115,14 +115,14 @@ In a test with the original payload of depth 40, `cancel(true)` returned `true`,
 
 - With the original payload of depth 40 and without weaving, the worker used 2,957 ms of CPU in the three seconds after the interrupt.
 - With weaving, it used 0 ms in the same period: the next `hashCode()` threw and the deserialization ended.
-- In a thread not created by the factory, weaving made no difference: it used 2,938 ms. The guard skips threads outside the sandbox, so other code in the application is not affected.
+- In a thread not created by the factory, weaving made no difference: it used 2,938 ms. The check skips threads other than the workers, so other code in the application is not affected.
 - With weaving and a payload of depth 60, `ArrayList` nodes were stopped (0 ms), while `CopyOnWriteArrayList` nodes were not (2,972 ms). That class is in `java.util.concurrent`, which the pointcut `java.util.*` does not match.
 
 The last case is the main limitation. The measure stops only the child-recursive methods that the pointcut names, and an attacker picks a node class outside it, including classes of third-party libraries on the class path. The pointcut has to cover every class with a content-based hash code that the serializer admits. The measure also changes the bytecode of `java.base`, which needs `--patch-module` (or a modified runtime image) from Java 9 on and has to be repeated for every JDK update. The overhead was within the variation between runs in this reproduction (deserializing a depth-22 payload took 171 to 233 ms woven against 177 to 208 ms unwoven), while the paper measured up to 37% on the DaCapo benchmarks [[2]](#references).
 
 ### Measures of the serializers
 
-Five measures of the technique concern the serializer, and are discussed on each serializer page.
+Five measures of the technique concern the serializer and are discussed on each serializer page.
 
 **[Not deserializing untrusted data](../README.md#not-deserializing-untrusted-data)** is the only measure that does not depend on the shape of the payload: [`jdk`](jdk.md#not-deserializing-untrusted-data).
 

@@ -96,7 +96,7 @@ If a payload is rejected quickly, or its delay stops growing with the depth, ass
 - To get around a class allowlist, other node and trampoline classes
 - To get around a depth limit, a larger width and a smaller depth
 - To get around a reference limit, fewer objects per level
-- Where the limits leave a few levels too few for a clear delay, [a cycle](#amplification-with-a-cycle)
+- Where the limits leave too few levels for a clear delay, [a cycle](#amplification-with-a-cycle)
 
 [dsdos](../../../tools/README.md) exposes these choices as parameters.
 
@@ -116,7 +116,7 @@ Some serializers also check the elements of a collection against the element typ
 
 #### Graph size limits
 
-Check which limits apply to the entry point: depth, number of objects and references, and size. Then check whether they hold against the variations above: a wider graph against a depth limit, fewer objects per level against a reference limit, and a cycle against both. Running `dsdos test` with the same limits shows what passes.
+Check which limits apply to the entry point: depth, number of objects and references, and size. Then check whether they hold against the variations under [Adapting to the countermeasures](#adapting-to-the-countermeasures): a wider graph against a depth limit, fewer objects per level against a reference limit, and a cycle against both. Running `dsdos test` with the same limits shows what passes.
 
 #### Timeouts
 
@@ -142,7 +142,7 @@ A record kept during one computation is discarded when the outermost call return
 
 **Excluding the fields that hold collections** from the hash code works for the application's own data classes. Equal objects still have equal hash codes, so the contract holds.
 
-Reusing hash codes changes the collection library itself. Where the standard collections define their hash code from their contents and do not cache it, as on Java, an application cannot apply them to those collections.
+Reusing hash codes changes the collection library itself. Where the standard collections define their hash code from their contents and do not cache it, as on Java, an application cannot apply hash code reuse to those collections.
 
 > **Note:** Each option helps only the method it is applied to. Applied to hashing alone, it leaves other child-recursive methods that visit the same graph, such as the string conversion of Pufferfish, at exponential cost. Reusing hash codes also cannot handle a collection that contains itself: the node being computed has no value yet, so a cycle (Turtles all the way down) still recurses until it reaches the limit of the stack.
 
@@ -150,7 +150,7 @@ Reusing hash codes changes the collection library itself. Where the standard col
 
 If the hash tables that a deserializer rebuilds compare their keys by identity, rebuilding them calls no method of the keys, and there is no trampoline. The `Map` and `Set` of JavaScript, for example, compare object keys by identity [[5]](#references). The cost is semantic: two equal but distinct keys stay distinct, and a lookup fails when its key is equal but not the same object. A runtime whose standard sets and maps use equality cannot switch to identity without breaking the programs that use them.
 
-> **Note:** This removes only the trampoline that computes hash codes. Other callbacks during deserialization that call a child-recursive method, such as the string conversion that Pufferfish uses, remain.
+> **Note:** This removes only the trampoline that computes hash codes. Other calls of a child-recursive method during deserialization, such as the string conversion that Pufferfish uses, remain.
 
 ### Rejecting shared references
 
@@ -175,7 +175,7 @@ Limits on the depth and the number of references bound the size of the graph tha
 - A depth limit alone leaves the width free, and the work $w^n$ is unbounded at any fixed depth.
 - A reference limit alone leaves the depth free, and width 2 needs only a handful of references per level.
 
-Even with both limits, [a cycle](#amplification-with-a-cycle) multiplies the work by the number of recursion levels the stack allows. The limits that keep the amplified cost small are thus much lower than the shape of ordinary data. On Java, a combination that admits a graph ten levels deep with ten thousand objects also admits a payload that does not finish, even without a cycle. With a cycle, a combination of about a dozen levels and a few hundred references is already too generous (see the [Java measurements](java/jdk.md#limiting-the-size-of-the-graph)).
+Even with both limits, [a cycle](#amplification-with-a-cycle) multiplies the work by the number of recursion levels the stack allows. The limits that keep the amplified cost small are thus much lower than ordinary data needs. On Java, a combination that admits a graph ten levels deep with ten thousand objects also admits a payload that does not finish, even without a cycle. With a cycle, a combination of about a dozen levels and a few hundred references is already too generous (see the [Java measurements](java/jdk.md#limiting-the-size-of-the-graph)).
 
 A limit on the size of the stream is not effective against this technique, because the payload is small.
 
@@ -185,7 +185,7 @@ A limit on the size of the stream is not effective against this technique, becau
 
 A time limit on deserialization bounds how long a payload occupies a thread, if the computation actually stops at the limit. Whether it stops depends on the cancellation model of the runtime.
 
-**Cooperative cancellation** often leaves the computation running after a timeout. It means that the running code itself checks for a request to stop and ends its work when it finds one. If the child-recursive method has no such check, the deserializing thread keeps running after the timeout.
+**Cooperative cancellation** often leaves the computation running after a timeout. Under it, the running code itself checks for a request to stop and ends its work when it finds one. If the child-recursive method has no such check, the deserializing thread keeps running after the timeout.
 
 **Forced termination** of a thread or task, where the runtime offers it, stops the computation at any point. It can leave shared state, such as locks and partly updated objects, inconsistent.
 
@@ -193,7 +193,7 @@ A time limit on deserialization bounds how long a payload occupies a thread, if 
 
 **Inserting a check** for a request to stop into the child-recursive methods makes them stoppable under cooperative cancellation, as shown for Java with AspectJ [[2]](#references). Only the methods that receive the check are stopped, so a node class without the check keeps running, and the runtime library of the whole application is modified.
 
-> **Note:** A time limit does not bound memory. A child-recursive method that accumulates memory, as in Pufferfish, can exhaust the memory of the process before the time limit is reached; only a separate process also isolates that.
+> **Note:** A time limit does not bound memory. A child-recursive method that accumulates memory, as in Pufferfish, can exhaust the memory of the process before the time limit is reached; only a separate process isolates memory as well.
 
 The measures available differ between runtimes. Their details are on the realization pages listed under [Applicability](#applicability).
 

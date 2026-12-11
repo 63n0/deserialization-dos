@@ -2,7 +2,7 @@
 title: jdk (Java)
 ---
 
-The serialization built into the JDK: `java.io.ObjectOutputStream` writes object graphs and `java.io.ObjectInputStream` reads them back [[4]](#references).
+`jdk` is the serialization built into the JDK: `java.io.ObjectOutputStream` writes object graphs and `java.io.ObjectInputStream` reads them back [[4]](#references).
 
 ## How deserialization works
 
@@ -10,9 +10,9 @@ A stream starts with the bytes `AC ED 00 05` (`STREAM_MAGIC` and `STREAM_VERSION
 
 An object that occurs more than once in the graph is written once; later occurrences are back-references to it. Shared references and cycles thus survive a round trip, and the stream grows with the number of objects and references, not with the number of paths through the graph.
 
-Objects are read depth first. When an object's fields or contents include other objects, those are read, completely, before the reading of the enclosing object continues.
+Objects are read depth first. When an object's fields or contents include other objects, those are read completely before the reading of the enclosing object continues.
 
-Java serialization is used directly by applications and underneath platform features such as RMI, JMX and JMS, which makes these protocols entry points as well [[3]](#references).
+Applications use Java serialization directly, and platform features such as RMI, JMX and JMS use it internally, which makes these protocols entry points as well [[3]](#references).
 
 ## Methods run on deserialized objects
 
@@ -22,9 +22,9 @@ Deserialization runs code of the classes that it rebuilds. The subsections below
 
 A class can define methods that `ObjectInputStream` calls to read its state [[4]](#references):
 
-- `readObject(ObjectInputStream)` reads the state of a serializable class
-- `readExternal(ObjectInput)` reads the state of an externalizable class
-- `validateObject()` of an `ObjectInputValidation` registered with `ObjectInputStream.registerValidation` runs once the whole graph has been read
+- `readObject(ObjectInputStream)` reads the state of a serializable class.
+- `readExternal(ObjectInput)` reads the state of an externalizable class.
+- `validateObject()` of an `ObjectInputValidation` registered with `ObjectInputStream.registerValidation` runs once the whole graph has been read.
 
 The objects inside an object are read, with their own methods, while the enclosing `readObject` reads its fields. They are complete before it returns.
 
@@ -69,13 +69,13 @@ A class that holds one of these collections in a field causes the same calls, be
 
 ## Type validation
 
-Serialization filters were added by JEP 290 [[1]](#references) and extended by JEP 415 [[2]](#references), and are described in the Java SE guide [[5]](#references) and API [[6]](#references). A filter decides about each class and array of a stream, a pattern is the usual way to write one, and a factory chooses the filter of each stream. The last subsection covers which filters apply by default and how to combine them.
+Serialization filters were added by JEP 290 [[1]](#references) and extended by JEP 415 [[2]](#references), and are described in the Java SE guide [[5]](#references) and API [[6]](#references). A filter decides whether to accept each class and array of a stream, a pattern is the usual way to write one, and a factory chooses the filter of each stream. The last subsection covers which filters apply by default and how to combine them.
 
 ### Filters
 
 JEP 290 added the `java.io.ObjectInputFilter` interface (on Java 8, `sun.misc.ObjectInputFilter`). `ObjectInputStream` consults a filter for each class read from the stream, for each array (with its length), for each back-reference, and for each array that a class creates during deserialization and asks it to check (see [Arrays that classes create](#arrays-that-classes-create)). Each call also reports the current nesting depth, the number of references and the number of bytes read so far.
 
-The filter returns one of three statuses [[6]](#references): `ALLOWED`, `REJECTED` or `UNDECIDED`. Only `REJECTED` stops the deserialization, by making `readObject` throw `java.io.InvalidClassException`. `UNDECIDED` means that the filter takes no decision, and `ObjectInputStream` then reads the object as if it were allowed.
+The filter returns one of three statuses [[6]](#references): `ALLOWED`, `REJECTED` or `UNDECIDED`. Only `REJECTED` stops the deserialization, by making `readObject` throw `java.io.InvalidClassException`. `UNDECIDED` means that the filter makes no decision, and `ObjectInputStream` then reads the object as if it were allowed.
 
 A filter is set for one stream with `ObjectInputStream.setObjectInputFilter`, or for the whole process with the system or security property `jdk.serialFilter` or `ObjectInputFilter.Config.setSerialFilter`, for example:
 
@@ -87,10 +87,10 @@ A filter is set for one stream with `ObjectInputStream.setObjectInputFilter`, or
 
 A pattern is a list of elements separated by `;` [[5]](#references). The first element that matches a class, from left to right, allows or rejects it, and a class that no element matches is `UNDECIDED`. The elements take the following forms:
 
-- `java.util.HashSet` allows that class, and `!java.util.HashSet` rejects it
-- `java.util.*` matches the classes of a package, and `java.util.**` also those of its subpackages
-- `*` matches every class, so a final `!*` rejects every class that no earlier element allows
-- `maxdepth=10` and the other limits are described under [Complexity limits](#complexity-limits)
+- `java.util.HashSet` allows that class, and `!java.util.HashSet` rejects it.
+- `java.util.*` matches the classes of a package, and `java.util.**` also those of its subpackages.
+- `*` matches every class, so a final `!*` rejects every class that no earlier element allows.
+- `maxdepth=10` and the other limits are described under [Complexity limits](#complexity-limits).
 
 An array matches an element by its element type. The filter does not check strings against the elements.
 
@@ -116,7 +116,7 @@ No filter is set by default. Unless `jdk.serialFilter` or `ObjectInputFilter.Con
 
 A pattern that rejects what it does not name ends with `!*`. Without it, the pattern rejects only the classes it names and leaves the rest `UNDECIDED`, which the stream accepts, so every class that the pattern does not foresee passes.
 
-A filter set on a stream replaces the process-wide filter for that stream. `setObjectInputFilter` takes the filter that the factory returns, and the default factory returns the filter that was set, so `jdk.serialFilter` no longer applies [[6]](#references) [[15]](#references). To keep the process-wide filter, combine the two, for example with `ObjectInputFilter.merge` or with a filter factory, both from Java 17.
+A filter set on a stream replaces the process-wide filter for that stream. `setObjectInputFilter` takes the filter that the factory returns, and the default factory returns the filter that was set, so `jdk.serialFilter` no longer applies [[6]](#references) [[15]](#references). To keep the process-wide filter, combine the two, for example with `ObjectInputFilter.merge` or with a filter factory, both available from Java 17.
 
 The JDK sets filters of its own for two RMI endpoints. The RMI registry and the distributed garbage collector accept only the classes and sizes that they need, and the properties `sun.rmi.registry.registryFilter` and `sun.rmi.transport.dgcFilter` change them [[1]](#references) [[16]](#references). The arguments of an application's own remote methods are checked only by the process-wide filter, unless the object is exported with a filter of its own, which `UnicastRemoteObject.exportObject` accepts [[17]](#references).
 
@@ -157,7 +157,7 @@ java.util.concurrent.PriorityBlockingQueue
 javax.management.openmbean.TabularDataSupport
 ```
 
-Classes outside the JDK cannot use that method, so `maxarray` does not cover the arrays that they create, and a stream that declares a large length makes them reserve that much memory. Such a class protects itself by not creating an array of a declared length. Guava up to 24.1 created the array of `AtomicDoubleArray` for the length declared in its serialized form (CVE-2018-10237), and Guava 24.1.1 reads the elements into a builder that grows as they arrive [[10]](#references) [[11]](#references). With Guava 24.1, an 87-byte stream that declares 100 million elements runs out of a 256 MiB heap despite `maxarray=1000`, as [`examples/java/filter-arrays`](../../../examples/java/filter-arrays/README.md) reproduces.
+Classes outside the JDK cannot use that method, so `maxarray` does not cover the arrays that they create, and a stream that declares a large length makes them reserve that much memory. Such a class protects itself by not creating an array of a declared length. Guava up to 24.1 created the array of `AtomicDoubleArray` for the length declared in its serialized form (CVE-2018-10237), and Guava 24.1.1 reads the elements into a builder that grows as they arrive [[10]](#references) [[11]](#references). In a test with Guava 24.1, an 87-byte stream that declared 100 million elements exhausted a 256 MiB heap despite `maxarray=1000`, as [`examples/java/filter-arrays`](../../../examples/java/filter-arrays/README.md) reproduces.
 
 ## Techniques
 
