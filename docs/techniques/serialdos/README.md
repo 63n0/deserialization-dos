@@ -5,13 +5,13 @@ weight: 10
 
 ## Summary
 
-SerialDOS is a technique that makes a deserializer rebuild an object graph with shared references and then traverse every path of that graph with a recursive method, such as a hash code computation. The number of paths, and with it the CPU time, grows exponentially with the depth of the graph, while the graph itself grows only polynomially. Attacks whose method also accumulates memory along the paths are classified separately, as *Pufferfish* (see [Requirements](#requirements)). On Java, a payload of a few kilobytes keeps a thread busy for longer than any server will wait.
+SerialDOS is a technique that makes a deserializer rebuild an object graph with shared references and then traverse every path of that graph with a recursive method, such as a hash code computation. The number of paths, and with it the CPU time, grows exponentially with the depth of the graph, while the graph itself grows only polynomially. Attacks whose method also accumulates memory along the paths are classified separately, as *Pufferfish* (see [Requirements](#requirements)). On Java, a payload of a few kilobytes keeps a thread busy for longer than any server waits.
 
 Wouter Coekaerts published the technique for Java in 2015 [[1]](#references). Dietrich et al. analyzed it as a combination of general features and drew the distinction from Pufferfish [[2]](#references). This page follows their abstraction.
 
 ## Mechanism
 
-The cost comes from processing a graph that has few nodes but exponentially many paths with a method that visits every path. This page uses hash code computation as the example. The payload is a stack of levels of collections. Every level holds $w$ collections (the *width*), and every collection of a level contains all $w$ collections of the next level. The original payload by Coekaerts has width 2 and depth 100 [[1]](#references). The following graph has width 2 and depth 3; each arrow means "contains".
+The cost comes from processing a graph that has few nodes but exponentially many paths with a method that visits every path. This page uses hash code computation as the example. The payload is a stack of levels of collections. Every level holds $w$ collections (the *width*), and every collection of a level contains all $w$ collections of the next level. The original payload by Coekaerts has width 2 and depth 100 [[1]](#references). The following graph has width 2 and depth 3; each arrow means "contains."
 
 ![Object graph of SerialDOS with width 2 and depth 3](graph.svg)
 
@@ -31,7 +31,7 @@ Where the depth is limited, a cycle amplifies the cost. It multiplies the cost o
 
 The order of the elements needs care, because in the wrong order the amplification does not happen. In the figure, `s` is drawn as its slots of references: the first two refer to the first level of the graph and the last one to `s` itself. If `s` visits the graph first, each level of the recursion pays the full cost of the graph before it recurses. If `s` visits itself first, the recursion reaches the end of the stack before it hashes any of the graph, and the cost stays small. A collection that keeps the order of its elements makes the order predictable.
 
-The recursion ends at the limit of the stack, but only after every level of it has paid the full cost of the graph. On Java, a graph that takes less than a tenth of a second on its own, such as width 3 and depth 10, then takes seconds. The amplification needs only one more object and one back-reference, so it barely changes the depth and the number of references that a filter sees.
+The recursion ends at the limit of the stack, but only after every level of it has paid the full cost of the graph. On Java, a graph that takes less than a tenth of a second on its own, such as width 3 and depth 10, then takes seconds. The amplification needs only one more object and one back-reference, so it barely changes the depth and the number of references that a filter receives.
 
 ## Requirements
 
@@ -112,7 +112,7 @@ A white-box review starts from the places where untrusted data reaches a deseria
 
 The deserializer is affected if it admits a trampoline and a node. Starting from the standard library, look for a hash-based set or map, and for a collection whose hash code is computed from its contents and that can hold shared references. Then look at third-party and application classes: a data class whose hash code is computed from fields that hold collections or other data classes is a node, and a class that puts its contents into a hash table during rebuilding is a trampoline. For Java, the [allowlists on the Java page](java/jdk.md#restricting-the-classes) show that an allowlist of three or four classes can admit both.
 
-Some serializers also check the elements of a collection against the element type that the application declares, as GWT RPC does [[3]](#references) [[4]](#references). Where the declared element type is narrow enough, such as `Set<String>`, collections cannot be nested, and no node can be built.
+Some serializers also check the elements of a collection against the element type that the application declares, as the remote procedure call (RPC) mechanism of Google Web Toolkit (GWT) does [[3]](#references) [[4]](#references). Where the declared element type is narrow enough, such as `Set<String>`, collections cannot be nested, and no node can be built.
 
 #### Graph size limits
 
@@ -160,7 +160,7 @@ A serializer that rejects shared references, or does not preserve them, makes th
 
 Where shared references are needed, a deserializer could count the paths of the graph before it hashes anything, and reject a crafted object graph whose count exceeds a threshold. The number of paths in an acyclic graph can be counted in time proportional to the size of the graph.
 
-This needs the whole graph before any collection is rebuilt, while deserializers usually rebuild each collection as soon as its elements have been read. A filter that sees one object at a time, with only its class, the nesting depth and the number of references so far, cannot express this check.
+This needs the whole graph before any collection is rebuilt, while deserializers usually rebuild each collection as soon as its elements have been read. A filter that receives one object at a time, with only its class, the nesting depth and the number of references so far, cannot express this check.
 
 > **Note:** A cycle makes the number of paths infinite, and a count that assumes an acyclic graph does not notice it. The check must reject cycles below a hash-based collection explicitly, or a collection that contains itself (Turtles all the way down) still passes.
 

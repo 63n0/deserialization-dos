@@ -12,7 +12,7 @@ An object that occurs more than once in the graph is written once; later occurre
 
 Objects are read depth first. When an object's fields or contents include other objects, those are read completely before the reading of the enclosing object continues.
 
-Applications use Java serialization directly, and platform features such as RMI, JMX and JMS use it internally, which makes these protocols entry points as well [[3]](#references).
+Applications use Java serialization directly, and platform features such as Remote Method Invocation (RMI), Java Management Extensions (JMX) and Java Message Service (JMS) use it internally, which makes these protocols entry points as well [[3]](#references).
 
 ## Methods run on deserialized objects
 
@@ -69,7 +69,7 @@ A class that holds one of these collections in a field causes the same calls, be
 
 ## Type validation
 
-Serialization filters were added by JEP 290 [[1]](#references) and extended by JEP 415 [[2]](#references), and are described in the Java SE guide [[5]](#references) and API [[6]](#references). A filter decides whether to accept each class and array of a stream, a pattern string is the usual way to write one, and a factory chooses the filter of each stream. The last subsection covers which filters apply by default and how to combine them.
+Serialization filters were added by JDK Enhancement Proposal (JEP) 290 [[1]](#references) and extended by JEP 415 [[2]](#references), and are described in the Java SE guide [[5]](#references) and API [[6]](#references). A filter decides whether to accept each class and array of a stream, a pattern string is the usual way to write one, and a factory chooses the filter of each stream. The last subsection covers which filters apply by default and how to combine them.
 
 ### Filters
 

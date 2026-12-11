@@ -128,7 +128,7 @@ Five measures of the technique concern the serializer and are discussed on each 
 
 **[Rejecting shared references](../README.md#rejecting-shared-references)** depends on whether the serializer can be configured not to preserve them: [`jdk`](jdk.md#measures-that-jdk-does-not-offer).
 
-**[Counting the paths](../README.md#counting-the-paths)** needs a hook that sees the whole graph before the collections are rebuilt: [`jdk`](jdk.md#measures-that-jdk-does-not-offer).
+**[Counting the paths](../README.md#counting-the-paths)** needs a hook that can inspect the whole graph before the collections are rebuilt: [`jdk`](jdk.md#measures-that-jdk-does-not-offer).
 
 **[Restricting the classes](../README.md#restricting-the-classes)** depends on the serializer's type validation: [`jdk`](jdk.md#restricting-the-classes).
 

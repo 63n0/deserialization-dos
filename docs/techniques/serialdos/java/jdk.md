@@ -56,7 +56,7 @@ dsdos generates the payload and tests it in a child process. The following comma
 ./dsdos java test java/jdk/serialdos --param node=arraylist --param cycle=self --param width=3 --param depth=10
 ```
 
-The parameters of dsdos are described in [dsdos for Java](../../../../tools/java/README.md#parameters-of-javajdkserialdos): `node`, `trampoline`, `width`, `depth`, `cycle` and `marker` choose the parts of the graph described above. `./dsdos java describe java/jdk/serialdos` lists the choices. Other JDK versions can be tested by building the image with another `JDK_VERSION`.
+The parameters of dsdos are described in [dsdos for Java](../../../../tools/java/README.md#parameters-of-javajdkserialdos): `node`, `trampoline`, `width`, `depth`, `cycle` and `marker` choose the parts of the graph described in [Realization](#realization). `./dsdos java describe java/jdk/serialdos` lists the choices. Other JDK versions can be tested by building the image with another `JDK_VERSION`.
 
 ## Impact
 
@@ -146,13 +146,13 @@ Besides the collections themselves, an allowlist has to admit the classes that e
 - `ArrayList`, `Vector` and `CopyOnWriteArrayList` make the filter check an array of `java.lang.Object`. `LinkedList` does not.
 - `ConcurrentHashMap` shows the filter `ConcurrentHashMap$Segment`, an array of it, and the classes of `ReentrantLock`, which its serialized form contains for compatibility.
 
-Rejecting these array classes does not help. Without `java.util.Map$Entry` or `java.lang.Object`, the allowlists above reject the payload, but they also reject every legitimate stream that contains a `HashSet`, a `HashMap` or an `ArrayList`. In effect, they no longer admit those collections. The allowlist stops SerialDOS only when it admits no hash-based set or map at all, or no collection whose hash code depends on its contents.
+Rejecting these array classes does not help. Without `java.util.Map$Entry` or `java.lang.Object`, the preceding allowlists reject the payload, but they also reject every legitimate stream that contains a `HashSet`, a `HashMap` or an `ArrayList`. In effect, they no longer admit those collections. The allowlist stops SerialDOS only when it admits no hash-based set or map at all, or no collection whose hash code depends on its contents.
 
 ### Limiting the size of the graph
 
-JEP 290 lets a filter limit the nesting depth (`maxdepth`), the number of references (`maxrefs`) and the size of the stream (`maxbytes`) (see [Complexity limits](../../../runtimes/java/jdk.md#complexity-limits)). Against SerialDOS, `maxdepth` and `maxrefs` bound the work only together, and only when they are far lower than ordinary data needs.
+JDK Enhancement Proposal (JEP) 290 lets a filter limit the nesting depth (`maxdepth`), the number of references (`maxrefs`) and the size of the stream (`maxbytes`) (see [Complexity limits](../../../runtimes/java/jdk.md#complexity-limits)). Against SerialDOS, `maxdepth` and `maxrefs` bound the work only together, and only when they are far lower than ordinary data needs.
 
-The filter sees a payload of depth $n$ as nested $n + 1$ levels deep. A cycle adds one level, and `Vector` nodes double the depth because `Vector` writes its element array as an object. For width 2, the filter counts five references per level (see [Observed results](#observed-results)).
+To the filter, a payload of depth $n$ is nested $n + 1$ levels deep. A cycle adds one level, and `Vector` nodes double the depth because `Vector` writes its element array as an object. For width 2, the filter counts five references per level (see [Observed results](#observed-results)).
 
 Each limit alone leaves the work unbounded, as these measurements show:
 
@@ -188,7 +188,7 @@ Two measures of the technique cannot be applied with `jdk`.
 
 **[Rejecting shared references](../README.md#rejecting-shared-references)** is not possible with a filter. `ObjectInputStream` always preserves shared references. The filter is consulted for each back-reference, but without a class, and back-references to class descriptors look the same. In a test on Java 21, a stream of two distinct `HashSet`s with no shared object already produced two such calls, so a filter that rejects back-references rejects almost every stream.
 
-**[Counting the paths](../README.md#counting-the-paths)** is not possible with a filter either. Each call sees one object, with its class, array length, nesting depth, number of references and bytes read so far [[3]](#references) (see [Type validation](../../../runtimes/java/jdk.md#type-validation)). Counting the paths would need the whole graph, which only exists after the hash codes have been computed.
+**[Counting the paths](../README.md#counting-the-paths)** is not possible with a filter either. Each call receives one object, with its class, array length, nesting depth, number of references and bytes read so far [[3]](#references) (see [Type validation](../../../runtimes/java/jdk.md#type-validation)). Counting the paths would need the whole graph, which only exists after the hash codes have been computed.
 
 ### Measures that depend on the runtime
 

@@ -7,7 +7,7 @@ This page collects the knowledge about the Java runtime and its standard library
 
 ## Object model
 
-Every Java object lives on the heap and is reached through references. Any number of references can point to the same object, so an object graph can share nodes and contain cycles; identity (`==`) tells whether two references point to the same object. A graph with shared nodes can be far smaller than the tree of all its paths. A stack of $n$ levels in which every node refers to the same two nodes of the next level has $2n$ nodes, but $2^n$ distinct paths from the top.
+Every Java object lives on the heap and is reached through references. Any number of references can point to the same object, so an object graph can share nodes and contain cycles; identity (`==`) determines whether two references point to the same object. A graph with shared nodes can be far smaller than the tree of all its paths. A stack of $n$ levels in which every node refers to the same two nodes of the next level has $2n$ nodes, but $2^n$ distinct paths from the top.
 
 Operations defined by recursion over an object's contents, such as hash codes, equality and string conversion, follow references without regard to identity. Unless an implementation remembers what it has visited, it visits a shared node once per path that leads to it.
 
@@ -55,7 +55,7 @@ HotSpot, the JVM of OpenJDK, fails two kinds of array allocation immediately, wi
 
 **A length beyond the VM limit**, such as `Integer.MAX_VALUE`, fails with `OutOfMemoryError` ("Requested array size exceeds VM limit") whatever the size of the heap. The limit lies a few elements below `Integer.MAX_VALUE`.
 
-The options in the table below set the size of the heap or change what happens at an `OutOfMemoryError` [[18]](#references). The latter act on every `OutOfMemoryError`, including those of the two cases above: with `-XX:+ExitOnOutOfMemoryError`, a single array larger than the heap ends the process.
+The options in the table below set the size of the heap or change what happens at an `OutOfMemoryError` [[18]](#references). The latter act on every `OutOfMemoryError`, including those of the two preceding cases: with `-XX:+ExitOnOutOfMemoryError`, a single array larger than the heap ends the process.
 
 | Option | Effect |
 |---|---|

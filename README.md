@@ -33,7 +33,7 @@ In scope:
 Out of scope:
 
 - Formats that carry only data, as a rule.
-- ReDoS, XXE and XML parser issues in general.
+- Regular expression denial of service (ReDoS), XML external entity (XXE) attacks and XML parser issues in general.
 - Remote code execution gadget chains.
 - A catalog of known vulnerabilities (CVEs).
 

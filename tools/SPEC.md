@@ -39,7 +39,7 @@ The wrapper builds `tools/<runtime>` into the image `dsdos-<runtime>` on first u
 
 | Variable | Meaning |
 |---|---|
-| `DSDOS_IMAGE` | Image to run instead of `dsdos-<runtime>`, e.g. one built for another runtime version |
+| `DSDOS_IMAGE` | Image to run instead of `dsdos-<runtime>`, for example one built for another runtime version |
 | `DSDOS_DOCKER_MEMORY` | Container memory limit for `test` (default `2g`) |
 | `DSDOS_DOCKER_CPUS` | Container CPU limit for `test` (default `2`) |
 
@@ -151,14 +151,14 @@ Parameters differ from technique to technique, but a parameter that means one of
 | `size` | Actual size in bytes |
 | `node` | Class of the objects that make up the repeated part of the graph (a choice) |
 | `trampoline` | Class whose deserialization callback starts the expensive computation (a choice) |
-| `cycle` | Whether and how the payload adds a cycle to the graph, e.g. `none` or `self` (a choice) |
-| `marker` | Which nodes carry a value that makes them unequal to their siblings, e.g. `all` or `needed` (a choice) |
+| `cycle` | Whether and how the payload adds a cycle to the graph (a choice, such as `none` or `self`) |
+| `marker` | Which nodes carry a value that makes them unequal to their siblings (a choice, such as `all`) |
 
 To introduce a new name, add it to this table in the same change. Technique-specific parameters are expected; keep their names consistent across runtimes when they mean the same thing.
 
 ## Output formats
 
-The JSON outputs of `list --json`, `describe --json` and `test` share one schema across runtimes. The schema files will live in `tools/schema/` and are not written yet. A `test` result contains at least:
+The JSON outputs of `list --json`, `describe --json` and `test` share one schema across runtimes. Their schema files belong in `tools/schema/` and are not written yet. A `test` result contains at least:
 
 ```json
 {
