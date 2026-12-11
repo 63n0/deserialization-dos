@@ -1,9 +1,9 @@
 ---
 title: jdk (Java)
-source-commit: 66a9a7bfb18e
+source-commit: 275503700160
 ---
 
-`jdk` は、JDK に組み込まれた直列化です。`java.io.ObjectOutputStream` がオブジェクトグラフを書き出し、`java.io.ObjectInputStream` がそれを読み戻します。
+`jdk` は、JDK に組み込まれた直列化です。`java.io.ObjectOutputStream` がオブジェクトグラフを書き出し、`java.io.ObjectInputStream` がそれを読み戻します[[4]](#参考文献)。
 
 ## 逆直列化の仕組み
 
@@ -11,13 +11,13 @@ source-commit: 66a9a7bfb18e
 
 オブジェクトは深さ優先で読まれます。フィールドや内容にほかのオブジェクトがあれば、それらを完全に読んでから、外側のオブジェクトの読み込みを続けます。
 
-Java の直列化は、アプリケーションが直接使うだけでなく、プラットフォームの機能の下でも使われます。RMI、JMX、JMS などがその例で、これらのプロトコルも入口になります（Dietrich ら、1節）。
+Java の直列化は、アプリケーションが直接使うだけでなく、プラットフォームの機能の下でも使われます。RMI、JMX、JMS などがその例で、これらのプロトコルも入口になります[[3]](#参考文献)。
 
 ## 再構築中のコールバック
 
 標準ライブラリの多くのコレクションは、ストリームを読んでいる途中で要素のメソッドを呼び出します。クラスは private な `readObject(ObjectInputStream)` メソッドを定義でき、`ObjectInputStream` はオブジェクトの状態を読むためにこれを呼び出します。多くのコレクションは、内部構造をストリームから読む代わりに、このメソッドで要素から作り直します。
 
-- `java.util.HashSet.readObject` は、まず容量、負荷係数、要素の数を読みます。次に、要素の数に応じた長さの `java.util.Map$Entry` の配列をストリームに検証させます（[複雑さの制限](#複雑さの制限)を参照）。そして空の `HashMap`（`LinkedHashSet` では `LinkedHashMap`）を作り、要素を1つずつ読んではマップに入れます。要素を入れると、その `hashCode()` が呼ばれます。同じハッシュ値の要素がほかにあれば、`equals()` も呼ばれます。その時点で、各要素は配下も含めて完成しています。
+- `java.util.HashSet.readObject` は、まず容量、負荷係数、要素の数を読みます。次に、要素の数に応じた長さの `java.util.Map$Entry` の配列をストリームに検証させます（[複雑さの制限](#複雑さの制限)を参照）。そして空の `HashMap`（`LinkedHashSet` では `LinkedHashMap`）を作り、要素を1つずつ読んではマップに入れます。要素を入れると、その `hashCode()` が呼ばれます。同じハッシュ値の要素がほかにあれば、`equals()` も呼ばれます。その時点で、各要素は配下も含めて完成しています[[7]](#参考文献)。
 - `HashMap`、`LinkedHashMap`、`Hashtable`、`ConcurrentHashMap` は、キーについて同じことをします。
 - `PriorityQueue.readObject` は、要素を配列に読み込んでからヒープの順序を復元します。その際、`compareTo` またはキューのコンパレータで要素を比較します。
 - `TreeMap` と `TreeSet` は、要素を整列済みの順序で読み、比較せずに木を作ります。
@@ -29,7 +29,7 @@ Java の直列化は、アプリケーションが直接使うだけでなく、
 
 ## 型の検証
 
-直列化のフィルタは JEP 290 で追加され、JEP 415 で拡張されました。
+直列化のフィルタは JEP 290[[1]](#参考文献) で追加され、JEP 415[[2]](#参考文献) で拡張されました。Java SE のガイド[[5]](#参考文献)と API[[6]](#参考文献)にも説明があります。
 
 **JEP 290** は、`java.io.ObjectInputFilter` インターフェースを追加しました。Java 8 では `sun.misc.ObjectInputFilter` です。フィルタは、次のものについて呼ばれます。
 
@@ -70,7 +70,7 @@ JEP 290 のパターンでは、制限も設定できます。プロセス全体
 `maxarray` が対象とする配列は2種類あり、2つ目は標準のクラスでしか検査されません。
 
 - ストリームに書かれた配列は、読まれるときに検査されます。
-- クラスが `readObject` の中で、ストリームから読んだ長さで割り当てる配列は、先に長さを検証させた場合だけ検査されます。そのためのメソッド（`checkArray`）は JDK 内部のもので、公開 API ではありません。
+- クラスが `readObject` の中で、ストリームから読んだ長さで割り当てる配列は、先に長さを検証させた場合だけ検査されます。そのためのメソッド（`checkArray`）は JDK 内部のもので、公開 API ではありません[[8]](#参考文献)。
 
 Java 21 で長さを検証させる標準のクラスは、次のとおりです。
 
@@ -85,11 +85,11 @@ JDK の外のクラスは、このメソッドを使えません。そのため�
 
 ## 参考文献
 
-- JEP 290, *Filter Incoming Serialization Data*: <https://openjdk.org/jeps/290>
-- JEP 415, *Context-Specific Deserialization Filters*: <https://openjdk.org/jeps/415>
-- Jens Dietrich et al., *Evil Pickles: DoS Attacks Based on Object-Graph Engineering*, ECOOP 2017: <https://doi.org/10.4230/LIPIcs.ECOOP.2017.10>
-- *Java Object Serialization Specification*: <https://docs.oracle.com/en/java/javase/21/docs/specs/serialization/index.html>
-- *Serialization Filtering* (Java SE Core Libraries guide): <https://docs.oracle.com/en/java/javase/21/core/serialization-filtering1.html>
-- `java.io.ObjectInputFilter` (Java SE API): <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/io/ObjectInputFilter.html>
-- `java.util.HashSet` source (OpenJDK): <https://github.com/openjdk/jdk/blob/master/src/java.base/share/classes/java/util/HashSet.java>
-- `java.io.ObjectInputStream` source (OpenJDK): <https://github.com/openjdk/jdk/blob/master/src/java.base/share/classes/java/io/ObjectInputStream.java>
+1. JEP 290, *Filter Incoming Serialization Data*: <https://openjdk.org/jeps/290>
+2. JEP 415, *Context-Specific Deserialization Filters*: <https://openjdk.org/jeps/415>
+3. Jens Dietrich et al., *Evil Pickles: DoS Attacks Based on Object-Graph Engineering*, ECOOP 2017, section 1: <https://doi.org/10.4230/LIPIcs.ECOOP.2017.10>
+4. *Java Object Serialization Specification*: <https://docs.oracle.com/en/java/javase/21/docs/specs/serialization/index.html>
+5. *Serialization Filtering* (Java SE Core Libraries guide): <https://docs.oracle.com/en/java/javase/21/core/serialization-filtering1.html>
+6. `java.io.ObjectInputFilter` (Java SE API): <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/io/ObjectInputFilter.html>
+7. `java.util.HashSet` source (OpenJDK): <https://github.com/openjdk/jdk/blob/master/src/java.base/share/classes/java/util/HashSet.java>
+8. `java.io.ObjectInputStream` source (OpenJDK): <https://github.com/openjdk/jdk/blob/master/src/java.base/share/classes/java/io/ObjectInputStream.java>

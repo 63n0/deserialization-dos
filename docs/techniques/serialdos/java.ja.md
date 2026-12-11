@@ -1,19 +1,19 @@
 ---
 title: Java における SerialDOS
-source-commit: 66a9a7bfb18e
+source-commit: 275503700160
 ---
 
 識別子：`java/jdk/serialdos`
 
 ## 実現方法
 
-Java では、標準ライブラリのコレクションだけで [SerialDOS](README.ja.md#仕組み) のグラフを作れます。グラフは `java.io.ObjectOutputStream` で書き出し、クラスパス上のほかのものは必要ありません。Coekaerts による元のペイロードでは、すべてのコレクションが `java.util.HashSet` で、幅は 2 です。
+Java では、標準ライブラリのコレクションだけで [SerialDOS](README.ja.md#仕組み) のグラフを作れます。グラフは `java.io.ObjectOutputStream` で書き出し、クラスパス上のほかのものは必要ありません。Coekaerts による元のペイロード[[1]](#参考文献)では、すべてのコレクションが `java.util.HashSet` で、幅は 2 です。
 
 [要件](README.ja.md#要件)は次のように満たされます。
 
 - **多対多パターン**：[`ObjectOutputStream`](../../runtimes/java/jdk.ja.md#逆直列化の仕組み) は各コレクションを一度だけ書き、以降は後方参照で指します。そのため、幅 2 のペイロードは1段あたり約 57 バイトしか増えません。
-- **child-recursive なメソッド**：ノードのクラスの `hashCode()` です。`Set` と `List` の契約はハッシュ値を内容から定義しています。`java.util` の実装は、呼び出しのたびに要素をたどって計算します（[ハッシュと等価性](../../runtimes/java/README.ja.md#ハッシュと等価性)を参照）。ノードには次の6つが使えます。`HashSet`、`LinkedHashSet`、`ArrayList`、`LinkedList`、`Vector`、`CopyOnWriteArrayList` です。
-- **トランポリン**：ハッシュに基づくコレクションの `readObject` メソッドです。各要素やキーをハッシュ表へ入れるので、その `hashCode()` を呼び出します（[再構築中のコールバック](../../runtimes/java/jdk.ja.md#再構築中のコールバック)を参照）。トランポリンには次の6つが使えます。`HashSet`、`LinkedHashSet`、`HashMap`、`LinkedHashMap`、`Hashtable`、`ConcurrentHashMap` です。マップの場合、ノードはそのキーです。
+- **child-recursive なメソッド**：ノードのクラスの `hashCode()` です。`Set` と `List` の契約はハッシュ値を内容から定義しています。`java.util` の実装は、呼び出しのたびに要素をたどって計算します[[6]](#参考文献)（[ハッシュと等価性](../../runtimes/java/README.ja.md#ハッシュと等価性)を参照）。ノードには次の6つが使えます。`HashSet`、`LinkedHashSet`、`ArrayList`、`LinkedList`、`Vector`、`CopyOnWriteArrayList` です。
+- **トランポリン**：ハッシュに基づくコレクションの `readObject` メソッドです。各要素やキーをハッシュ表へ入れるので、その `hashCode()` を呼び出します[[5]](#参考文献)（[再構築中のコールバック](../../runtimes/java/jdk.ja.md#再構築中のコールバック)を参照）。トランポリンには次の6つが使えます。`HashSet`、`LinkedHashSet`、`HashMap`、`LinkedHashMap`、`Hashtable`、`ConcurrentHashMap` です。マップの場合、ノードはそのキーです。
 
 これらのノードとトランポリンのクラスは、どの組み合わせでも Java 8、11、17、21、25 で逆直列化され、再帰します。どれを選ぶかは、2つの理由で重要です。
 
@@ -24,7 +24,7 @@ Java では、標準ライブラリのコレクションだけで [SerialDOS](RE
 - `ConcurrentHashMap` は、`ConcurrentHashMap$Segment` とその配列を持ち込みます。`java.util.concurrent.locks.ReentrantLock` のクラス群も持ち込みます。これらは互換性を保つため、直列化形式に含まれています。
 - `Vector` は要素の配列をオブジェクトとして書き出します。そのため、フィルタが数える入れ子の深さと参照の数が2倍になります。
 
-2つ目の理由は、コストが定数倍異なることです。ノードがハッシュに基づく場合、入れ子になった各 `readObject` も、再構築の際に自分の要素をハッシュします。ノードがリストの場合、ハッシュするのはルートのトランポリンだけです。幅 2、深さ 1〜16 の `HashSet` のグラフで、逆直列化中の `hashCode()` の呼び出しをすべて数えました。合計は1段増えるごとに倍増し、深さ `n` では約 `9 × 2^n` 回でした。Dietrich らはルートの呼び出し木だけを `5 × 2^(n−1) − 2` と数えており、実測はその定数倍です。
+2つ目の理由は、コストが定数倍異なることです。ノードがハッシュに基づく場合、入れ子になった各 `readObject` も、再構築の際に自分の要素をハッシュします。ノードがリストの場合、ハッシュするのはルートのトランポリンだけです。幅 2、深さ 1〜16 の `HashSet` のグラフで、逆直列化中の `hashCode()` の呼び出しをすべて数えました。合計は1段増えるごとに倍増し、深さ $n$ では約 $9 \cdot 2^n$ 回でした。Dietrich らはルートの呼び出し木だけを $5 \cdot 2^{n-1} - 2$ と数えており[[2]](#参考文献)、実測はその定数倍です。
 
 元のペイロードを逆直列化している間のスレッドダンプには、次の呼び出し経路が現れます。`AbstractSet.hashCode` が段ごとに1回ずつ繰り返されています。
 
@@ -47,7 +47,7 @@ java.io.ObjectInputStream.readObject(...)
 
 ### 循環による増幅
 
-ツールの `cycle=self` は、*Turtles all the way down* の[循環](README.ja.md#循環による増幅)を加えます。このとき、ルートはノードのクラスのコレクションを1つ含みます。そのコレクションは、グラフの最初の段と自分自身を含みます。トランポリンがこれをハッシュすると再帰が始まり、再帰の各段がグラフ全体をハッシュします。逆直列化は最後に `java.lang.StackOverflowError` で終わります。
+ツールの `cycle=self` は、*Turtles all the way down* [[2]](#参考文献)の[循環](README.ja.md#循環による増幅)を加えます。このとき、ルートはノードのクラスのコレクションを1つ含みます。そのコレクションは、グラフの最初の段と自分自身を含みます。トランポリンがこれをハッシュすると再帰が始まり、再帰の各段がグラフ全体をハッシュします。逆直列化は最後に `java.lang.StackOverflowError` で終わります。
 
 自分自身を含むコレクションは、自分自身より先にグラフをたどる必要があります。リストと `LinkedHashSet` は、ツールが要素を加えた順序を保ちます。`HashSet` では、順序がハッシュ値によって決まります。幅 2 のとき、深さ 12 は増幅されずに 27 ミリ秒でスタックオーバーフローになりました。深さ 14 と 16 は増幅されました。
 
@@ -72,7 +72,7 @@ java.io.ObjectInputStream.readObject(...)
 
 ## 影響
 
-ペイロードを逆直列化すると、1つのスレッドがハッシュ値の計算で占有されます。時間は `width^depth` に比例して増え、メモリ使用量はほぼ一定です。循環がなければ、実用的などの大きさでも `readObject` は例外を投げず、戻りもせず、何もログに残しません。循環があれば、攻撃者が幅と深さで選んだ時間の後に `StackOverflowError` を投げます。
+ペイロードを逆直列化すると、1つのスレッドがハッシュ値の計算で占有されます。時間は幅 $w$、深さ $n$ に対して $w^n$ に比例して増え、メモリ使用量はほぼ一定です。循環がなければ、実用的などの大きさでも `readObject` は例外を投げず、戻りもせず、何もログに残しません。循環があれば、攻撃者が幅と深さで選んだ時間の後に `StackOverflowError` を投げます。
 
 ### 観測結果
 
@@ -141,14 +141,14 @@ java.io.ObjectInputStream.readObject(...)
 抽象的な対策のうち3つは、標準ライブラリの設計上使えません。
 
 - `Set` と `List` の契約は、ハッシュ値を内容から定義しています。その実装は、ハッシュ値をキャッシュせず、たどったノードも記録しません。
-- `HashSet` や `HashMap` などのハッシュに基づくコレクションは、キーを等価性で比較します。その `readObject` メソッドは、アプリケーションからは変更できません。`IdentityHashMap` は同一性で比較しますが、意味の異なる別のクラスです。
+- `HashSet` や `HashMap` などのハッシュに基づくコレクションは、キーを等価性で比較します。その `readObject` メソッドは、アプリケーションからは変更できません。`IdentityHashMap` は同一性で比較しますが、意味の異なる別のクラスです[[7]](#参考文献)。
 - 直列化のフィルタは、オブジェクトを1つずつ見ます。知るのはクラス、配列の長さ、深さ、参照の数、ストリームの大きさだけなので、グラフの形は検査できません。
 
 アプリケーションがこれらの対策を適用できるのは、自分のクラスに対してだけです。あるいは、標準のコレクションではなく自分の型へ逆直列化する必要があります。
 
 ### クラスの許可リスト
 
-[`ObjectInputFilter`](../../runtimes/java/jdk.ja.md#型の検証) の許可リストでペイロードを止められるのは、ノードとトランポリンの組み合わせを1つも受け付けない場合だけです。ペイロードに含まれるのは、コレクションと、コレクションが検証させる配列と、文字列だけです。文字列はクラスの検査の対象になりません。次の3つの許可リストは、どれもペイロードを通します。
+[`ObjectInputFilter`](../../runtimes/java/jdk.ja.md#型の検証)[[3]](#参考文献) の許可リストでペイロードを止められるのは、ノードとトランポリンの組み合わせを1つも受け付けない場合だけです。ペイロードに含まれるのは、コレクションと、コレクションが検証させる配列と、文字列だけです。文字列はクラスの検査の対象になりません。次の3つの許可リストは、どれもペイロードを通します。
 
 ```
 java.util.HashSet;java.util.Map$Entry;!*
@@ -165,7 +165,7 @@ java.util.HashMap;java.util.ArrayList;java.util.Map$Entry;java.lang.Object;!*
 
 ### グラフの制限
 
-深さと参照の数の制限（`maxdepth`、`maxrefs`）で処理量を抑えられるのは、両方を組み合わせ、通常のデータが必要とする値よりはるかに低くした場合だけです。フィルタから見ると、深さ `n` のペイロードの入れ子は `n + 1` 段です。循環があれば1段増え、`Vector` のノードでは2倍になります。参照の数は約 `n × width²` で、幅 2 なら1段あたり約5個です。
+深さと参照の数の制限（`maxdepth`、`maxrefs`）で処理量を抑えられるのは、両方を組み合わせ、通常のデータが必要とする値よりはるかに低くした場合だけです。フィルタから見ると、深さ $n$ のペイロードの入れ子は $n + 1$ 段です。循環があれば1段増え、`Vector` のノードでは2倍になります。参照の数は幅 $w$ に対して約 $n w^2$ で、幅 2 なら1段あたり約5個です。
 
 どちらか一方の制限だけでは、処理量に上限はかかりません。
 
@@ -185,7 +185,7 @@ java.util.HashMap;java.util.ArrayList;java.util.Map$Entry;java.lang.Object;!*
 
 配列の長さの制限（`maxarray`）は、SerialDOS に対して何も加えません。コレクションが検証させる配列の長さは要素の数から決まるので、短いままです。
 
-コンテキストに応じたフィルタ（`jdk.serialFilterFactory`、JEP 415）を使うと、入口ごとの制限を現実的に設定できます。アプリケーションが、ストリームごとに異なる許可リストと制限を適用できるからです。すべてのストリームに `maxdepth=10;maxrefs=100` を合成するファクトリは、Java 17、21、25 で幅 8・深さ 9 を拒否し、深さ 8 を受け付けました。Java 11 にはファクトリがありません。このプロパティは警告なしに無視され、同じペイロードは 2,261 ミリ秒で完了しました。Java 8 と 11 で選べるのは、プロセス全体のフィルタかストリームごとのフィルタだけです。
+コンテキストに応じたフィルタ（`jdk.serialFilterFactory`、JEP 415 [[4]](#参考文献)）を使うと、入口ごとの制限を現実的に設定できます。アプリケーションが、ストリームごとに異なる許可リストと制限を適用できるからです。すべてのストリームに `maxdepth=10;maxrefs=100` を合成するファクトリは、Java 17、21、25 で幅 8・深さ 9 を拒否し、深さ 8 を受け付けました。Java 11 にはファクトリがありません。このプロパティは警告なしに無視され、同じペイロードは 2,261 ミリ秒で完了しました。Java 8 と 11 で選べるのは、プロセス全体のフィルタかストリームごとのフィルタだけです。
 
 ### 時間の制限
 
@@ -193,28 +193,28 @@ java.util.HashMap;java.util.ArrayList;java.util.Map$Entry;java.lang.Object;!*
 
 別のプロセスで逆直列化し、時間の上限を超えたら強制終了すれば、どの Java のバージョンでも処理は止まります。ツールの `test` はこの方法をとっています。その代わり、プロセスの起動かワーカープロセスのプールが必要です。逆直列化したオブジェクトは、別の形でアプリケーションへ渡す必要があります。
 
-割り込みの確認を注入する方法（Dietrich らの *SecureObjectInputStream*）は、プロセス内でタイムアウトを有効にします。ただし、止まるのは計装したメソッドだけです。仕組みは次のとおりです。
+*SecureObjectInputStream*[[2]](#参考文献) のように割り込みの確認を注入する方法は、プロセス内でタイムアウトを有効にします。ただし、止まるのは計装したメソッドだけです。仕組みは次のとおりです。
 
 1. 逆直列化は、専用のスレッドファクトリが作るワーカースレッドで実行します。
 2. タイムアウトすると、ワーカーに割り込みます。
 3. 標準ライブラリに織り込んだ AspectJ のアスペクトが、`java.util` のすべての `hashCode()` の冒頭で確認します。現在のスレッドがワーカーで、割り込まれていれば、非検査例外を投げます。
 
-Java 21 で、この方法を再現しました。アスペクト `before(): execution(int java.util.*.hashCode())` を、AspectJ 1.9.27 で `java.util` のクラスに織り込みました。織り込んだクラスは `--patch-module java.base=...` で読み込みました。ワーカーは、ファクトリが設定したスレッド名で識別しました。2秒後に割り込んだ逆直列化の結果は、次のとおりです。
+Java 21 で、この方法を再現しました。アスペクト `before(): execution(int java.util.*.hashCode())` を、AspectJ 1.9.27[[8]](#参考文献) で `java.util` のクラスに織り込みました。織り込んだクラスは `--patch-module java.base=...` で読み込みました。ワーカーは、ファクトリが設定したスレッド名で識別しました。2秒後に割り込んだ逆直列化の結果は、次のとおりです。
 
 - 深さ 40 の元のペイロードで織り込みなしの場合、ワーカーは割り込み後の3秒間に 2,996 ミリ秒の CPU を使いました。
 - 織り込みありの場合、同じ期間の使用は 0 ミリ秒でした。次の `hashCode()` が例外を投げ、逆直列化が終わりました。
 - 織り込みありでも、ファクトリが作ったのではないスレッドでは 2,987 ミリ秒でした。ガードがサンドボックス外のスレッドを対象外にするので、アプリケーションのほかのコードには影響しません。
 - 織り込みありで深さ 60 のペイロードの場合、`ArrayList` のノードは止まりました（0 ミリ秒）。一方、`CopyOnWriteArrayList` のノードは止まりませんでした（2,991 ミリ秒）。このクラスは `java.util.concurrent` にあり、ポイントカット `java.util.*` に一致しないからです。
 
-最後の例が、この対策の主な制約です。止まるのは、ポイントカットが指定する child-recursive なメソッドだけです。攻撃者は、クラスパス上のサードパーティライブラリのクラスも含め、その外にあるノードのクラスを選びます。そのため、ポイントカットは、フィルタが受け付ける内容ベースのハッシュ値を持つすべてのクラスを覆う必要があります。また、この対策は `java.base` のバイトコードを書き換えます。Java 9 以降では `--patch-module`（または改変した実行時イメージ）が必要で、JDK を更新するたびにやり直しが必要です。この再現でのオーバーヘッドは小さく、深さ 22 のペイロードの逆直列化は、織り込みありで 207〜213 ミリ秒、なしで 200〜211 ミリ秒でした。一方、Dietrich らは DaCapo ベンチマークで最大 37% を測定しています。
+最後の例が、この対策の主な制約です。止まるのは、ポイントカットが指定する child-recursive なメソッドだけです。攻撃者は、クラスパス上のサードパーティライブラリのクラスも含め、その外にあるノードのクラスを選びます。そのため、ポイントカットは、フィルタが受け付ける内容ベースのハッシュ値を持つすべてのクラスを覆う必要があります。また、この対策は `java.base` のバイトコードを書き換えます。Java 9 以降では `--patch-module`（または改変した実行時イメージ）が必要で、JDK を更新するたびにやり直しが必要です。この再現でのオーバーヘッドは小さく、深さ 22 のペイロードの逆直列化は、織り込みありで 207〜213 ミリ秒、なしで 200〜211 ミリ秒でした。一方、論文は DaCapo ベンチマークで最大 37% を測定しています[[2]](#参考文献)。
 
 ## 参考文献
 
-- Wouter Coekaerts, *SerialDOS*, 2015: <https://gist.github.com/coekie/a27cc406fc9f3dc7a70d>
-- Jens Dietrich et al., *Evil Pickles: DoS Attacks Based on Object-Graph Engineering*, ECOOP 2017, sections 2.2, 2.3 and 5.3 to 5.6: <https://doi.org/10.4230/LIPIcs.ECOOP.2017.10>
-- JEP 290, *Filter Incoming Serialization Data*: <https://openjdk.org/jeps/290>
-- JEP 415, *Context-Specific Deserialization Filters*: <https://openjdk.org/jeps/415>
-- `java.util.HashSet` source (OpenJDK): <https://github.com/openjdk/jdk/blob/master/src/java.base/share/classes/java/util/HashSet.java>
-- `java.util.AbstractSet` source (OpenJDK): <https://github.com/openjdk/jdk/blob/master/src/java.base/share/classes/java/util/AbstractSet.java>
-- `java.util.IdentityHashMap` (Java SE API): <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/IdentityHashMap.html>
-- AspectJ: <https://eclipse.dev/aspectj/>
+1. Wouter Coekaerts, *SerialDOS*, 2015: <https://gist.github.com/coekie/a27cc406fc9f3dc7a70d>
+2. Jens Dietrich et al., *Evil Pickles: DoS Attacks Based on Object-Graph Engineering*, ECOOP 2017, sections 2 and 5: <https://doi.org/10.4230/LIPIcs.ECOOP.2017.10>
+3. JEP 290, *Filter Incoming Serialization Data*: <https://openjdk.org/jeps/290>
+4. JEP 415, *Context-Specific Deserialization Filters*: <https://openjdk.org/jeps/415>
+5. `java.util.HashSet` source (OpenJDK): <https://github.com/openjdk/jdk/blob/master/src/java.base/share/classes/java/util/HashSet.java>
+6. `java.util.AbstractSet` source (OpenJDK): <https://github.com/openjdk/jdk/blob/master/src/java.base/share/classes/java/util/AbstractSet.java>
+7. `java.util.IdentityHashMap` (Java SE API): <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/IdentityHashMap.html>
+8. AspectJ: <https://eclipse.dev/aspectj/>
