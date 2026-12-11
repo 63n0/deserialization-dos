@@ -1,6 +1,6 @@
 ---
 title: jdk (Java)
-source-commit: cdfa0085be34
+source-commit: f309f9b3ed22
 ---
 
 `jdk` は、JDK に組み込まれた直列化の機能です。`java.io.ObjectOutputStream` がオブジェクトグラフを書き出し、`java.io.ObjectInputStream` がそれを読み込みます[[4]](#参考文献)。
@@ -54,7 +54,7 @@ Java の直列化は、アプリケーションが直接使うだけでなく、
 | `IdentityHashMap`、`Collections$SingletonSet` | なし |
 | `ArrayList`、`LinkedList`、`Vector`、`ArrayDeque` | なし |
 
-\* `TreeMap` はキーの比較結果に基づいてエントリを整列します。しかし、逆直列化はストリームが整列済みである前提で行われ、比較せずに木を作ります[[14]](#参考文献)。このため、逆直列化の後に Map として操作される場合を除き、比較処理は呼び出されません。
+\* `TreeMap` 及び `TreeSet` はキーの比較結果に基づいてエントリを整列します。しかし、逆直列化はストリームが整列済みである前提で行われ、比較せずに木を作ります[[14]](#参考文献)。このため、逆直列化の後に Map や Set として操作される場合を除き、比較処理は呼び出されません。
 
 ハッシュに基づくコレクションが `hashCode()` を呼ぶのは、ハッシュテーブルを作り直すからです。また、ハッシュ値の等しい要素があれば `equals()` も呼びます。例えば `HashSet.readObject` は、空の `HashMap`（`LinkedHashSet` では `LinkedHashMap`）を作り、要素を1つずつ読んで追加します[[7]](#参考文献)。
 
@@ -74,7 +74,7 @@ Java の直列化は、アプリケーションが直接使うだけでなく、
 
 ### フィルタ
 
-JEP 290 は、`java.io.ObjectInputFilter` インタフェース（Java 8 では `sun.misc.ObjectInputFilter`）を追加しました。`ObjectInputStream` は、ストリームから読む各クラス、各配列（その長さを含む）、各後方参照についてフィルタを呼びます。クラスが `readObject` の中で検査を求める配列についても呼びます（[クラスが検査を求める配列](#クラスが検査を求める配列)を参照）。各呼び出しでは、現在の入れ子の深さ、参照数、それまでに読んだバイト数もフィルタに渡されます。
+JEP 290 は、`java.io.ObjectInputFilter` インタフェース（Java 8 では `sun.misc.ObjectInputFilter`）を追加しました。`ObjectInputStream` は、ストリームから読む各クラス、各配列（その長さを含む）、各後方参照についてフィルタを呼びます。クラスが逆直列化の途中で作る配列も、クラスが求めればフィルタで検査されます（[クラスが作る配列](#クラスが作る配列)を参照）。各呼び出しでは、現在の入れ子の深さ、参照数、それまでに読んだバイト数もフィルタに渡されます。
 
 フィルタは3つの状態のどれかを返します[[6]](#参考文献)。`ALLOWED`（許可）、`REJECTED`（拒否）、`UNDECIDED`（未決定）です。逆直列化を止めるのは `REJECTED` だけで、`readObject` が `java.io.InvalidClassException` を投げます。`UNDECIDED` は許可と拒否のどちらでもないことを表し、`ObjectInputStream` はそのオブジェクトを許可された場合と同じように読みます。
 
@@ -95,9 +95,9 @@ JEP 290 は、`java.io.ObjectInputFilter` インタフェース（Java 8 では 
 
 配列は、配列の要素型でパターンと照合されます。文字列はパターンと照合されません。
 
-### クラスが検査を求める配列
+### クラスが作る配列
 
-パターンでは、クラスが検査を求める配列も許可する必要があります。一部のコレクションは、`readObject` の中で配列を作る前に、その配列を検査するようフィルタに求めます（[複雑さの制限](#複雑さの制限)を参照）。この配列も、要素型でパターンと照合されます。
+一部のコレクションは、`readObject` の中で配列を作る前に、その配列をフィルタに検査させます（[複雑さの制限](#複雑さの制限)を参照）。この配列も要素型でパターンと照合されるので、パターンでは、その要素型も許可する必要があります。
 
 `HashSet.readObject` は、次に作るハッシュテーブルの大きさに合わせた `java.util.Map$Entry` の配列を検査させます。Set が空でも検査させます。そのため、パターン `java.util.HashSet;!*` は全ての `HashSet` を拒否し、`java.util.HashSet;java.util.Map$Entry;!*` は受け付けます。
 
@@ -146,11 +146,11 @@ JDK の外のクラスはこのメソッドを使えないので、それらが�
 
 ## 手法
 
-次の表は、このリポジトリの手法と、それが `jdk` で成立するかを示します。理由は、各手法の「適用可能性」の節で説明しています。
+次の表は、このリポジトリの手法と、それが `jdk` で成立するかを示します。理由は各手法の「適用可能性」の節で説明し、成立しない場合は備考にも簡単に書きます。
 
 | 手法 | 成立 | 備考 |
 |---|---|---|
-| [SerialDOS](../../techniques/serialdos/java/jdk.ja.md)（`java/jdk/serialdos`） | [する](../../techniques/serialdos/README.ja.md#適用可能性) | ハッシュに基づくコレクションの `readObject` と、`CollSer` の `readResolve` がトランポリンになる |
+| [SerialDOS](../../techniques/serialdos/java/jdk.ja.md)（`java/jdk/serialdos`） | する | |
 
 ## 参考文献
 
