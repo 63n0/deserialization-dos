@@ -3,7 +3,7 @@ title: Java
 weight: 10
 ---
 
-Knowledge about the Java runtime and its standard library that deserialization techniques rely on. Serializers are described on their own pages under [Serializers](#serializers). Classes named without a package are in `java.util` or `java.util.concurrent`.
+Knowledge about the Java runtime and its standard library that deserialization techniques rely on. Serializers are described on their own pages under [Serializers](#serializers). Classes named without a package are in `java.lang`, `java.util` or `java.util.concurrent`.
 
 ## Object model
 

@@ -41,7 +41,7 @@ The node and trampoline classes that dsdos offers ([dsdos for Java](../../../../
 
 The graph from [SerialDOS on Java](README.md#building-the-graph) is written with `new ObjectOutputStream(out).writeObject(root)`. The stream does not record the buckets of a collection, and `readObject` hashes every element again. The order of construction does not matter.
 
-[The cycle](README.md#amplification-with-a-cycle) of *Turtles all the way down* [[2]](#references) adds one collection, called `self` there, that holds the first level of the graph and then itself. With it, the deserialization ends with `StackOverflowError`, but only after every level of the recursion has hashed the whole graph. In a measurement on Java 21, a graph of width 3 and depth 10 with an `ArrayList` as `self` took 3.7 seconds, while the same graph without `self` took 2 ms.
+[The cycle](README.md#amplification-with-a-cycle) of *Turtles all the way down* [[2]](#references) adds one collection, called `self` there, that holds the first level of the graph and then itself. With it, the deserialization ends with `StackOverflowError`, but only after every level of the recursion has hashed the whole graph. In the measurements on Java 21, a graph of width 3 and depth 10 with an `ArrayList` as `self` took 4.7 seconds, while the same graph without `self` took 88 ms (see [Observed results](#observed-results)).
 
 A `HashSet` as `self` iterates in the order of the hash codes, so whether it amplifies depends on the shape. With width 2, depth 12 ended in `StackOverflowError` after 27 ms without the amplification, while depth 14 and 16 were amplified.
 
@@ -180,7 +180,7 @@ The limits bound the work of each stream, not the number of streams. An attacker
 
 Deserializing in a separate process that is killed after a time limit bounds the work of every payload by that limit, on every Java version, whatever classes the filter admits. Where the class allowlist and the graph limits cannot be made tight enough, this bound is what remains. The measure does not depend on `jdk`; [SerialDOS on Java](README.md#limiting-the-time) discusses it together with the in-process alternatives.
 
-Its cost is a process start, or a pool of worker processes, per deserialization, and the objects have to be passed back to the application in another form. A timeout that only interrupts the thread that calls `readObject` does not stop the work on Java 21 and later. Like the graph limits, it bounds each payload but not the number of payloads, so the application combines it with [a limit on the rate of requests](../README.md#limiting-the-rate-of-requests).
+Its cost is a process start, or a pool of worker processes, per deserialization, and the objects have to be passed back to the application in another form. A timeout that only interrupts the thread that calls `readObject` does not stop the work on any Java version. Like the graph limits, it bounds each payload but not the number of payloads, so the application combines it with [a limit on the rate of requests](../README.md#limiting-the-rate-of-requests).
 
 ### Measures that jdk does not offer
 

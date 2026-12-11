@@ -91,7 +91,7 @@ The measure does not change the existing collections. The hash-based collections
 
 ### Limiting the time
 
-A time limit stops the work on every Java version when a separate process enforces it, and inside the process when checks are inserted into the hash code methods. A timeout that only interrupts the deserializing thread does not stop it on Java 21 and later. The measurements below deserialized the payload of [`java/jdk/serialdos`](jdk.md) on Java 21, but they depend only on the runtime.
+A time limit stops the work on every Java version when a separate process enforces it, and inside the process when checks are inserted into the hash code methods. A timeout that only interrupts the deserializing thread does not stop it on any version, and `Thread.stop()`, which can, always throws from Java 20. The measurements below deserialized the payload of [`java/jdk/serialdos`](jdk.md) on Java 21, but they depend only on the runtime.
 
 **Cooperative cancellation** is how Java stops a running thread (see [Stopping a computation](../../../runtimes/java/README.md#stopping-a-computation)), and `AbstractSet.hashCode()` does not check for interruption. In the following fragment, `cancel(true)` interrupts the worker after the timeout [[8]](#references):
 
