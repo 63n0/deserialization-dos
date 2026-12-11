@@ -7,7 +7,7 @@ This page collects the knowledge about the Java runtime and its standard library
 
 ## Object model
 
-Every Java object lives on the heap and is reached through references. Any number of references can point to the same object, so an object graph can share nodes and contain cycles; identity (`==`) determines whether two references point to the same object. A graph with shared nodes can be far smaller than the tree of all its paths. A stack of $n$ levels in which every node refers to the same two nodes of the next level has $2n$ nodes, but $2^n$ distinct paths from the top.
+Every Java object lives on the heap and is reached through references. Any number of references can point to the same object, so an object graph can share nodes and contain cycles; identity (`==`) determines whether two references point to the same object. A graph with shared nodes can be smaller than the tree of all its paths. A stack of $n$ levels in which every node refers to the same two nodes of the next level has $2n$ nodes, but $2^n$ distinct paths from the top.
 
 Operations defined by recursion over an object's contents, such as hash codes, equality, and string conversion, follow references without regard to identity. Unless an implementation remembers what it has visited, it visits a shared node once per path that leads to it.
 
@@ -23,9 +23,9 @@ The collection interfaces define both from the contents [[2]](#references) [[3]]
 
 The implementations of these interfaces compute them on every call by visiting the contents. This holds for `AbstractSet` [[7]](#references), `AbstractList`, `AbstractMap`, and the classes that override them. Among those classes are `Vector`, `Hashtable`, and `CopyOnWriteArrayList`. Collections that implement none of these interfaces, such as `ArrayDeque`, `PriorityQueue`, and the queues of `java.util.concurrent`, keep the `hashCode()` and `equals()` of `Object` and don't look at their contents [[15]](#references).
 
-These implementations neither cache the result, because a collection can change, nor guard against visiting the same element along different paths. The cost of one call is thus the number of paths through the nested collections, not the number of collections. This is what [SerialDOS](../../techniques/serialdos/README.md) exploits.
+These implementations neither cache the result, because a collection can change, nor guard against visiting the same element along different paths. The cost of one call is thus the number of paths through the nested collections, not the number of collections. This is what [SerialDOS](../../techniques/serialdos/README.md) relies on.
 
-Classes that can't change can cache their hash code. `String` does: it stores the hash code in a field after the first computation, so hashing the same string again is cheap.
+Classes that can't change can cache their hash code. `String` does: it stores the hash code in a field after the first computation, so hashing the same string again returns the stored value.
 
 There is also a hash code based on identity. `System.identityHashCode` returns the hash code that `Object.hashCode()` would return, even if the class overrides `hashCode()` [[12]](#references), and `==` compares identity. `IdentityHashMap` uses these instead of `hashCode()` and `equals()`, so it calls no method of its keys, and the cost of a key doesn't depend on what the key contains [[13]](#references).
 
@@ -51,7 +51,7 @@ When an allocation doesn't fit in the heap (`-Xmx`), the JVM throws `java.lang.O
 
 HotSpot, the JVM of OpenJDK, fails two kinds of array allocation immediately, without filling the heap [[17]](#references):
 
-**An array larger than the heap** fails with `OutOfMemoryError` ("Java heap space"), so other threads aren't affected and the next allocation succeeds. A declared length does the most harm when the array fits: it then holds most of the heap, or several such arrays exhaust it together.
+**An array larger than the heap** fails with `OutOfMemoryError` ("Java heap space"), so other threads aren't affected and the next allocation succeeds. A declared length has the largest effect when the array fits: it then holds most of the heap, or several such arrays exhaust it together.
 
 **A length beyond the VM limit**, such as `Integer.MAX_VALUE`, fails with `OutOfMemoryError` ("Requested array size exceeds VM limit") whatever the size of the heap. The limit lies a few elements below `Integer.MAX_VALUE`.
 
@@ -71,7 +71,7 @@ Each thread has a fixed stack (`-Xss`, or the size given to the `Thread` constru
 
 How deep a recursion can go depends on the stack size and on the size of the frames, which differs between interpreted and compiled code. In a test on Java 21 and 25 with default settings, `hashCode()` of 3,000 nested `ArrayList`s completed and 10,000 overflowed; with `-Xss256k`, 1,000 overflowed.
 
-The depth of the recursion follows the depth of a graph, not its width. A graph that is shallow but wide stays far below this limit, and its processing runs to the end.
+The depth of the recursion follows the depth of a graph, not its width. A graph that is shallow but wide stays below this limit, and its processing runs to the end.
 
 ## Stopping a computation
 

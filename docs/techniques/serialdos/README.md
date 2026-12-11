@@ -21,7 +21,7 @@ A deserializer that triggers such a computation lets a small stream deny service
 
 Unlike *Turtles all the way down* [[2]](#references), this technique needs no cycle. In a cyclic graph, such as a collection that contains itself, the recursion eventually reaches the limit of the stack, and on many runtimes it then ends with an error. The SerialDOS graph is acyclic, and the recursion goes no deeper than the graph, so the computation doesn't fail and keeps running.
 
-The width and the depth determine the load, and they trade against each other. The work grows as $w^n$ and the payload as $n w^2$. Width 2 gives the smallest payload for a given amount of work, which is why the original uses it. A larger width reaches the same number of paths with far fewer levels: width 16 and depth 7 have as many paths as width 2 and depth 28. Limits on the depth alone don't bound the work (see [Mitigation](#mitigation)).
+The width and the depth determine the load, and they trade against each other. The work grows as $w^n$ and the payload as $n w^2$. Width 2 gives the smallest payload for a given amount of work, which is why the original uses it. A larger width reaches the same number of paths with fewer levels: width 16 and depth 7 have as many paths as width 2 and depth 28. Limits on the depth alone don't bound the work (see [Mitigation](#mitigation)).
 
 ### Amplification with a cycle
 
@@ -102,7 +102,7 @@ If a payload is rejected quickly, or its delay stops growing with the depth, ass
 
 #### Confirming on the server
 
-Where the CPU use or the threads of the server can be observed, they confirm the result independently of the response time. This also helps when the response time doesn't show the delay, for example when the deserialization runs in asynchronous processing after the response. While a payload is being processed, the process uses a full CPU core per pending request and its memory use stays unchanged. A thread dump shows threads deep in hash code computations called from the deserialization of a collection. With a cycle, the request may instead end in an error at the limit of the stack after a long delay.
+Where the CPU use or the threads of the server can be observed, they confirm the result independently of the response time. This also works when the response time doesn't show the delay, for example when the deserialization runs in asynchronous processing after the response. While a payload is being processed, the process uses a full CPU core per pending request and its memory use stays unchanged. A thread dump shows threads deep in hash code computations called from the deserialization of a collection. With a cycle, the request may instead end in an error at the limit of the stack after a long delay.
 
 ### White-box review
 
@@ -144,11 +144,11 @@ A record kept during one computation is discarded when the outermost call return
 
 Reusing hash codes changes the collection library itself. Where the standard collections define their hash code from their contents and don't cache it, as on Java, an application can't apply hash code reuse to those collections.
 
-> **Note:** Each option helps only the method it is applied to. Applied to hashing alone, it leaves other child-recursive methods that visit the same graph, such as the string conversion of Pufferfish, at exponential cost. Reusing hash codes also can't handle a collection that contains itself: the node being computed has no value yet, so a cycle (Turtles all the way down) still recurses until it reaches the limit of the stack.
+> **Note:** Each option affects only the method it is applied to. Applied to hashing alone, it leaves other child-recursive methods that visit the same graph, such as the string conversion of Pufferfish, at exponential cost. Reusing hash codes also can't handle a collection that contains itself: the node being computed has no value yet, so a cycle (Turtles all the way down) still recurses until it reaches the limit of the stack.
 
 ### Keying hash tables by identity
 
-If the hash tables that a deserializer rebuilds compare their keys by identity, rebuilding them calls no method of the keys, and there is no trampoline. The `Map` and `Set` of JavaScript, for example, compare object keys by identity [[5]](#references). The cost is semantic: two equal but distinct keys stay distinct, and a lookup fails when its key is equal but not the same object. A runtime whose standard sets and maps use equality can't switch to identity without breaking the programs that use them.
+If the hash tables that a deserializer rebuilds compare their keys by identity, rebuilding them calls no method of the keys, and there is no trampoline. The `Map` and `Set` of JavaScript, for example, compare object keys by identity [[5]](#references). The cost is semantic: two equal but distinct keys stay distinct, and a lookup fails when its key is equal but not the same object. A runtime whose standard sets and maps use equality can't switch to identity without changing the behavior of the programs that use them.
 
 > **Note:** This removes only the trampoline that computes hash codes. Other calls of a child-recursive method during deserialization, such as the string conversion that Pufferfish uses, remain.
 
@@ -166,7 +166,7 @@ This needs the whole graph before any collection is rebuilt, while deserializers
 
 ### Restricting the classes
 
-A class allowlist stops SerialDOS if it leaves the attacker without a trampoline (no hash-based set or map at all) or without a node (no collection whose hash code depends on its contents). An allowlist for ordinary data usually contains both, often several of each, and the attacker can use any of them. A denylist doesn't help: it targets known code-execution gadgets and isn't designed to reject the collections that serve as trampolines and nodes.
+A class allowlist stops SerialDOS if it leaves the attacker without a trampoline (no hash-based set or map at all) or without a node (no collection whose hash code depends on its contents). An allowlist for ordinary data usually contains both, often several of each, and the attacker can use any of them. A denylist doesn't stop it: it targets known code-execution gadgets and isn't designed to reject the collections that serve as trampolines and nodes.
 
 ### Limiting the size of the graph
 
