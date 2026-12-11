@@ -74,7 +74,7 @@ Java の直列化は、アプリケーションが直接使うだけでなく、
 
 ### フィルタ
 
-JEP 290 は、`java.io.ObjectInputFilter` インターフェース（Java 8 では `sun.misc.ObjectInputFilter`）を追加しました。`ObjectInputStream` は、ストリームから読む各クラス、各配列（その長さを含む）、各後方参照についてフィルタを呼びます。クラスが逆直列化の途中で作る配列も、クラスが求めればフィルタで検査されます（[クラスが作る配列](#クラスが作る配列)を参照）。各呼び出しでは、現在の入れ子の深さ、参照数、それまでに読んだバイト数もフィルタに渡されます。
+JEP 290 は、`java.io.ObjectInputFilter` インタフェース（Java 8 では `sun.misc.ObjectInputFilter`）を追加しました。`ObjectInputStream` は、ストリームから読む各クラス、各配列（その長さを含む）、各後方参照についてフィルタを呼びます。クラスが逆直列化の途中で作る配列も、クラスが求めればフィルタで検査されます（[クラスが作る配列](#クラスが作る配列)を参照）。各呼び出しでは、現在の入れ子の深さ、参照数、それまでに読んだバイト数もフィルタに渡されます。
 
 フィルタは3つの状態のどれかを返します[[6]](#参考文献)。`ALLOWED`（許可）、`REJECTED`（拒否）、`UNDECIDED`（未決定）です。逆直列化を止めるのは `REJECTED` だけで、`readObject` が `java.io.InvalidClassException` を投げます。`UNDECIDED` は許可と拒否のどちらでもないことを表し、`ObjectInputStream` はそのオブジェクトを許可された場合と同じように読みます。
 
@@ -158,7 +158,7 @@ java.util.concurrent.PriorityBlockingQueue
 javax.management.openmbean.TabularDataSupport
 ```
 
-JDK の外のクラスはこのメソッドを使えないので、それらが作る配列は `maxarray` の対象になりません。ストリームが大きな長さを宣言すれば、そのクラスはその分のメモリを確保します。そうしたクラスは、ストリームが宣言する長さで配列を作らないことで、自身を守ります。Guava 24.1 までは、`AtomicDoubleArray` の配列を直列化形式が宣言する長さで作っていました（CVE-2018-10237）。Guava 24.1.1 は、要素を読むたびに大きくなるビルダーへ要素を追加していきます[[10]](#参考文献)[[11]](#参考文献)。Guava 24.1 で試したところ、要素数を1億と宣言する 87 バイトのストリームで、`maxarray=1000` でもヒープ 256 MiB が尽きました。この例は [`examples/java/filter-arrays`](../../../examples/java/filter-arrays/README.md) で再現できます。
+JDK の外のクラスはこのメソッドを使えないので、それらが作る配列は `maxarray` の対象になりません。ストリームが大きな長さを宣言すれば、そのクラスはその分のメモリを確保します。そうしたクラスは、ストリームが宣言する長さで配列を作らないことで、自身を守ります。Guava 24.1 までは、`AtomicDoubleArray` の配列を直列化形式が宣言する長さで作っていました（CVE-2018-10237）。Guava 24.1.1 は、要素を読むたびに大きくなるビルダへ要素を追加していきます[[10]](#参考文献)[[11]](#参考文献)。Guava 24.1 で試したところ、要素数を1億と宣言する 87 バイトのストリームで、`maxarray=1000` でもヒープ 256 MiB が尽きました。この例は [`examples/java/filter-arrays`](../../../examples/java/filter-arrays/README.md) で再現できます。
 
 ## 手法
 
