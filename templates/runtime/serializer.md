@@ -39,7 +39,7 @@ and how the limits interact.
 
 <!--
 A table of the techniques with the columns Technique, Applies and Notes.
-Link the technique to its realization where it applies. Leave the notes empty where it applies;
+Link the technique to its realization where it applies. Write "-" in the notes where it applies;
 where it does not, say briefly which requirement is not met. The Applicability section of the technique explains in full.
 -->
 
