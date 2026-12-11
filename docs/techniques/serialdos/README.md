@@ -187,7 +187,7 @@ Forced termination of a thread or task, where the runtime offers it, stops the c
 
 A separate process that is killed after the limit stops the work on any runtime. It costs a process per call and a way to pass the result back.
 
-Instrumenting the child-recursive methods with checks makes them stoppable under cooperative cancellation, as shown for Java with AspectJ [[2]](#references). Only the instrumented methods are stopped, so a node class outside the instrumented set is not, and the runtime library of the whole application is modified.
+Inserting a check for a request to stop into the child-recursive methods makes them stoppable under cooperative cancellation, as shown for Java with AspectJ [[2]](#references). Only the methods that receive the check are stopped, so a node class without the check keeps running, and the runtime library of the whole application is modified.
 
 > **Note:** A time limit does not bound memory. A child-recursive method that accumulates memory, as in Pufferfish, can exhaust the memory of the process before the time limit is reached; only a separate process also isolates that.
 
