@@ -29,6 +29,9 @@ rules:
   # The name of the vulnerability class (OWASP)
   - expected: 安全でないデシリアライゼーション
     pattern: /逆直列化攻撃/
+  # The dsdos parameter, written as code
+  - expected: marker
+    pattern: /目印/
   # Lists and filters
   - expected: 許可リスト
     pattern: /ホワイトリスト|allowリスト/
