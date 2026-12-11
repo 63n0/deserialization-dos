@@ -64,6 +64,11 @@
     "ja-hiragana-hojodoushi": true,
     "ja-joyo-or-jinmeiyo-kanji": true,
     "no-desumasu-in-table": true,
-    "no-taigendome": true
+    "no-taigendome": true,
+    "katakana-orthography": {
+      "allow": [
+        "ラッパー"
+      ]
+    }
   }
 }

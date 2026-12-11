@@ -39,7 +39,8 @@ rules:
     pattern: /ブラックリスト|denyリスト/
   - expected: 処理系
     pattern: /ランタイム(?!ライブラリ)/
-  # Long vowels: omit the final ー in these words
+  # Long vowels: omit the final ー in these words, also inside compounds
+  # (the local rule katakana-orthography checks the end of every word; see templates/style-guide.md)
   - expected: フィルタ
     pattern: /フィルター/
   - expected: パラメータ
@@ -52,8 +53,14 @@ rules:
     pattern: /コンテナー/
   - expected: イテレータ
     pattern: /イテレーター/
-  - expected: ワーカー
-    pattern: /ワーカ(?!ー)/
+  - expected: ワーカ
+    pattern: /ワーカー/
+  - expected: ビルダ
+    pattern: /ビルダー/
+  - expected: テスタ
+    pattern: /テスター/
+  - expected: インタフェース
+    pattern: /インターフェース/
   - expected: child-recursive な
     pattern: 子に再帰する
   - expected: 入力点

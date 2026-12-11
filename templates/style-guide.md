@@ -48,7 +48,7 @@ These terms apply to the Japanese documents. The Japanese term for a concept abo
 | シリアライザー、デシリアライザ | — | シリアライザ | 読み書きの両方を担う部品の名前（prh） |
 | ハッシュコード、ハッシュ・コード | ハッシュ・コード（Javadoc） | ハッシュ値 | 一般的な技術用語。メソッド名 `hashCode()` と区別できる（prh） |
 | ハッシュ表 | ハッシュ表（Javadoc） | ハッシュテーブル | 一般的な技術用語（prh） |
-| 集合、セット、マップ | セット、マップ（Javadoc） | Set、Map | インターフェース名と一致させる（prh） |
+| 集合、セット、マップ | セット、マップ（Javadoc） | Set、Map | インタフェース名と一致させる（prh） |
 | 共有された参照 | — | 共有参照 | 用語として固定する（prh） |
 | バック参照、逆参照 | 後方参照（Javadoc） | 後方参照 | 公式の語 |
 | クラスディスクリプタ | クラス記述子（Javadoc） | クラス記述子 | 公式の語 |
@@ -66,7 +66,21 @@ These terms apply to the Japanese documents. The Japanese term for a concept abo
 | 子再帰的な | — | child-recursive な | 論文の語を訳さない（prh） |
 | 計算量（処理の総量として） | — | 処理量 | 計算量は計算量理論の語と紛らわしい |
 | 他の | — | ほかの | リポジトリで統一する |
+| インターフェース | インタフェース（Javadoc） | インタフェース | 公式の語。長音の方針（下記）にも合う |
+| ワーカー、サーバー、メモリー | — | ワーカ、サーバ、メモリ | 長音の方針（下記） |
 
 ## Katakana
 
-Small kana in loanwords follow 外来語の表記: the first table (ファ, フィ, フェ, フォ, ティ, ディ, ジェ, チェ, ...) is used freely, and the second table (ウィ, ウェ, ウォ, ヴァ, ...) only where the word is established in that form, such as ミドルウェア. Loanwords are written without a middle dot (オブジェクトグラフ, not オブジェクト・グラフ).
+Loanwords follow 外来語の表記 (1991 Cabinet notice) for small kana and 公用文作成の考え方 for ヴ, but deviate from both for long vowel marks. The local textlint rule [`katakana-orthography`](../textlint-rules/katakana-orthography/index.js) checks all three, and prh checks the long vowel marks inside compounds.
+
+**Small kana** appear only in the combinations of the first and second tables of 外来語の表記, such as ファ, ティ, ジェ and ウェ (ミドルウェア). 公用文作成の考え方 prefers the first table and does not use combinations outside the two tables.
+
+**ヴ** is not used; the バ row is written instead. 公用文作成の考え方 allows ヴ under the second table but asks that it not be used without need, since Japanese rarely pronounces it.
+
+**Long vowel marks** at the end of a word of three or more morae are dropped: サーバ, ワーカ, フィルタ, メモリ, ライブラリ. Words of one or two morae keep them: キー, エラー. A mora is a kana other than a small ァィゥェォャュョ, and ー, ッ and ン each count as one. 外来語の表記 and 公用文作成の考え方 write the mark (コンピューター, カテゴリー); this repository drops it instead, as the Japanese Java SE documentation does and as has long been common in technical writing, so that the terms match the official Java terms (フィルタ, ファクトリ, インタフェース). Exceptions are listed in the rule's `allow` option with a reason:
+
+| Word | Why it keeps the mark |
+|---|---|
+| ラッパー | ラッパ reads as the trumpet |
+
+Loanwords are written without a middle dot (オブジェクトグラフ, not オブジェクト・グラフ).
