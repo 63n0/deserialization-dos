@@ -186,11 +186,11 @@ Two measures of the technique cannot be applied with `jdk`.
 
 Three measures of the technique concern the classes of the runtime or the stopping of a computation rather than `jdk`, and are discussed in [SerialDOS on Java](README.md#mitigation).
 
-**[Avoiding child-recursive methods](README.md#avoiding-child-recursive-methods)** is not possible for the standard collections, and helps only while the filter rejects them as nodes.
+**[Avoiding child-recursive methods](README.md#avoiding-child-recursive-methods)** keeps the application's own classes from serving as nodes. It cannot be applied to the standard collections, so it protects only while the filter also rejects them.
 
-**[Keying hash tables by identity](README.md#keying-hash-tables-by-identity)** is not possible for the existing collections. `IdentityHashMap` calls no method of its keys during deserialization, but cannot replace `HashSet` or `HashMap` in existing types.
+**[Keying hash tables by identity](README.md#keying-hash-tables-by-identity)** with `IdentityHashMap` keeps the application's own fields from serving as trampolines, because its deserialization calls no method of its keys. It cannot replace `HashSet` or `HashMap` in existing types, so the filter still has to reject those.
 
-**[Limiting the time](README.md#limiting-the-time)** around `readObject` inside the process does not stop the work on Java 21 and later. A separate process, or checks inserted into the hash code methods, do.
+**[Limiting the time](README.md#limiting-the-time)** stops the work when a separate process enforces it, or checks inserted into the hash code methods. A timeout that only interrupts the thread that calls `readObject` does not stop it on Java 21 and later.
 
 ## References
 

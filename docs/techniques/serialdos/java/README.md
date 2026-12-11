@@ -75,19 +75,23 @@ Rebuilding the root hashes `self`, every level of the resulting recursion hashes
 
 ## Mitigation
 
-On Java, the work can be stopped inside a process only by checks inserted into the hash code methods, or outside it by a separate process. The standard collections leave no room to avoid child-recursive methods or to key hash tables by identity, and the other measures depend on the serializer.
+On Java, a time limit stops the work when a separate process or checks inserted into the hash code methods enforce it. The application's own classes can avoid child-recursive methods and use hash tables keyed by identity, but the standard collections cannot, and the other measures depend on the serializer.
 
 ### Avoiding child-recursive methods
 
-The standard collections cannot avoid child-recursive hash codes. The `Set` and `List` contracts define the hash code from the elements [[6]](#references) [[7]](#references), and the implementations in `java.util` recompute it on every call without caching [[3]](#references). An application can apply the measure only to its own classes, for example by leaving fields that hold collections out of `hashCode()`. This helps only while the standard collections cannot serve as nodes, that is, while the serializer rejects them.
+The application's own classes stop serving as nodes when their hash codes do not recurse into the objects they hold, for example when fields that hold collections are left out of `hashCode()`. The recursion then ends at such an object, whatever it contains.
+
+The standard collections cannot be changed in this way. The `Set` and `List` contracts define the hash code from the elements [[6]](#references) [[7]](#references), and the implementations in `java.util` recompute it on every call without caching [[3]](#references). The measure protects only while the serializer also rejects the standard collections as nodes.
 
 ### Keying hash tables by identity
 
-The existing collections cannot be keyed by identity. The hash-based collections of `java.util` compare keys by equality, and an application cannot change how a serializer rebuilds them. `IdentityHashMap` compares keys by identity, but it has different semantics [[4]](#references) and cannot replace `HashSet` or `HashMap` in existing types.
+`IdentityHashMap` compares keys by identity and calls no method of its keys when a serializer rebuilds it. A field of this type in the application's own classes does not serve as a trampoline.
+
+The measure does not change the existing collections. The hash-based collections of `java.util` compare keys by equality, and an application cannot change how a serializer rebuilds them. `IdentityHashMap` also has different semantics [[4]](#references), so it cannot replace `HashSet` or `HashMap` in existing types, and the standard collections remain trampolines unless the serializer rejects them.
 
 ### Limiting the time
 
-A timeout inside the process does not stop the work on Java 21 and later. Only a separate process, or checks inserted into the hash code methods, stop it. The measurements below deserialized the payload of [`java/jdk/serialdos`](jdk.md) on Java 21, but they depend only on the runtime.
+A time limit stops the work on every Java version when a separate process enforces it, and inside the process when checks are inserted into the hash code methods. A timeout that only interrupts the deserializing thread does not stop it on Java 21 and later. The measurements below deserialized the payload of [`java/jdk/serialdos`](jdk.md) on Java 21, but they depend only on the runtime.
 
 **Cooperative cancellation** is how Java stops a running thread (see [Stopping a computation](../../../runtimes/java/README.md#stopping-a-computation)), and `AbstractSet.hashCode()` does not check for interruption. In the following fragment, `cancel(true)` interrupts the worker after the timeout [[8]](#references):
 
