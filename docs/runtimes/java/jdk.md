@@ -17,10 +17,15 @@ Java serialization is used directly by applications and underneath platform feat
 A class can define a private `readObject(ObjectInputStream)` method, which `ObjectInputStream` invokes to read the object's state. Many collections of the standard library use it to rebuild their internal structure from their elements instead of reading that structure from the stream, and so call methods of the elements while the stream is still being read.
 
 - `java.util.HashSet.readObject` creates an empty `HashMap` (or `LinkedHashMap` for a `LinkedHashSet`) and reads the elements one by one, putting each into the map. Putting an element calls its `hashCode()`, and `equals()` when another element has the same hash code.
-- `HashMap`, `LinkedHashMap`, `Hashtable` and `ConcurrentHashMap` do the same with their keys.
-- `PriorityQueue.readObject` reads its elements into an array and then restores the heap order, which compares them with `compareTo` or the queue's comparator.
+- `HashMap`, `LinkedHashMap`, `Hashtable`, `Properties` and `ConcurrentHashMap`, and the key set view of `ConcurrentHashMap.newKeySet()`, do the same with their keys. Values are not hashed.
+- The immutable collections of `Set.of` and `Map.of` (Java 9 and later) are created anew from their elements. With three or more elements, or two or more entries, this hashes them; a set of two elements calls `equals()` instead.
+- `PriorityQueue`, `PriorityBlockingQueue` and `ConcurrentSkipListSet` compare their elements with `compareTo` or their comparator.
+- `CopyOnWriteArraySet` calls `equals()` on its elements.
 - `TreeMap` and `TreeSet` read their elements in sorted order and build the tree without comparing them.
-- Lists such as `ArrayList`, `LinkedList` and `Vector` call no method of their elements.
+- `IdentityHashMap` uses identity hash codes and calls no method of its keys.
+- Lists and queues such as `ArrayList`, `LinkedList`, `Vector`, `ArrayDeque` and `ConcurrentLinkedQueue`, and `Collections.singleton`, call no method of their elements.
+
+A class that holds one of these collections in a field calls the same methods, because the field is rebuilt with it. These calls were observed with an element that counts its calls, on Java 8, 11, 17, 21 and 25 alike.
 
 Before reading the elements, `HashSet.readObject` reads the capacity, the load factor and the number of elements, and asks the stream to validate an array of `java.util.Map$Entry` sized for that number (see [Complexity limits](#complexity-limits)). Each element is complete, including everything it contains, by the time the map receives it [[7]](#references).
 
@@ -51,7 +56,7 @@ The pattern syntax of JEP 290 also sets limits. A process-wide pattern applies t
 - `maxbytes` limits the number of bytes read from the stream. The check happens as the stream is read, so work triggered by the part of the stream read before the limit is still done.
 - `maxarray` limits the length of arrays.
 
-The limits are checked independently, but the cost of a payload depends on how they combine. A graph that is wide and shallow passes a depth limit, and one that is narrow and deep passes a reference limit; see [SerialDOS on Java](../../techniques/serialdos/java.md#graph-limits) for what the combination does and does not bound.
+The limits are checked independently, but the cost of a payload depends on how they combine. A graph that is wide and shallow passes a depth limit, and one that is narrow and deep passes a reference limit; see [SerialDOS on Java](../../techniques/serialdos/java.md#limiting-the-size-of-the-graph) for what the combination does and does not bound.
 
 `maxarray` covers two kinds of arrays. Arrays written in the stream are checked when they are read. Arrays that a class allocates itself in `readObject`, from a length it read from the stream, are checked only if the class asks the stream to validate the length first. It does so through an internal method of the JDK (`checkArray`) that is not part of the public API [[8]](#references). On Java 21, the following standard classes in `java.base` call it:
 
