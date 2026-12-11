@@ -75,8 +75,6 @@ Rebuilding the root hashes `self`, every level of the resulting recursion hashes
 
 ## Mitigation
 
-This section covers the countermeasures that depend on the runtime and not on a serializer. The others, starting with [not deserializing untrusted data](jdk.md#not-deserializing-untrusted-data), are on the serializer pages.
-
 ### Avoiding child-recursive methods
 
 The standard collections cannot avoid child-recursive hash codes. The `Set` and `List` contracts define the hash code from the elements [[6]](#references) [[7]](#references), and the implementations in `java.util` recompute it on every call without caching [[3]](#references). An application can apply the measure only to its own classes, for example by leaving fields that hold collections out of `hashCode()`. This helps only while the standard collections cannot serve as nodes, that is, while the serializer rejects them.
@@ -115,6 +113,20 @@ With the original payload of depth 40, `cancel(true)` returned `true`, but the w
 - With weaving and a payload of depth 60, `ArrayList` nodes were stopped (0 ms), while `CopyOnWriteArrayList` nodes were not (2,972 ms). That class is in `java.util.concurrent`, which the pointcut `java.util.*` does not match.
 
 The last case is the main limitation. The measure stops only the child-recursive methods that the pointcut names, and an attacker picks a node class outside it, including classes of third-party libraries on the class path. The pointcut has to cover every class with a content-based hash code that the serializer admits. The measure also changes the bytecode of `java.base`, which needs `--patch-module` (or a modified runtime image) from Java 9 on and has to be repeated for every JDK update. The overhead was within the variation between runs in this reproduction (deserializing a depth-22 payload took 171 to 233 ms woven against 177 to 208 ms unwoven), while the paper measured up to 37% on the DaCapo benchmarks [[2]](#references).
+
+### Measures of the serializers
+
+Five measures of the technique concern the serializer, and are discussed on each serializer page.
+
+**[Not deserializing untrusted data](../README.md#not-deserializing-untrusted-data)** is the only measure that does not depend on the shape of the payload: [`jdk`](jdk.md#not-deserializing-untrusted-data).
+
+**[Rejecting shared references](../README.md#rejecting-shared-references)** depends on whether the serializer can be configured not to preserve them: [`jdk`](jdk.md#measures-that-jdk-does-not-offer).
+
+**[Counting the paths](../README.md#counting-the-paths)** needs a hook that sees the whole graph before the collections are rebuilt: [`jdk`](jdk.md#measures-that-jdk-does-not-offer).
+
+**[Restricting the classes](../README.md#restricting-the-classes)** depends on the serializer's type validation: [`jdk`](jdk.md#restricting-the-classes).
+
+**[Limiting the size of the graph](../README.md#limiting-the-size-of-the-graph)** depends on the serializer's complexity limits: [`jdk`](jdk.md#limiting-the-size-of-the-graph).
 
 ## References
 

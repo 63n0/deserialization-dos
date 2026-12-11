@@ -18,7 +18,9 @@ The [requirements](../README.md#requirements) are met as follows:
 
 ### Trampolines
 
-In the standard library, the trampolines are the collections whose deserialization puts their elements or keys into a hash table. These are `HashSet`, `LinkedHashSet`, `HashMap`, `LinkedHashMap`, `Hashtable`, `Properties` and `ConcurrentHashMap`. From Java 9, `ImmutableCollections$SetN` and `ImmutableCollections$MapN` are trampolines too. With a map, the nodes are its keys. A class that holds one of these in a field is a trampoline as well, because the field is rebuilt with it. The [`jdk` page](../../../runtimes/java/jdk.md#callbacks-during-reconstruction) lists which collections hash, compare or test equality during deserialization.
+With `jdk`, the trampoline is a callback that `ObjectInputStream` runs while it rebuilds an object. `ObjectInputStream.readObject` invokes the private `readObject` method of every class in the stream that defines one (see [Callbacks during reconstruction](../../../runtimes/java/jdk.md#callbacks-during-reconstruction)). The hash-based collections of the standard library use it to put their elements or keys back into a hash table, and so chain from `ObjectInputStream.readObject` to the `hashCode()` of each node, as the thread dump below shows.
+
+These collections are `HashSet`, `LinkedHashSet`, `HashMap`, `LinkedHashMap`, `Hashtable`, `Properties` and `ConcurrentHashMap`. From Java 9, `ImmutableCollections$SetN` and `ImmutableCollections$MapN` are trampolines too: they are written as `java.util.CollSer`, whose `readResolve` creates them anew from their elements. With a map, the nodes are its keys. A class that holds one of these in a field is a trampoline as well, because `ObjectInputStream` rebuilds the field, and runs its callback, while it reads that class. The [`jdk` page](../../../runtimes/java/jdk.md#callbacks-during-reconstruction) lists which collections hash, compare or test equality during deserialization.
 
 The node and trampoline classes that dsdos offers ([dsdos for Java](../../../../tools/java/README.md#parameters-of-javajdkserialdos)) deserialize and recurse in every pair on Java 8, 11, 17, 21 and 25. The choice matters mainly for [class allowlists](#restricting-the-classes). It also changes the cost by a constant factor: hash-based nodes hash their own elements while they are rebuilt, and list nodes do not.
 
@@ -39,9 +41,9 @@ java.io.ObjectInputStream.readObject(...)
 
 The graph from [SerialDOS on Java](README.md#building-the-graph) is written with `new ObjectOutputStream(out).writeObject(root)`. The stream does not record the buckets of a collection, and `readObject` hashes every element again. The order of construction does not matter.
 
-[The cycle](README.md#amplification-with-a-cycle) of *Turtles all the way down* [[2]](#references) ends the deserialization with `StackOverflowError`. Every level of the recursion hashes the whole graph first. On Java 21, a graph of width 3 and depth 10 with an `ArrayList` as `self` took 3.7 seconds, while the same graph without `self` took 2 ms.
+[The cycle](README.md#amplification-with-a-cycle) of *Turtles all the way down* [[2]](#references) adds one collection, called `self` there, that holds the first level of the graph and then itself. With it, the deserialization ends with `StackOverflowError`, but only after every level of the recursion has hashed the whole graph. On Java 21, a graph of width 3 and depth 10 with an `ArrayList` as `self` took 3.7 seconds, while the same graph without `self` took 2 ms.
 
-With a `HashSet` as `self` and width 2, the order of iteration decided: depth 12 ended in `StackOverflowError` after 27 ms without the amplification, while depth 14 and 16 were amplified.
+A `HashSet` as `self` iterates in the order of the hash codes, so whether it amplifies depends on the shape. With width 2, depth 12 ended in `StackOverflowError` after 27 ms without the amplification, while depth 14 and 16 were amplified.
 
 ## Reproduction
 
@@ -124,22 +126,6 @@ The amplification of width 3 and depth 10 was the same on the other versions: wi
 
 Not using `ObjectInputStream` on untrusted input is the only measure that does not depend on the shape of the payload. The other measures below each leave some payload through.
 
-### Measures that depend on the runtime
-
-Two measures of the technique concern the classes of the runtime rather than `jdk`, and are discussed in [SerialDOS on Java](README.md#mitigation).
-
-**[Avoiding child-recursive methods](README.md#avoiding-child-recursive-methods)** is not possible for the standard collections, and helps only while the filter rejects them as nodes.
-
-**[Keying hash tables by identity](README.md#keying-hash-tables-by-identity)** is not possible for the existing collections. `IdentityHashMap` calls no method of its keys during deserialization, but cannot replace `HashSet` or `HashMap` in existing types.
-
-### Measures that jdk does not offer
-
-Two measures of the technique cannot be applied with `jdk`.
-
-**[Rejecting shared references](../README.md#rejecting-shared-references)** is not possible with a filter. `ObjectInputStream` always preserves shared references. The filter is consulted for each back-reference, but without a class, and back-references to class descriptors look the same. On Java 21, a stream of two distinct `HashSet`s with no shared object already produced two such calls, so a filter that rejects back-references rejects almost every stream.
-
-**[Counting the paths](../README.md#counting-the-paths)** is not possible with a filter either. Each call sees one object, with its class, array length, nesting depth, number of references and bytes read so far [[3]](#references) (see [Type validation](../../../runtimes/java/jdk.md#type-validation)). Counting the paths would need the whole graph, which only exists after the hash codes have been computed.
-
 ### Restricting the classes
 
 A class allowlist with [`ObjectInputFilter`](../../../runtimes/java/jdk.md#type-validation) [[3]](#references) stops the payload only if it admits no pair of a node and a trampoline. Each of these three allowlists lets a payload through:
@@ -186,9 +172,23 @@ An array limit (`maxarray`) adds nothing against SerialDOS. The arrays that the 
 
 Context-specific filters (`jdk.serialFilterFactory`, JEP 415 [[4]](#references)) make per-entry-point limits practical, because they let an application apply different allowlists and limits to different streams. A factory that merges `maxdepth=10;maxrefs=100` into every stream rejected width 8 at depth 9 and admitted depth 8 on Java 17, 21 and 25. Java 11 does not have the factory and ignored the property without a warning, so the same payload completed after 2,261 ms. On Java 8 and 11, a process-wide or per-stream filter is the only option.
 
-### Limiting the time
+### Measures that jdk does not offer
 
-A timeout around `readObject` inside the process does not stop the work on Java 21 and later. The options, a separate process or checks inserted into the hash code methods, depend on the runtime and are discussed in [SerialDOS on Java](README.md#limiting-the-time).
+Two measures of the technique cannot be applied with `jdk`.
+
+**[Rejecting shared references](../README.md#rejecting-shared-references)** is not possible with a filter. `ObjectInputStream` always preserves shared references. The filter is consulted for each back-reference, but without a class, and back-references to class descriptors look the same. On Java 21, a stream of two distinct `HashSet`s with no shared object already produced two such calls, so a filter that rejects back-references rejects almost every stream.
+
+**[Counting the paths](../README.md#counting-the-paths)** is not possible with a filter either. Each call sees one object, with its class, array length, nesting depth, number of references and bytes read so far [[3]](#references) (see [Type validation](../../../runtimes/java/jdk.md#type-validation)). Counting the paths would need the whole graph, which only exists after the hash codes have been computed.
+
+### Measures that depend on the runtime
+
+Three measures of the technique concern the classes of the runtime or the stopping of a computation rather than `jdk`, and are discussed in [SerialDOS on Java](README.md#mitigation).
+
+**[Avoiding child-recursive methods](README.md#avoiding-child-recursive-methods)** is not possible for the standard collections, and helps only while the filter rejects them as nodes.
+
+**[Keying hash tables by identity](README.md#keying-hash-tables-by-identity)** is not possible for the existing collections. `IdentityHashMap` calls no method of its keys during deserialization, but cannot replace `HashSet` or `HashMap` in existing types.
+
+**[Limiting the time](README.md#limiting-the-time)** around `readObject` inside the process does not stop the work on Java 21 and later. A separate process, or checks inserted into the hash code methods, do.
 
 ## References
 
