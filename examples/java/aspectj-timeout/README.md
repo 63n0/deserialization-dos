@@ -22,7 +22,7 @@ docker run --rm --network none --cpus 1 -m 1g dsdos-example-aspectj Sandbox hash
 docker run --rm --network none --cpus 1 -m 1g --entrypoint java dsdos-example-aspectj -cp /opt/app Sandbox hashset 40
 ```
 
-`Sandbox` takes the node class (`hashset`, `arraylist` or `copyonwritearraylist`), the depth, and the name of the worker thread. `Bench` takes the depth (default 22).
+`Sandbox` takes the node class (`hashset`, `arraylist`, or `copyonwritearraylist`), the depth, and the name of the worker thread. `Bench` takes the depth (default 22).
 
 ## Results
 
@@ -36,6 +36,6 @@ The results below are from OpenJDK 21.0.13 (Temurin) with one CPU and 1 GiB of m
 | `Sandbox arraylist 60` | yes | 0 |
 | `Sandbox copyonwritearraylist 60` | yes | 2,972 |
 
-A worker whose name does not start with `dsdos-sandbox` is not stopped, because the aspect leaves other threads alone. `CopyOnWriteArrayList` nodes are not stopped either: the class is in `java.util.concurrent`, which the pointcut `java.util.*` does not match.
+A worker whose name doesn't start with `dsdos-sandbox` isn't stopped, because the aspect leaves other threads alone. `CopyOnWriteArrayList` nodes aren't stopped either: the class is in `java.util.concurrent`, which the pointcut `java.util.*` doesn't match.
 
 `Bench` took 171 to 233 ms per deserialization of a depth-22 graph with the woven classes and 177 to 208 ms without them, within the variation between runs.

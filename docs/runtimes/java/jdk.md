@@ -12,7 +12,7 @@ An object that occurs more than once in the graph is written once; later occurre
 
 Objects are read depth first. When an object's fields or contents include other objects, those are read completely before the reading of the enclosing object continues.
 
-Applications use Java serialization directly, and platform features such as Remote Method Invocation (RMI), Java Management Extensions (JMX) and Java Message Service (JMS) use it internally, which makes these protocols entry points as well [[3]](#references).
+Applications use Java serialization directly, and platform features such as Remote Method Invocation (RMI), Java Management Extensions (JMX), and Java Message Service (JMS) use it internally, which makes these protocols entry points as well [[3]](#references).
 
 ## Methods run on deserialized objects
 
@@ -36,7 +36,7 @@ The objects inside an object are read, with their own methods, while the enclosi
 
 ### Methods run after deserialization
 
-`finalize()` runs on every deserialized object whose class overrides it, not during deserialization but when the garbage collector finds the object unreachable [[12]](#references). This includes objects that deserialization created before it failed, so an exception does not keep their `finalize()` from running. Finalization is deprecated, and the option `--finalization=disabled`, available from Java 18, turns it off [[13]](#references).
+`finalize()` runs on every deserialized object whose class overrides it, not during deserialization but when the garbage collector finds the object unreachable [[12]](#references). This includes objects that deserialization created before it failed, so an exception doesn't keep their `finalize()` from running. Finalization is deprecated, and the option `--finalization=disabled`, available from Java 18, turns it off [[13]](#references).
 
 ### Collections
 
@@ -61,9 +61,9 @@ A class that holds one of these collections in a field causes the same calls, be
 
 ## Deserializable classes
 
-`ObjectInputStream` instantiates the classes that the stream names, if they are on the class path and implement `java.io.Serializable` or `java.io.Externalizable`, unless a filter rejects them [[4]](#references) [[9]](#references). The application does not choose the classes; the stream does. The declared type of the variable that receives the result of `readObject` is checked only after the whole graph has been read, by the cast.
+`ObjectInputStream` instantiates the classes that the stream names, if they are on the class path and implement `java.io.Serializable` or `java.io.Externalizable`, unless a filter rejects them [[4]](#references) [[9]](#references). The application doesn't choose the classes; the stream does. The declared type of the variable that receives the result of `readObject` is checked only after the whole graph has been read, by the cast.
 
-**A serializable class** is instantiated without running its own constructors or those of its serializable superclasses. Only the no-argument constructor of its first superclass that is not serializable runs; the fields are then filled in from the stream, and the `readObject` methods run where the classes define them [[4]](#references).
+**A serializable class** is instantiated without running its own constructors or those of its serializable superclasses. Only the no-argument constructor of its first superclass that isn't serializable runs; the fields are then filled in from the stream, and the `readObject` methods run where the classes define them [[4]](#references).
 
 **An externalizable class** is created with its public no-argument constructor, and its `readExternal` method reads its state.
 
@@ -73,9 +73,9 @@ Serialization filters were added by JDK Enhancement Proposal (JEP) 290 [[1]](#re
 
 ### Filters
 
-JEP 290 added the `java.io.ObjectInputFilter` interface (on Java 8, `sun.misc.ObjectInputFilter`). `ObjectInputStream` consults a filter for each class read from the stream, for each array (with its length), for each back-reference, and for each array that a class creates during deserialization and asks it to check (see [Arrays that classes create](#arrays-that-classes-create)). Each call also reports the current nesting depth, the number of references and the number of bytes read so far.
+JEP 290 added the `java.io.ObjectInputFilter` interface (on Java 8, `sun.misc.ObjectInputFilter`). `ObjectInputStream` consults a filter for each class read from the stream, for each array (with its length), for each back-reference, and for each array that a class creates during deserialization and asks it to check (see [Arrays that classes create](#arrays-that-classes-create)). Each call also reports the current nesting depth, the number of references, and the number of bytes read so far.
 
-The filter returns one of three statuses [[6]](#references): `ALLOWED`, `REJECTED` or `UNDECIDED`. Only `REJECTED` stops the deserialization, by making `readObject` throw `java.io.InvalidClassException`. `UNDECIDED` means that the filter makes no decision, and `ObjectInputStream` then reads the object as if it were allowed.
+The filter returns one of three statuses [[6]](#references): `ALLOWED`, `REJECTED`, or `UNDECIDED`. Only `REJECTED` stops the deserialization, by making `readObject` throw `java.io.InvalidClassException`. `UNDECIDED` means that the filter makes no decision, and `ObjectInputStream` then reads the object as if it were allowed.
 
 A stream-specific filter is set with `ObjectInputStream.setObjectInputFilter`, and the JVM-wide filter with the system or security property `jdk.serialFilter` or `ObjectInputFilter.Config.setSerialFilter`, for example:
 
@@ -92,7 +92,7 @@ A pattern string is a list of patterns separated by `;` [[5]](#references) [[6]]
 - `*` matches every class, so a final `!*` rejects every class that no earlier pattern allows.
 - `maxdepth=10` and the other limits are described under [Complexity limits](#complexity-limits).
 
-An array matches a pattern by its element type. The filter does not check strings against the patterns.
+An array matches a pattern by its element type. The filter doesn't check strings against the patterns.
 
 ### Arrays that classes create
 
@@ -108,13 +108,13 @@ Without the final `!*`, the filter leaves such an array `UNDECIDED`, and the str
 
 JEP 415 (Java 17) added a filter factory, which lets an application choose a filter per context, for example per thread or per entry point, instead of a single JVM-wide filter. The factory is a function, set with the property `jdk.serialFilterFactory` or `ObjectInputFilter.Config.setSerialFilterFactory`. The JDK calls it for every new `ObjectInputStream` and again when a filter is set on a stream, and the stream uses the filter that it returns.
 
-JEP 415 also added methods to build and combine filters: `ObjectInputFilter.allowFilter`, `rejectFilter`, `merge` and `rejectUndecidedClass`. Java 11 has neither the factory nor these methods, and ignores the property `jdk.serialFilterFactory` without a warning.
+JEP 415 also added methods to build and combine filters: `ObjectInputFilter.allowFilter`, `rejectFilter`, `merge`, and `rejectUndecidedClass`. Java 11 has neither the factory nor these methods, and ignores the property `jdk.serialFilterFactory` without a warning.
 
 ### Configuring filters
 
 No filter is set by default. Unless `jdk.serialFilter` or `ObjectInputFilter.Config.setSerialFilter` sets one, `ObjectInputStream` accepts every serializable class on the class path, without limits [[6]](#references).
 
-A pattern string that rejects what it does not name ends with `!*`. Without it, the pattern string rejects only the classes it names and leaves the rest `UNDECIDED`, which the stream accepts, so every class that the pattern string does not foresee passes.
+A pattern string that rejects what it doesn't name ends with `!*`. Without it, the pattern string rejects only the classes it names and leaves the rest `UNDECIDED`, which the stream accepts, so every class that the pattern string doesn't foresee passes.
 
 A stream-specific filter replaces the JVM-wide filter for that stream. `setObjectInputFilter` takes the filter that the factory returns, and the default factory returns the filter that was set, so `jdk.serialFilter` no longer applies [[6]](#references) [[15]](#references). To keep the JVM-wide filter, combine the two, for example with `ObjectInputFilter.merge` or with a filter factory, both available from Java 17.
 
@@ -133,13 +133,13 @@ A pattern string can set four limits:
 - `maxbytes` limits the number of bytes read from the stream. The check happens as the stream is read, so work triggered by the part of the stream read before the limit is still done.
 - `maxarray` limits the length of arrays.
 
-The limits are checked independently, but the cost of a payload depends on how they combine. A graph that is wide and shallow passes a depth limit, and one that is narrow and deep passes a reference limit; see [SerialDOS on Java](../../techniques/serialdos/java/jdk.md#limiting-the-size-of-the-graph) for what the combination does and does not bound.
+The limits are checked independently, but the cost of a payload depends on how they combine. A graph that is wide and shallow passes a depth limit, and one that is narrow and deep passes a reference limit; see [SerialDOS on Java](../../techniques/serialdos/java/jdk.md#limiting-the-size-of-the-graph) for what the combination does and doesn't bound.
 
 ### Array lengths
 
-`maxarray` covers two kinds of arrays. **Arrays in the stream**, such as the value of an `int[]` field, are written as arrays and checked when they are read. **Arrays that a class allocates in `readObject`** are not in the stream. `ArrayList`, for example, writes its size and then its elements one by one, and its `readObject` allocates an `Object[]` of that size.
+`maxarray` covers two kinds of arrays. **Arrays in the stream**, such as the value of an `int[]` field, are written as arrays and checked when they are read. **Arrays that a class allocates in `readObject`** aren't in the stream. `ArrayList`, for example, writes its size and then its elements one by one, and its `readObject` allocates an `Object[]` of that size.
 
-Such an array is checked only if the class asks the stream to check its length before creating it. It does so through an internal method of the JDK (`checkArray`) that is not part of the public API [[8]](#references). In Java 21, the following classes call it:
+Such an array is checked only if the class asks the stream to check its length before creating it. It does so through an internal method of the JDK (`checkArray`) that isn't part of the public API [[8]](#references). In Java 21, the following classes call it:
 
 ```text
 java.util.ArrayDeque
@@ -157,11 +157,11 @@ java.util.concurrent.PriorityBlockingQueue
 javax.management.openmbean.TabularDataSupport
 ```
 
-Classes outside the JDK cannot use that method, so `maxarray` does not cover the arrays that they create, and a stream that declares a large length makes them reserve that much memory. Such a class protects itself by not creating an array of a declared length. Guava up to 24.1 created the array of `AtomicDoubleArray` for the length declared in its serialized form (CVE-2018-10237), and Guava 24.1.1 reads the elements into a builder that grows as they arrive [[10]](#references) [[11]](#references). In a test with Guava 24.1, an 87-byte stream that declared 100 million elements exhausted a 256 MiB heap despite `maxarray=1000`, as [`examples/java/filter-arrays`](../../../examples/java/filter-arrays/README.md) reproduces.
+Classes outside the JDK can't use that method, so `maxarray` doesn't cover the arrays that they create, and a stream that declares a large length makes them reserve that much memory. Such a class protects itself by not creating an array of a declared length. Guava up to 24.1 created the array of `AtomicDoubleArray` for the length declared in its serialized form (CVE-2018-10237), and Guava 24.1.1 reads the elements into a builder that grows as they arrive [[10]](#references) [[11]](#references). In a test with Guava 24.1, an 87-byte stream that declared 100 million elements exhausted a 256 MiB heap despite `maxarray=1000`, as [`examples/java/filter-arrays`](../../../examples/java/filter-arrays/README.md) reproduces.
 
 ## Techniques
 
-The table below lists the techniques of this repository and whether they apply to `jdk`. The Applicability section of each technique explains why, and the notes say briefly why a technique does not apply.
+The table below lists the techniques of this repository and whether they apply to `jdk`. The Applicability section of each technique explains why, and the notes say briefly why a technique doesn't apply.
 
 | Technique | Applies | Notes |
 |---|---|---|

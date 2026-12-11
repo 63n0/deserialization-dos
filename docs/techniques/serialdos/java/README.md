@@ -2,7 +2,7 @@
 title: SerialDOS on Java
 ---
 
-This page covers what SerialDOS on Java owes to the runtime alone: the classes that serve as nodes, how the graph is built, the cycle, and the countermeasures that do not depend on a serializer. The serializer pages cover the trampolines, the payload format, the measurements and the serializer's own countermeasures:
+This page covers what SerialDOS on Java owes to the runtime alone: the classes that serve as nodes, how the graph is built, the cycle, and the countermeasures that don't depend on a serializer. The serializer pages cover the trampolines, the payload format, the measurements, and the serializer's own countermeasures:
 
 - [`jdk`](jdk.md) (`java/jdk/serialdos`)
 
@@ -18,7 +18,7 @@ The [requirements](../README.md#requirements) are met as follows:
 
 ### Nodes
 
-Any collection whose hash code is computed from its elements on every call can serve as a node (see [Hashing and equality](../../../runtimes/java/README.md#hashing-and-equality)). This includes the sets and lists of `java.util`, such as `HashSet`, `ArrayList` and `LinkedList`, and the collections of other libraries that follow the same contracts. These classes are nodes on every serializer that rebuilds them.
+Any collection whose hash code is computed from its elements on every call can serve as a node (see [Hashing and equality](../../../runtimes/java/README.md#hashing-and-equality)). This includes the sets and lists of `java.util`, such as `HashSet`, `ArrayList`, and `LinkedList`, and the collections of other libraries that follow the same contracts. These classes are nodes on every serializer that rebuilds them.
 
 ### Building the graph
 
@@ -39,7 +39,7 @@ for (int level = 0; level < depth; level++) {
 }
 ```
 
-The graph is built from the root down, so that building it does not compute the exponential hash codes. Each set joins its parents while it holds at most its marker, and the levels below are added to it afterwards. The parents then keep it in a bucket chosen by its old hash code, which does not matter: a serialized collection records its elements, not its buckets, and the trampoline hashes every element again.
+The graph is built from the root down, so that building it doesn't compute the exponential hash codes. Each set joins its parents while it holds at most its marker, and the levels below are added to it afterwards. The parents then keep it in a bucket chosen by its old hash code, which doesn't matter: a serialized collection records its elements, not its buckets, and the trampoline hashes every element again.
 
 The markers are needed only under a hash-based collection, which keeps one of several equal elements, and the sets of a level are equal while they are being built. The original payload adds the string `"foo"` to one of its two new sets for the same reason [[1]](#references). Under lists, no marker is needed.
 
@@ -75,25 +75,25 @@ Rebuilding the root hashes `self`, every level of the resulting recursion hashes
 
 ## Mitigation
 
-On Java, a time limit stops the work when a separate process or checks inserted into the hash code methods enforce it. The application's own classes can avoid child-recursive methods and use hash tables keyed by identity, but the standard collections cannot, and the other measures depend on the serializer.
+On Java, a time limit stops the work when a separate process or checks inserted into the hash code methods enforce it. The application's own classes can avoid child-recursive methods and use hash tables keyed by identity, but the standard collections can't, and the other measures depend on the serializer.
 
 ### Avoiding child-recursive methods
 
-The application's own classes stop serving as nodes when their hash codes do not recurse into the objects they hold, for example when fields that hold collections are left out of `hashCode()`. The recursion then ends at such an object, whatever it contains.
+The application's own classes stop serving as nodes when their hash codes don't recurse into the objects they hold, for example when fields that hold collections are left out of `hashCode()`. The recursion then ends at such an object, whatever it contains.
 
-The standard collections cannot be changed in this way. The `Set` and `List` contracts define the hash code from the elements [[6]](#references) [[7]](#references), and the implementations in `java.util` recompute it on every call without caching [[3]](#references). The measure protects only if the serializer also rejects the standard collections as nodes.
+The standard collections can't be changed in this way. The `Set` and `List` contracts define the hash code from the elements [[6]](#references) [[7]](#references), and the implementations in `java.util` recompute it on every call without caching [[3]](#references). The measure protects only if the serializer also rejects the standard collections as nodes.
 
 ### Keying hash tables by identity
 
-`IdentityHashMap` compares keys by identity and calls no method of its keys when a serializer rebuilds it. An `IdentityHashMap` field in the application's own classes does not serve as a trampoline.
+`IdentityHashMap` compares keys by identity and calls no method of its keys when a serializer rebuilds it. An `IdentityHashMap` field in the application's own classes doesn't serve as a trampoline.
 
-The measure does not change the existing collections. The hash-based collections of `java.util` compare keys by equality, and an application cannot change how a serializer rebuilds them. `IdentityHashMap` also has different semantics [[4]](#references), so it cannot replace `HashSet` or `HashMap` in existing types, and the standard collections remain trampolines unless the serializer rejects them.
+The measure doesn't change the existing collections. The hash-based collections of `java.util` compare keys by equality, and an application can't change how a serializer rebuilds them. `IdentityHashMap` also has different semantics [[4]](#references), so it can't replace `HashSet` or `HashMap` in existing types, and the standard collections remain trampolines unless the serializer rejects them.
 
 ### Limiting the time
 
-A time limit stops the work on every Java version when a separate process enforces it, and inside the process when checks are inserted into the hash code methods. A timeout that only interrupts the deserializing thread does not stop it on any version, and `Thread.stop()`, which could, always throws from Java 20 on. The measurements below deserialized the payload of [`java/jdk/serialdos`](jdk.md) on Java 21, but they depend only on the runtime.
+A time limit stops the work on every Java version when a separate process enforces it, and inside the process when checks are inserted into the hash code methods. A timeout that only interrupts the deserializing thread doesn't stop it on any version, and `Thread.stop()`, which could, always throws from Java 20 on. The measurements below deserialized the payload of [`java/jdk/serialdos`](jdk.md) on Java 21, but they depend only on the runtime.
 
-**Cooperative cancellation** is how Java stops a running thread (see [Stopping a computation](../../../runtimes/java/README.md#stopping-a-computation)), and `AbstractSet.hashCode()` does not check for interruption. In the following fragment, `cancel(true)` interrupts the worker after the timeout [[8]](#references):
+**Cooperative cancellation** is how Java stops a running thread (see [Stopping a computation](../../../runtimes/java/README.md#stopping-a-computation)), and `AbstractSet.hashCode()` doesn't check for interruption. In the following fragment, `cancel(true)` interrupts the worker after the timeout [[8]](#references):
 
 ```java
 ExecutorService pool = Executors.newSingleThreadExecutor();
@@ -107,7 +107,7 @@ try {
 
 In a test with the original payload of depth 40, `cancel(true)` returned `true`, but the worker stayed runnable and used 4.9 seconds of CPU time in the following five seconds.
 
-**Forced termination** with `Thread.stop()` stops such a thread up to Java 19, as tests on Java 8, 11 and 17 confirmed. From Java 20, `Thread.stop()` always throws `UnsupportedOperationException` (see [Stopping a computation](../../../runtimes/java/README.md#stopping-a-computation)).
+**Forced termination** with `Thread.stop()` stops such a thread up to Java 19, as tests on Java 8, 11, and 17 confirmed. From Java 20, `Thread.stop()` always throws `UnsupportedOperationException` (see [Stopping a computation](../../../runtimes/java/README.md#stopping-a-computation)).
 
 **A separate process** that is killed after a time limit stops the work on every Java version. It costs a process start or a pool of worker processes, and the deserialized objects have to be passed back to the application in some other form.
 
@@ -115,8 +115,8 @@ In a test with the original payload of depth 40, `cancel(true)` returned `true`,
 
 - With the original payload of depth 40 and without weaving, the worker used 2,957 ms of CPU in the three seconds after the interrupt.
 - With weaving, it used 0 ms in the same period: the next `hashCode()` threw and the deserialization ended.
-- In a thread not created by the factory, weaving made no difference: it used 2,938 ms. The check skips threads other than the workers, so other code in the application is not affected.
-- With weaving and a payload of depth 60, `ArrayList` nodes were stopped (0 ms), while `CopyOnWriteArrayList` nodes were not (2,972 ms). That class is in `java.util.concurrent`, which the pointcut `java.util.*` does not match.
+- In a thread not created by the factory, weaving made no difference: it used 2,938 ms. The check skips threads other than the workers, so other code in the application isn't affected.
+- With weaving and a payload of depth 60, `ArrayList` nodes were stopped (0 ms), while `CopyOnWriteArrayList` nodes weren't (2,972 ms). That class is in `java.util.concurrent`, which the pointcut `java.util.*` doesn't match.
 
 The last case is the main limitation. The measure stops only the child-recursive methods that the pointcut names, and an attacker picks a node class outside it, including classes of third-party libraries on the class path. The pointcut has to cover every class with a content-based hash code that the serializer admits. The measure also changes the bytecode of `java.base`, which needs `--patch-module` (or a modified runtime image) from Java 9 on and has to be repeated for every JDK update. The overhead was within the variation between runs in this reproduction (deserializing a depth-22 payload took 171 to 233 ms woven against 177 to 208 ms unwoven), while the paper measured up to 37% on the DaCapo benchmarks [[2]](#references).
 
@@ -124,11 +124,11 @@ The last case is the main limitation. The measure stops only the child-recursive
 
 Five measures of the technique concern the serializer and are discussed on each serializer page.
 
-**[Not deserializing untrusted data](../README.md#not-deserializing-untrusted-data)** is the only measure that does not depend on the shape of the payload: [`jdk`](jdk.md#not-deserializing-untrusted-data).
+**[Not deserializing untrusted data](../README.md#not-deserializing-untrusted-data)** is the only measure that doesn't depend on the shape of the payload: [`jdk`](jdk.md#not-deserializing-untrusted-data).
 
-**[Rejecting shared references](../README.md#rejecting-shared-references)** depends on whether the serializer can be configured not to preserve them: [`jdk`](jdk.md#measures-that-jdk-does-not-offer).
+**[Rejecting shared references](../README.md#rejecting-shared-references)** depends on whether the serializer can be configured not to preserve them: [`jdk`](jdk.md#measures-that-jdk-doesnt-offer).
 
-**[Counting the paths](../README.md#counting-the-paths)** needs a hook that can inspect the whole graph before the collections are rebuilt: [`jdk`](jdk.md#measures-that-jdk-does-not-offer).
+**[Counting the paths](../README.md#counting-the-paths)** needs a hook that can inspect the whole graph before the collections are rebuilt: [`jdk`](jdk.md#measures-that-jdk-doesnt-offer).
 
 **[Restricting the classes](../README.md#restricting-the-classes)** depends on the serializer's type validation: [`jdk`](jdk.md#restricting-the-classes).
 

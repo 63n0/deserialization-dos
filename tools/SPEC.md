@@ -5,7 +5,7 @@ Every implementation of dsdos in `tools/` follows this specification, whatever i
 ## Principles
 
 - **Generate and test only.** dsdos writes payloads to files and can deserialize them locally. It never opens a network connection and never sends a payload anywhere.
-- **Same command line everywhere.** Subcommands, options, output formats and exit codes are identical across runtimes. Only the techniques and their parameters differ.
+- **Same command line everywhere.** Subcommands, options, output formats, and exit codes are identical across runtimes. Only the techniques and their parameters differ.
 - **The image is dsdos.** Each runtime is a Docker image whose entrypoint is dsdos. The wrapper `./dsdos` is a convenience; the image works without it.
 
 ## Layout
@@ -55,7 +55,7 @@ docker run --rm --network none -v "$PWD:/work" dsdos-java <subcommand> [options]
 - dsdos runs as a non-root user. To make output files belong to you, add `--user "$(id -u):$(id -g)"`.
 - For `test`, the recommended flags are `--network none --memory <size> --cpus <n>`. dsdos also enforces its own limits (see [`test`](#test)), so it stays bounded without them.
 
-Image tags and registry publishing are not decided yet.
+Image tags and registry publishing aren't decided yet.
 
 ## Identifiers
 
@@ -75,7 +75,7 @@ Every implementation offers the same four subcommands: `list` and `describe` rep
 list [--json]
 ```
 
-Lists the techniques the implementation supports: identifier, one-line summary and the path of its document.
+Lists the techniques the implementation supports: identifier, one-line summary, and the path of its document.
 
 ### `describe`
 
@@ -85,7 +85,7 @@ Lists the techniques the implementation supports: identifier, one-line summary a
 describe <id> [--json]
 ```
 
-Shows one technique: summary, parameters (name, type, default, meaning) and the path of its document.
+Shows one technique: summary, parameters (name, type, default, meaning), and the path of its document.
 
 A parameter has one of two types:
 
@@ -158,7 +158,7 @@ To introduce a new name, add it to this table in the same change. Technique-spec
 
 ## Output formats
 
-The JSON outputs of `list --json`, `describe --json` and `test` share one schema across runtimes. Their schema files belong in `tools/schema/` and are not written yet. A `test` result contains at least:
+The JSON outputs of `list --json`, `describe --json`, and `test` share one schema across runtimes. Their schema files belong in `tools/schema/` and aren't written yet. A `test` result contains at least:
 
 ```json
 {

@@ -33,7 +33,7 @@ Link to the runtime and serializer documents that describe these properties.
 <!--
 A bulleted list with one item per runtime and serializer pair.
 - Where it works: say so and link to the realization, e.g. [Java with jdk](java/jdk.md).
-- Where it does not: explain which requirement is not met.
+- Where it doesn't: explain which requirement isn't met.
 This is the only place that states applicability; runtime documents link here.
 -->
 
@@ -48,8 +48,8 @@ This is the only place that states applicability; runtime documents link here.
 ## Mitigation
 
 <!--
-Discuss each countermeasure in a subsection: first what it does and what it stops, then what it does not stop and when it breaks.
-Do not label countermeasures simply "effective" or "ineffective".
+Discuss each countermeasure in a subsection: first what it does and what it stops, then what it doesn't stop and when it breaks.
+Don't label countermeasures simply "effective" or "ineffective".
 -->
 
 ## References

@@ -5,7 +5,7 @@ title: <Technique name> on <Runtime> with <serializer>
 <!--
 Template for docs/techniques/<technique>/<runtime>/<serializer>.md.
 How the technique is realized with one serializer. What depends on the runtime alone belongs in
-README.md next to this file. Create this file only where the technique works; where it does not,
+README.md next to this file. Create this file only where the technique works; where it doesn't,
 explain why under Applicability in the technique's README.md.
 -->
 
@@ -44,7 +44,7 @@ Lab: [<lab>](../../../../labs/<runtime>/<lab>/README.md)
 <!--
 The technique's measures that concern this serializer (filters, configuration, alternative APIs),
 under the technique's subsection names and in the same order. For each: what it stops, what it
-does not stop, and when it breaks. After them, name the measures discussed on the runtime
+doesn't stop, and when it breaks. After them, name the measures discussed on the runtime
 level in one shared subsection, one paragraph each, led by the bold name linked to README.md.
 -->
 

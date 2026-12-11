@@ -31,16 +31,16 @@ and the standard classes, such as collections, that call methods of their elemen
 
 <!--
 Limits on depth, references, array length, bytes, etc., and how to configure them.
-Which allocations and structures each limit covers and which it does not (e.g. classes that allocate on their own),
+Which allocations and structures each limit covers and which it doesn't (e.g. classes that allocate on their own),
 and how the limits interact.
 -->
 
 ## Techniques
 
 <!--
-A table of the techniques with the columns Technique, Applies and Notes.
+A table of the techniques with the columns Technique, Applies, and Notes.
 Link the technique to its realization where it applies. Write "-" in the notes where it applies;
-where it does not, say briefly which requirement is not met. The Applicability section of the technique explains in full.
+where it doesn't, say briefly which requirement isn't met. The Applicability section of the technique explains in full.
 -->
 
 ## References

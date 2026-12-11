@@ -12,7 +12,7 @@ then the concrete classes that matter. Use a diagram where it is clearer than pr
 ## Object model
 
 <!--
-How objects, references and identity work; whether object graphs can share nodes and contain cycles;
+How objects, references, and identity work; whether object graphs can share nodes and contain cycles;
 how a graph with shared nodes differs in size from the tree it unfolds into.
 -->
 
@@ -30,7 +30,7 @@ which cache the result, and what a hash table does on collisions.
 ## Memory allocation
 
 <!--
-How arrays, strings and objects are allocated; which allocations are sized up front from a number;
+How arrays, strings, and objects are allocated; which allocations are sized up front from a number;
 what happens when the heap or a size limit is exhausted, and whether the process survives it.
 -->
 
