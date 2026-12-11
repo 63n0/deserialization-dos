@@ -1,7 +1,7 @@
 ---
 title: SerialDOS
 weight: 10
-source-commit: 41ff79d47849
+source-commit: 8e20e4998d3d
 ---
 
 ## 概要
@@ -125,7 +125,7 @@ SerialDOS は、外部と内部の両方から検出できます。外からは�
 
 ## 対策
 
-以下の対策は、手法のそれぞれ異なる要素に作用します。対象は、入力、child-recursive なメソッド、トランポリン、共有参照、クラス、処理の大きさと時間です。このうち、ペイロードの細部によらず効果があるのは2つです。信頼できないデータを逆直列化しないことと、時間を制限することです。ただし後者が効くのは、別のプロセスのように、上限で計算が実際に止まる場合だけです。対策のうち、SerialDOS を止めても関連する手法を止めないものには、その旨を注記します。
+以下の対策は、手法のそれぞれ異なる要素に作用します。対象は、入力、child-recursive なメソッド、トランポリン、共有参照、クラス、処理の大きさと時間、リクエストの頻度です。このうち、ペイロードの細部によらず効果があるのは2つです。信頼できないデータを逆直列化しないことと、時間を制限することです。ただし後者が効くのは、別のプロセスのように、上限で計算が実際に止まる場合だけです。対策のうち、SerialDOS を止めても関連する手法を止めないものには、その旨を注記します。
 
 ### 信頼できないデータを逆直列化しない
 
@@ -198,6 +198,12 @@ child-recursive なメソッドが共有されたノードを2回以上たどら
 
 利用できる対策は、処理系ごとに異なります。詳細は、[適用可能性](#適用可能性)に挙げた各処理系のページにあります。
 
+### リクエストの頻度を制限する
+
+クライアントが入力点に送れるリクエストの頻度と同時数を制限すると、1つのクライアントが引き起こせる処理量の合計を抑えられます[[6]](#参考文献)。これは、1つのペイロードの処理量を抑える対策、つまり[グラフの大きさを制限する](#グラフの大きさを制限する)ことと[時間を制限する](#時間を制限する)ことを補います。1つのリクエストがスレッドを占有できるのがその上限までになると、攻撃は数バイトを際限のない処理に増幅できなくなります。代わりに大量のリクエストを送る必要があり、それを頻度の制限が抑えます。
+
+頻度の制限だけでは役に立ちません。ペイロードごとの上限がなければ、1つのリクエストが攻撃者の選んだ時間だけスレッドを占有し、どの頻度の範囲内でも少数のリクエストでスレッドを使い切ります。また、制限はクライアントごとに、上限で抑えたコストに見合う値で設定する必要があります。多数のクライアントからのリクエストや、正当な利用者と共有されたクライアントからのリクエストは、そのまま入力点に届きます。
+
 ## 参考文献
 
 1. Wouter Coekaerts, *SerialDOS*, 2015: <https://gist.github.com/coekie/a27cc406fc9f3dc7a70d>
@@ -205,3 +211,4 @@ child-recursive なメソッドが共有されたノードを2回以上たどら
 3. GWT, `ServerSerializationStreamReader.java` (GWT RPC): <https://github.com/gwtproject/gwt/blob/main/user/src/com/google/gwt/user/server/rpc/impl/ServerSerializationStreamReader.java>
 4. GWT, `Collection_ServerCustomFieldSerializerBase.java` (GWT RPC): <https://github.com/gwtproject/gwt/blob/main/user/src/com/google/gwt/user/server/rpc/core/java/util/Collection_ServerCustomFieldSerializerBase.java>
 5. MDN Web Docs, *Map*, セクション「Key equality」: <https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Map#key_equality>
+6. OWASP API Security Top 10 2023, *API4:2023 Unrestricted Resource Consumption*: <https://github.com/OWASP/API-Security/blob/master/editions/2023/en/0xa4-unrestricted-resource-consumption.md>
