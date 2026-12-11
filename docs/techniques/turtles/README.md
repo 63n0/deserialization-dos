@@ -34,7 +34,7 @@ The cycle has to be complete when the trampoline calls the child-recursive metho
 
 ### Child-recursive method
 
-Invoking the method on a collection invokes it on the elements of the collection, as for [SerialDOS](../serialdos/README.md#child-recursive-method). Here the method also has no guard against an object on its current path: it doesn't mark the objects on its current path, and so it follows the cycle until it reaches the limit of the stack. Any class with such a hash code can serve as a node of the cycle, sets and lists alike.
+Invoking the method on a collection invokes it on the elements of the collection, as for [SerialDOS](../serialdos/README.md#child-recursive-method). Here the method also doesn't mark the objects on its current path, so it follows the cycle until it reaches the limit of the stack. Any class with such a hash code can serve as a node of the cycle, sets and lists alike.
 
 Unlike SerialDOS, the technique doesn't need a method that visits every path, and remembering the result of a node doesn't stop it: the node on the cycle has no result yet when the recursion comes back to it.
 
