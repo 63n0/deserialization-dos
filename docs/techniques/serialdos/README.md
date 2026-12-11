@@ -57,13 +57,33 @@ Other runtimes and serializers are not documented yet.
 
 The payload exhausts CPU time on the thread that deserializes it, at a cost the attacker chooses. With width 2, each level doubles the work and adds a constant number of references to the payload. On Java, a depth in the twenties already takes seconds, and depth 100 does not finish. A cycle multiplies the cost further.
 
-The thread stays busy without failing or logging anything. Each request that carries the payload occupies one more thread and one more CPU core. On Jenkins/Tomcat and JBoss, both on Java, a handful of such requests caused a lasting degradation of service [[2]](#references).
+The thread stays busy without failing or logging anything. Each request that carries the payload occupies one more thread and one more CPU core.
 
 ## Detection
 
-For a tester, an affected entry point shows as a request that does not complete while the server process uses a full CPU core per pending request and its memory use stays unchanged. A thread dump shows the busy threads deep in hash code computations called from the deserialization of a collection. With a cycle, the request may instead end in a stack overflow error after a long delay.
+### Black-box testing
 
-For a developer, the first question is whether untrusted data reaches a deserializer that can rebuild hash-based collections. The second is what that deserializer allows: which classes it instantiates, how deep and how many references it accepts, and how long a single call may run.
+A black-box test first confirms that an entry point deserializes, then sends payloads of increasing cost and watches the response time. The payload keeps a thread busy after the response has timed out, so the test has to raise the cost in small steps and stop as soon as the trend is clear.
+
+1. **Confirm deserialization.** Look for serialized data in requests, cookies, parameters and headers; each serializer has a recognizable format (on Java, a stream starts with the bytes `AC ED 00 05`, which is `rO0AB` in Base64; see [How deserialization works](../../runtimes/java/jdk.md#how-deserialization-works)). Then send a well-formed payload of negligible cost, such as a SerialDOS graph a few levels deep. Compare the response with the one for malformed data. A different response, or an error that names the serializer, shows that the entry point reads the data.
+2. **Raise the cost in small steps.** With width 2, every level doubles the work, so a step of one or two levels doubles or quadruples the response time on an affected entry point. Start from a depth whose cost is lost in the noise of the response time (on Java, about 15) and measure a baseline. Then add one or two levels at a time. Stop at the first depth that adds a clear, repeatable delay: deeper payloads only occupy the target longer.
+3. **Adapt to the countermeasures.** A payload that is rejected quickly, or whose delay stops growing, meets a countermeasure. Vary the parts that the countermeasure sees:
+   - The node and trampoline classes against a class allowlist.
+   - A larger width and a smaller depth against a depth limit.
+   - Fewer objects per level against a reference limit.
+   - [A cycle](#amplification-with-a-cycle) against limits that still leave a few levels.
+
+   The [tools](../../../tools/README.md) expose these choices as parameters.
+
+Where the server can be observed, it confirms the result. While a payload is being processed, the process uses a full CPU core per pending request and its memory use stays unchanged. A thread dump shows threads deep in hash code computations called from the deserialization of a collection. With a cycle, the request may instead end in a stack overflow error after a long delay.
+
+### White-box review
+
+A white-box review starts from the places where untrusted data reaches a deserializer that can rebuild hash-based collections, and checks, in order, which classes it admits, which limits it applies and whether its time limit stops the work.
+
+1. **Classes.** The deserializer is affected if it admits a trampoline and a node. Starting from the standard library, look for a hash-based set or map, and for a collection whose hash code is computed from its contents and that can hold shared references. Then look at third-party and application classes: a data class whose hash code is computed from fields that hold collections or other data classes is a node, and a class that puts its contents into a hash table during rebuilding is a trampoline. On Java, the [allowlists on the Java page](java.md#class-allowlists) show how small an admitting allowlist can be.
+2. **Limits.** Check which limits apply to the entry point: depth, number of objects and references, and size. Then check whether they hold against the variations above: a wider graph against a depth limit, fewer objects per level against a reference limit, and a cycle against both. Running the tools' `test` with the same limits shows what passes.
+3. **Time limits.** If the entry point relies on a timeout, check that the deserializing thread actually stops. Run a payload that exceeds the timeout and watch the CPU use of the process after the timeout has fired: a thread that keeps a core busy has not been stopped (see [Limiting the time](#limiting-the-time)).
 
 ## Mitigation
 

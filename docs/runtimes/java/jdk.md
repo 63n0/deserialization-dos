@@ -6,7 +6,7 @@ The serialization built into the JDK: `java.io.ObjectOutputStream` writes object
 
 ## How deserialization works
 
-The stream describes the classes of the objects it contains, and `ObjectInputStream.readObject` creates instances of those classes and fills in their fields. An object that occurs more than once in the graph is written once; later occurrences are back-references to it. Shared references and cycles thus survive a round trip, and the stream grows with the number of objects and references, not with the number of paths through the graph.
+A stream starts with the bytes `AC ED 00 05` (`STREAM_MAGIC` and `STREAM_VERSION`), which is `rO0AB` in Base64 [[4]](#references). The stream describes the classes of the objects it contains, and `ObjectInputStream.readObject` creates instances of those classes and fills in their fields. An object that occurs more than once in the graph is written once; later occurrences are back-references to it. Shared references and cycles thus survive a round trip, and the stream grows with the number of objects and references, not with the number of paths through the graph.
 
 Objects are read depth first. When an object's fields or contents include other objects, those are read, completely, before the reading of the enclosing object continues.
 

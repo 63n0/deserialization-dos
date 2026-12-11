@@ -24,7 +24,11 @@
         "type of"
       ]
     },
-    "terminology": true,
+    "terminology": {
+      "exclude": [
+        "(?<=(?:\\w+[^.?!])? )base64\\b"
+      ]
+    },
     "en-capitalization": {
       "allowHeading": true,
       "allowLists": true,
