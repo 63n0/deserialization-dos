@@ -6,10 +6,8 @@ contentDir = "build/content"
 defaultContentLanguage = "en"
 disableKinds = ["taxonomy", "term", "rss"]
 enableRobotsTXT = true
-staticDir = ["static", "build/static"]
 
 [params]
-mermaidVersion = "12.4.1"
 repoURL = "https://github.com/63n0/Deserialization-DoS"
 
 [languages.en]
