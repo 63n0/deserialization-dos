@@ -1,6 +1,6 @@
 # Style guide
 
-This guide fixes the terms used in `docs/`, `README.md` and `README.ja.md`, and records why each was chosen. It complements [`AGENTS.md`](../AGENTS.md), which states the rules for structure and style; it is not part of the published site. Where a term is also enforced by textlint, the rule lives in [`prh.en.yml`](../prh.en.yml) or [`prh.ja.yml`](../prh.ja.yml); add it there too when it can be checked mechanically.
+This guide fixes the terms used in `docs/`, `README.md`, and `README.ja.md`, and records why each was chosen. It complements [`AGENTS.md`](../AGENTS.md), which states the rules for structure and style; it isn't part of the published site. Where a term is also enforced by textlint, the rule lives in [`prh.en.yml`](../prh.en.yml) or [`prh.ja.yml`](../prh.ja.yml); add it there too when it can be checked mechanically.
 
 The tables list, for each concept, the variants to avoid, the term the specification or official documentation uses, the term this repository uses, and the reason. Where this repository deviates from the official term, the reason says why. Add a row before using a new term for a concept that already has one, or a term that an official document translates differently.
 
@@ -9,7 +9,7 @@ The tables list, for each concept, the variants to avoid, the term the specifica
 The official terms below were taken from these documents:
 
 - **Java (English)**: the Javadoc of `java.io.ObjectInputFilter` and `java.io.ObjectInputStream` in the OpenJDK source, and the Java SE Core Libraries guide, *Serialization Filtering* (<https://docs.oracle.com/en/java/javase/21/core/serialization-filtering1.html>).
-- **Java (Japanese)**: the Japanese Java SE 21 API documentation (<https://docs.oracle.com/javase/jp/21/docs/api/>) and the Japanese guide, シリアライズ・フィルタリング (<https://docs.oracle.com/javase/jp/21/core/serialization-filtering1.html>). Oracle's Japanese documents are not consistent with each other: the API documentation says 直列化復元, the guide デシリアライズ.
+- **Java (Japanese)**: the Japanese Java SE 21 API documentation (<https://docs.oracle.com/javase/jp/21/docs/api/>) and the Japanese guide, シリアライズ・フィルタリング (<https://docs.oracle.com/javase/jp/21/core/serialization-filtering1.html>). Oracle's Japanese documents aren't consistent with each other: the API documentation says 直列化復元, the guide デシリアライズ.
 - **Techniques**: Dietrich et al., *Evil Pickles: DoS Attacks Based on Object-Graph Engineering*, ECOOP 2017 (<https://doi.org/10.4230/LIPIcs.ECOOP.2017.10>).
 - **English usage**: the Google developer documentation style guide (<https://developers.google.com/style>), with American spelling as it prescribes. Its rules are encoded for the Vale linter in the `Google` package (<https://github.com/errata-ai/Google>); the rules ported to textlint follow that package.
 - **Japanese orthography**: 公用文作成の考え方 (2022, <https://www.bunka.go.jp/seisaku/bunkashingikai/kokugo/hokoku/pdf/93731901_01.pdf>) and the Cabinet notices it builds on, such as 常用漢字表 and 外来語の表記.
@@ -74,11 +74,11 @@ These terms apply to the Japanese documents. The Japanese term for a concept abo
 
 Loanwords follow 外来語の表記 (1991 Cabinet notice) for small kana and 公用文作成の考え方 for ヴ, but deviate from both for long vowel marks. The local textlint rule [`katakana-orthography`](../textlint-rules/katakana-orthography/index.js) checks all three, and prh checks the long vowel marks inside compounds.
 
-**Small kana** appear only in the combinations of the first and second tables of 外来語の表記, such as ファ, ティ, ジェ and ウェ (ミドルウェア). 公用文作成の考え方 prefers the first table and does not use combinations outside the two tables.
+**Small kana** appear only in the combinations of the first and second tables of 外来語の表記, such as ファ, ティ, ジェ, and ウェ (ミドルウェア). 公用文作成の考え方 prefers the first table and doesn't use combinations outside the two tables.
 
-**ヴ** is not used; the バ row is written instead. 公用文作成の考え方 allows ヴ under the second table but asks that it not be used without need, since Japanese rarely pronounces it.
+**ヴ** isn't used; the バ row is written instead. 公用文作成の考え方 allows ヴ under the second table but asks that it not be used without need, since Japanese rarely pronounces it.
 
-**Long vowel marks** at the end of a word of three or more morae are dropped: サーバ, ワーカ, フィルタ, メモリ, ライブラリ. Words of one or two morae keep them: キー, エラー. A mora is a kana other than a small ァィゥェォャュョ, and ー, ッ and ン each count as one. 外来語の表記 and 公用文作成の考え方 write the mark (コンピューター, カテゴリー); this repository drops it instead, as the Japanese Java SE documentation does and as has long been common in technical writing, so that the terms match the official Java terms (フィルタ, ファクトリ, インタフェース). Exceptions are listed in the rule's `allow` option with a reason:
+**Long vowel marks** at the end of a word of three or more morae are dropped: サーバ, ワーカ, フィルタ, メモリ, ライブラリ. Words of one or two morae keep them: キー, エラー. A mora is a kana other than a small ァィゥェォャュョ, and ー, ッ, and ン each count as one. 外来語の表記 and 公用文作成の考え方 write the mark (コンピューター, カテゴリー); this repository drops it instead, as the Japanese Java SE documentation does and as has long been common in technical writing, so that the terms match the official Java terms (フィルタ, ファクトリ, インタフェース). Exceptions are listed in the rule's `allow` option with a reason:
 
 | Word | Why it keeps the mark |
 |---|---|
@@ -88,7 +88,7 @@ Loanwords are written without a middle dot (オブジェクトグラフ, not オ
 
 ## Google developer documentation style guide
 
-The English documents follow the Google developer documentation style guide for spelling, word choice and punctuation. The table lists the rules that textlint checks and where each is configured.
+The English documents follow the Google developer documentation style guide for spelling, word choice, and punctuation. The table lists the rules that textlint checks and where each is configured.
 
 | Rule | Checked by |
 |---|---|
@@ -99,26 +99,25 @@ The English documents follow the Google developer documentation style guide for 
 | No words that date the text (currently, latest, soon) | `banned-words` |
 | Commas and periods inside quotation marks | `banned-words` |
 | Sentence case for headings | `en-capitalization` |
+| Negation contractions (isn't, doesn't, can't) | prh |
 
-This repository departs from the guide in these points:
+Two rules change the most text. **Negation contractions** (isn't, doesn't, can't) are used throughout, because a reader who scans can miss the not in is not; to stress a negation, write it in italics. **A serial comma** goes before and or or in a list of three or more items (zones, regions, and multi-regions), because without it the last two items can read as one.
 
-- **Contractions** are not used, and **lists of three or more items** do not take a comma before and or or (no serial comma). The guide recommends both; this repository has written without them so far.
+Some choices apply the guide rather than depart from it. **application** stays, as the word list allows for complex software such as servers. **killed** stays where it names what the operating system does to a process, since the word list only asks to avoid kill when possible. **JVM, JDK, and JRE** aren't spelled out, because the guide spells out only abbreviations that are likely to be unfamiliar to the audience and every page that uses them is about Java; other abbreviations are spelled out on first use on each page, for example JDK Enhancement Proposal (JEP) 290.
 
-Some choices apply the guide rather than depart from it. **application** stays, as the word list allows for complex software such as servers. **killed** stays where it names what the operating system does to a process, since the word list only asks to avoid kill when possible. **JVM, JDK and JRE** are not spelled out, because the guide spells out only abbreviations that are likely to be unfamiliar to the audience and every page that uses them is about Java; other abbreviations are spelled out on first use on each page, for example JDK Enhancement Proposal (JEP) 290.
-
-The other rules are left to review, because a pattern cannot tell when they apply. Examples are preferring the active voice, using will only for an action that happens later, spelling out numbers from zero through nine except technical quantities such as a width or a depth, starting the text after a colon in lowercase, using parentheses and semicolons sparingly, avoiding etc., and spelling out an unfamiliar abbreviation on its first use on a page.
+The other rules are left to review, because a pattern can't tell when they apply. Examples are the serial comma, which a pattern can't tell from a comma between clauses, preferring the active voice, using will only for an action that happens later, spelling out numbers from zero through nine except technical quantities such as a width or a depth, starting the text after a colon in lowercase, using parentheses and semicolons sparingly, avoiding etc., and spelling out an unfamiliar abbreviation on its first use on a page.
 
 ## 公用文作成の考え方
 
 The Japanese documents follow 公用文作成の考え方 as explanatory documents for general readers (解説・広報等). The table lists the rules that textlint checks and where each is configured.
 
-Where a word can be written in kana or in kanji, the jōyō table decides: if it gives the kanji with that reading, write the kanji (掛かる, 関わる), unless 公用文作成の考え方 writes the word in kana, as it does for formal nouns, auxiliary verbs and some adverbs and conjunctions (こと, とき, ていく, ただし). When the synonym check finds both spellings in a document, add the word to prh.ja.yml following this rule. Words whose kana form is also correct in another use are left to review instead: さらに is 更に as an adverb but stays in kana as a conjunction, and 〜し得る is not checked because え and うる also occur inside other words.
+Where a word can be written in kana or in kanji, the jōyō table decides: if it gives the kanji with that reading, write the kanji (掛かる, 関わる), unless 公用文作成の考え方 writes the word in kana, as it does for formal nouns, auxiliary verbs, and some adverbs and conjunctions (こと, とき, ていく, ただし). When the synonym check finds both spellings in a document, add the word to prh.ja.yml following this rule. Words whose kana form is also correct in another use are left to review instead: さらに is 更に as an adverb but stays in kana as a conjunction, and 〜し得る isn't checked because え and うる also occur inside other words.
 
 | Rule | Checked by |
 |---|---|
 | Kanji only from the jōyō list | local rule `joyo-kanji` |
 | A word in kanji where the jōyō table gives its reading, unless one of the rules below writes it in kana | prh for each word; `@textlint-ja/no-synonyms` (Sudachi synonym dictionary) finds both spellings in one document |
-| Formal nouns, auxiliary verbs and other words in kana (こと, とき, ていく, ない, できる, ほか) | `ja-hiragana-keishikimeishi`, `ja-hiragana-hojodoushi`, prh |
+| Formal nouns, auxiliary verbs, and other words in kana (こと, とき, ていく, ない, できる, ほか) | `ja-hiragana-keishikimeishi`, `ja-hiragana-hojodoushi`, prh |
 | Conjunctions and adverbs in kanji (及び, 又は, 並びに, 若しくは, 例えば, 既に, 全て) | prh |
 | Small kana, ヴ | local rule `katakana-orthography` |
 | Commas in numbers of four or more digits, except years | `banned-words` |
@@ -139,9 +138,9 @@ This repository departs from 公用文作成の考え方 in these points:
 
 - **Long vowel marks** are dropped at the end of a word of three or more morae (see [Katakana](#katakana)).
 - **Sentence length** is limited to 100 characters. 公用文作成の考え方 suggests checking a sentence once it reaches 50 to 60 characters; that is a prompt for review, not a limit.
-- **脆弱** is allowed in 脆弱性 and 脆弱な, as the established term for a vulnerability, although 脆 is not a jōyō kanji.
+- **脆弱** is allowed in 脆弱性 and 脆弱な, as the established term for a vulnerability, although 脆 isn't a jōyō kanji.
 - **Numbers counted with つ** are written in Arabic numerals (1つ, 2つ), not in kanji (一つ, 二つ), as the maintainer prefers; the preset rule `arabic-kanji-numbers` of `preset-ja-technical-writing` checks this.
 
-**Okurigana** follow the main rule (本則) of 送り仮名の付け方, also for the 186 compound nouns that official notices write without okurigana (呼び出し, 組み合わせ, not 呼出し, 組合せ). 公用文作成の考え方 allows this in explanatory documents for general readers; it is not a departure.
+**Okurigana** follow the main rule (本則) of 送り仮名の付け方, also for the 186 compound nouns that official notices write without okurigana (呼び出し, 組み合わせ, not 呼出し, 組合せ). 公用文作成の考え方 allows this in explanatory documents for general readers; it isn't a departure.
 
-The other rules cannot be checked mechanically and are left to review. Examples are using から for a starting point and より only for comparisons, putting three or more parallel items into a list, keeping one point per sentence, placing a modifier next to what it modifies, and ending a sentence inside parentheses with 。 before the closing parenthesis.
+The other rules can't be checked mechanically and are left to review. Examples are using から for a starting point and より only for comparisons, putting three or more parallel items into a list, keeping one point per sentence, placing a modifier next to what it modifies, and ending a sentence inside parentheses with 。 before the closing parenthesis.

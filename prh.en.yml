@@ -52,3 +52,15 @@ rules:
     pattern: /\bopen-source\b/i
   - expected: regular expression
     pattern: /\bregex(?:es)?\b/i
+  # Negation contractions, as the Google style guide recommends. To stress a
+  # negation, write it in italics instead (is *not*).
+  - expected: $1n't
+    pattern: /\b(is|are|was|were|does|do|did|has|have|had|could|should|would)\snot\b/
+  - expected: $1n't
+    pattern: /\b(Is|Are|Was|Were|Does|Do|Did|Has|Have|Had|Could|Should|Would)\snot\b/
+  - expected: can't
+    pattern: /\bcannot\b/
+  - expected: Can't
+    pattern: /\bCannot\b/
+  - expected: won't
+    pattern: /\bwill not\b/
