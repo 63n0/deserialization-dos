@@ -63,6 +63,26 @@
       "maxColumns": 7,
       "maxCellLength": 100
     },
-    "no-block-after-heading": true
+    "no-block-after-heading": true,
+    "banned-words": {
+      "words": [
+        {
+          "pattern": "\\b(?:sees|tells)\\b",
+          "message": "Do not attribute human qualities to software; say what it receives, counts or determines (Google developer documentation style guide)."
+        },
+        {
+          "pattern": "\\b(?:currently|latest)\\b|(?<!as )\\bsoon\\b",
+          "message": "Avoid words that date the text; state the version or condition instead (Google developer documentation style guide)."
+        },
+        {
+          "pattern": "\\bwill\\b",
+          "message": "Use the present tense (Google developer documentation style guide)."
+        },
+        {
+          "pattern": "\\\"[^\\\"]+\\\"[.,?]",
+          "message": "Put commas and periods inside quotation marks, unless the quoted text is code or a literal value (then use a code span) (Google developer documentation style guide)."
+        }
+      ]
+    }
   }
 }

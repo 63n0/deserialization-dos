@@ -11,6 +11,7 @@ The official terms below were taken from these documents:
 - **Java (English)**: the Javadoc of `java.io.ObjectInputFilter` and `java.io.ObjectInputStream` in the OpenJDK source, and the Java SE Core Libraries guide, *Serialization Filtering* (<https://docs.oracle.com/en/java/javase/21/core/serialization-filtering1.html>).
 - **Java (Japanese)**: the Japanese Java SE 21 API documentation (<https://docs.oracle.com/javase/jp/21/docs/api/>) and the Japanese guide, シリアライズ・フィルタリング (<https://docs.oracle.com/javase/jp/21/core/serialization-filtering1.html>). Oracle's Japanese documents are not consistent with each other: the API documentation says 直列化復元, the guide デシリアライズ.
 - **Techniques**: Dietrich et al., *Evil Pickles: DoS Attacks Based on Object-Graph Engineering*, ECOOP 2017 (<https://doi.org/10.4230/LIPIcs.ECOOP.2017.10>).
+- **English usage**: the Google developer documentation style guide (<https://developers.google.com/style>), with American spelling as it prescribes. Its rules are encoded for the Vale linter in the `Google` package (<https://github.com/errata-ai/Google>); the rules ported to textlint follow that package.
 - **Japanese orthography**: 公用文作成の考え方 (2022, <https://www.bunka.go.jp/seisaku/bunkashingikai/kokugo/hokoku/pdf/93731901_01.pdf>) and the Cabinet notices it builds on, such as 常用漢字表 and 外来語の表記.
 
 ## English
@@ -84,6 +85,30 @@ Loanwords follow 外来語の表記 (1991 Cabinet notice) for small kana and 公
 | ラッパー | ラッパ reads as the trumpet |
 
 Loanwords are written without a middle dot (オブジェクトグラフ, not オブジェクト・グラフ).
+
+## Google developer documentation style guide
+
+The English documents follow the Google developer documentation style guide for spelling, word choice and punctuation. The table lists the rules that textlint checks and where each is configured.
+
+| Rule | Checked by |
+|---|---|
+| American spelling (serialization, behavior) | `common-misspellings`, prh for the -ise forms |
+| Word list: preceding for above, email, filename, open source, regular expression, to for in order to | prh |
+| for example, that is, and so on instead of e.g., i.e., etc. | prh |
+| No human qualities for software (sees, tells) | `banned-words` |
+| No words that date the text (currently, latest, soon) | `banned-words` |
+| Present tense, not will | `banned-words` |
+| Commas and periods inside quotation marks | `banned-words` |
+| Sentence case for headings | `en-capitalization` |
+
+This repository departs from the guide in these points:
+
+- **application** stays, instead of app. The documents mean server-side programs, as the Javadoc and the advisories they cite do; app suggests a mobile or desktop program.
+- **killed** and **terminate** stay where they name what the operating system or the JVM does to a process.
+- **JVM, JDK and JRE** are not spelled out. Every page that uses them is about Java, and their readers know them. Other abbreviations are spelled out on first use on each page, for example JDK Enhancement Proposal (JEP) 290.
+- **Contractions** are not used, and **lists of three or more items** do not take a comma before and or or (no serial comma). The guide recommends both; this repository has written without them so far.
+
+The other rules are left to review, because a pattern cannot tell when they apply. Examples are preferring the active voice, using parentheses and semicolons sparingly, and spelling out an abbreviation on its first use on a page.
 
 ## 公用文作成の考え方
 
