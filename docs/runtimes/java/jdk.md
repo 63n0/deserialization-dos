@@ -53,7 +53,7 @@ Many collections of the standard library rebuild their internal structure from t
 | `IdentityHashMap`, `Collections$SingletonSet` | None |
 | `ArrayList`, `LinkedList`, `Vector`, `ArrayDeque` | None |
 
-\* `TreeMap` orders its entries by comparing their keys, but its deserialization assumes that the stream is already sorted and builds the tree without comparing [[14]](#references). Comparisons run only when the application operates on it as a map after deserialization.
+\* `TreeMap` and `TreeSet` order their entries by comparing their keys, but their deserialization assumes that the stream is already sorted and builds the tree without comparing [[14]](#references). Comparisons run only when the application operates on them as a map or a set after deserialization.
 
 The hash-based collections call `hashCode()` because they rebuild their hash table, and `equals()` when two elements have the same hash code. `HashSet.readObject`, for example, creates an empty `HashMap` (or `LinkedHashMap` for a `LinkedHashSet`) and reads the elements one by one, putting each into the map [[7]](#references).
 
@@ -73,7 +73,7 @@ Serialization filters were added by JEP 290 [[1]](#references) and extended by J
 
 ### Filters
 
-JEP 290 added the `java.io.ObjectInputFilter` interface (on Java 8, `sun.misc.ObjectInputFilter`). `ObjectInputStream` consults a filter for each class read from the stream, for each array (with its length), for each back-reference, and for each array that a class asks it to check in `readObject` (see [Arrays that a class checks](#arrays-that-a-class-checks)). Each call also reports the current nesting depth, the number of references and the number of bytes read so far.
+JEP 290 added the `java.io.ObjectInputFilter` interface (on Java 8, `sun.misc.ObjectInputFilter`). `ObjectInputStream` consults a filter for each class read from the stream, for each array (with its length), for each back-reference, and for each array that a class creates during deserialization and asks it to check (see [Arrays that classes create](#arrays-that-classes-create)). Each call also reports the current nesting depth, the number of references and the number of bytes read so far.
 
 The filter returns one of three statuses [[6]](#references): `ALLOWED`, `REJECTED` or `UNDECIDED`. Only `REJECTED` stops the deserialization, by making `readObject` throw `java.io.InvalidClassException`. `UNDECIDED` means that the filter takes no decision, and `ObjectInputStream` then reads the object as if it were allowed.
 
@@ -94,9 +94,9 @@ A pattern is a list of elements separated by `;` [[5]](#references). The first e
 
 An array matches an element by its element type. The filter does not check strings against the elements.
 
-### Arrays that a class checks
+### Arrays that classes create
 
-A pattern has to allow the arrays that classes check, too. Some collections ask the filter to check an array in their `readObject`, before they create it (see [Complexity limits](#complexity-limits)), and the filter matches the array by its element type.
+Some collections ask the filter to check an array in their `readObject`, before they create it (see [Complexity limits](#complexity-limits)). The filter matches this array by its element type too, so a pattern has to allow that type as well.
 
 `HashSet.readObject` checks an array of `java.util.Map$Entry`, sized for the hash table that it creates next, even when the set is empty. The pattern `java.util.HashSet;!*` thus rejects every `HashSet`, and `java.util.HashSet;java.util.Map$Entry;!*` accepts it.
 
@@ -145,11 +145,11 @@ Classes outside the JDK cannot use that method, so `maxarray` does not cover the
 
 ## Techniques
 
-The table below lists the techniques of this repository and whether they apply to `jdk`. The Applicability section of each technique explains why.
+The table below lists the techniques of this repository and whether they apply to `jdk`. The Applicability section of each technique explains why, and the notes say briefly why a technique does not apply.
 
 | Technique | Applies | Notes |
 |---|---|---|
-| [SerialDOS](../../techniques/serialdos/java/jdk.md) (`java/jdk/serialdos`) | [Yes](../../techniques/serialdos/README.md#applicability) | The `readObject` of the hash-based collections and the `readResolve` of `CollSer` serve as trampolines |
+| [SerialDOS](../../techniques/serialdos/java/jdk.md) (`java/jdk/serialdos`) | Yes | |
 
 ## References
 
