@@ -147,11 +147,11 @@ Besides the collections themselves, an allowlist has to admit the classes that e
 - `ArrayList`, `Vector`, and `CopyOnWriteArrayList` make the filter check an array of `java.lang.Object`. `LinkedList` doesn't.
 - `ConcurrentHashMap` shows the filter `ConcurrentHashMap$Segment`, an array of it, and the classes of `ReentrantLock`, which its serialized form contains for compatibility.
 
-Rejecting these array classes doesn't help. Without `java.util.Map$Entry` or `java.lang.Object`, the preceding allowlists reject the payload, but they also reject every legitimate stream that contains a `HashSet`, a `HashMap`, or an `ArrayList`. In effect, they no longer admit those collections. The allowlist stops SerialDOS only when it admits no hash-based set or map at all, or no collection whose hash code depends on its contents.
+Rejecting these array classes doesn't stop the payload. Without `java.util.Map$Entry` or `java.lang.Object`, the preceding allowlists reject the payload, but they also reject every legitimate stream that contains a `HashSet`, a `HashMap`, or an `ArrayList`. In effect, they no longer admit those collections. The allowlist stops SerialDOS only when it admits no hash-based set or map at all, or no collection whose hash code depends on its contents.
 
 ### Limiting the size of the graph
 
-JDK Enhancement Proposal (JEP) 290 lets a filter limit the nesting depth (`maxdepth`), the number of references (`maxrefs`), and the size of the stream (`maxbytes`) (see [Complexity limits](../../../runtimes/java/jdk.md#complexity-limits)). Against SerialDOS, `maxdepth` and `maxrefs` bound the work only together, and only when they are far lower than ordinary data needs.
+JDK Enhancement Proposal (JEP) 290 lets a filter limit the nesting depth (`maxdepth`), the number of references (`maxrefs`), and the size of the stream (`maxbytes`) (see [Complexity limits](../../../runtimes/java/jdk.md#complexity-limits)). Against SerialDOS, `maxdepth` and `maxrefs` bound the work only together, and only when they are lower than ordinary data needs.
 
 To the filter, a payload of depth $n$ is nested $n + 1$ levels deep. A cycle adds one level, and `Vector` nodes double the depth because `Vector` writes its element array as an object. For width 2, the filter counts five references per level (see [Observed results](#observed-results)).
 
@@ -167,7 +167,7 @@ Combined limits bound the work to the largest graph that fits under both, multip
 - `maxdepth=15;maxrefs=500` admitted width 3 at depth 13 with a cycle, which didn't finish within 60 seconds.
 - `maxdepth=10;maxrefs=10000` admitted width 16 at depth 9 even without a cycle, which didn't finish within 20 seconds.
 
-Only the first combination kept the cost below one second, and it rejects any stream nested deeper than ten levels or with more than a hundred objects and references. Limits have to be chosen per entry point, from the largest legitimate stream it receives, and checked with a cycle. Catching `StackOverflowError` doesn't help, because the error comes after the work.
+Only the first combination kept the cost below one second, and it rejects any stream nested deeper than ten levels or with more than a hundred objects and references. Limits have to be chosen per entry point, from the largest legitimate stream it receives, and checked with a cycle. Catching `StackOverflowError` doesn't bound the work, because the error comes after the work.
 
 A size limit (`maxbytes`) isn't effective. The payload is small, and the inner collections are hashed while the rest of the stream is still being read: with `maxbytes=1500`, the original payload of depth 28 was rejected only after about one second of computation.
 

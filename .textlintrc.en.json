@@ -81,6 +81,22 @@
         {
           "pattern": "\\bvia\\b",
           "message": "Do not use via; say through, by or by using (Google developer documentation style guide)."
+        },
+        {
+          "pattern": "(?<!\\battackers?\\b[^.\\n]*)\\bexploit(?:s|ed|ing)?\\b",
+          "message": "Avoid evaluative words; say uses or relies on, unless the attacker is the subject (see Neutral wording in the style guide)."
+        },
+        {
+          "pattern": "\\bcheap(?:ly|er|est)?\\b",
+          "message": "Avoid evaluative words; say what the operation does instead (see Neutral wording in the style guide)."
+        },
+        {
+          "pattern": "\\bfar (?:fewer|smaller|lower|larger|higher|more|less|greater|below|above)\\b",
+          "message": "Do not intensify a comparison; drop far or give the numbers (see Neutral wording in the style guide)."
+        },
+        {
+          "pattern": "\\b(?:help|helps|helped|helping|harm|harms|harmful)\\b",
+          "message": "Avoid evaluative words; say what the measure stops, bounds or affects (see Neutral wording in the style guide)."
         }
       ]
     }

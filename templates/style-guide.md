@@ -86,6 +86,30 @@ Loanwords follow 外来語の表記 (1991 Cabinet notice) for small kana and 公
 
 Loanwords are written without a middle dot (オブジェクトグラフ, not オブジェクト・グラフ).
 
+## Neutral wording
+
+The documents describe what a runtime or a payload does, not how the writer feels about it. Words that judge, dramatize, or attribute intent are replaced with what happens, and the most common ones are rejected by `banned-words` in both configurations. Words that name a technical state stay, even when they sound strong: the stack overflows (あふれる), a resource is exhausted (使い切る, 尽きる, 枯渇, exhausts), the operating system kills a process, the JVM terminates abnormally (異常終了), and data is legitimate (正当な). 実際に (actually) and 際限なく also stay, because they contrast a nominal limit with what the computation does.
+
+| Avoid | Use instead | Note |
+|---|---|---|
+| 陥る | 〜になる、〜の状態になる | |
+| 悪用する | 利用する | Allowed when the attacker is the subject of the sentence (攻撃者は〜を悪用します) |
+| 奪う | 窃取する, or the result (使えないようにする) | |
+| 狙う | 対象にする | |
+| 巻き込む | Who is affected and how (その利用者のリクエストも制限される) | |
+| 本当に、やはり、さえ | Drop them, or use も | 押さえる isn't matched |
+| はるかに | Drop it, or give the numbers | |
+| 安価 | What the operation does (保存した値を返すだけ) | |
+| 役に立つ、役立つ | What it can or can't do (使える、止められない) | |
+| 壊す | What changes (動作を変える) | 壊れる (for corrupted data) and 破壊 aren't matched |
+| 奥深く | A concrete description (深く再帰している) | |
+| 頼る、耐える | What stops what (タイムアウトで止める、変形を加えたペイロードも止める) | 信頼 and 依頼 aren't matched |
+| 問題はありません、問題になりません | What isn't affected (結果に影響しない) | この問題 and similar nouns stay |
+| exploit (the technique exploits ...) | uses, relies on | Allowed when the attacker is the subject |
+| cheap | What the operation does (returns the stored value) | |
+| far fewer, far smaller, far below | Drop far, or give the numbers | |
+| help, harm | What the measure stops, bounds, or affects | |
+
 ## Google developer documentation style guide
 
 The English documents follow the Google developer documentation style guide for spelling, word choice, and punctuation. The table lists the rules that textlint checks and where each is configured.
