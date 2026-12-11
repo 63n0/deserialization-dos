@@ -1,17 +1,18 @@
 # Tool specification
 
-Every payload generator in `tools/` follows this specification, whatever language it is written in. The goal is that a user who knows one runtime's tool can use every other one.
+Every payload generator in `tools/` follows this specification, whatever its language. The goal is that a user who knows one runtime's tool can use every other one.
 
 ## Principles
 
 - **Generate and test only.** A tool writes payloads to files and can deserialize them locally. It never opens a network connection and never sends a payload anywhere.
 - **Same command line everywhere.** Subcommands, options, output formats and exit codes are identical across runtimes. Only the techniques and their parameters differ.
-- **The image is the tool.** Each runtime is a Docker image whose entrypoint is the tool. The wrapper `./dsdos` is a convenience, not a requirement.
+- **The image is the tool.** Each runtime is a Docker image whose entrypoint is the tool. The wrapper `./dsdos` is a convenience; the image works without it.
 
 ## Layout
 
 ```
 tools/
+  README.md          How to use the tools
   SPEC.md            This file
   <runtime>/
     Dockerfile       Builds the image dsdos-<runtime>
@@ -28,7 +29,7 @@ dsdos                Wrapper script at the repository root
 ./dsdos <runtime> <subcommand> [options]
 ```
 
-The wrapper builds `tools/<runtime>` into the image `dsdos-<runtime>` on first use, mounts the current directory at `/work`, runs as the current user, and runs the image with safe defaults (`--rm`, `--network none`, and for `test`, `--memory` and `--cpus`).
+The wrapper builds `tools/<runtime>` into the image `dsdos-<runtime>` on first use. It mounts the current directory at `/work`, runs as the current user, and runs the image with safe defaults: `--rm`, `--network none`, and for `test`, `--memory` and `--cpus`.
 
 | Variable | Meaning |
 |---|---|

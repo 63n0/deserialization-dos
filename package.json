@@ -4,7 +4,7 @@
   "license": "MIT",
   "scripts": {
     "lint": "npm run lint:en && npm run lint:ja",
-    "lint:en": "textlint --config .textlintrc.en.json \"docs/**/!(*.ja).md\" README.md",
+    "lint:en": "textlint --config .textlintrc.en.json \"docs/**/!(*.ja).md\" \"tools/**/*.md\" README.md",
     "lint:ja": "textlint --config .textlintrc.ja.json \"docs/**/*.ja.md\" README.ja.md"
   },
   "devDependencies": {

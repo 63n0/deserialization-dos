@@ -31,7 +31,7 @@ docs/                          Documentation (Hugo source, CC BY 4.0)
   runtimes/<runtime>/
     README.md                  Runtime knowledge only (no serializer knowledge)
     <serializer>.md            One serializer, e.g. jdk.md, kryo.md, binaryformatter.md, pickle.md
-tools/                         Payload generators, one Docker image per runtime (see tools/SPEC.md)
+tools/                         Payload generators, one Docker image per runtime (usage: tools/README.md, contract: tools/SPEC.md)
   <runtime>/
 labs/                          Deliberately vulnerable applications (see labs/README.md)
   <runtime>/<lab>/
@@ -116,7 +116,7 @@ sh site/prepare.sh && hugo --source site
 
 ## Tools (`tools/`)
 
-Follow [`tools/SPEC.md`](tools/SPEC.md). In short:
+Follow [`tools/SPEC.md`](tools/SPEC.md), and keep [`tools/README.md`](tools/README.md) (usage) and `tools/<runtime>/README.md` (parameters, in tables) up to date with every change to the command line or a technique. In short:
 
 - One implementation per runtime, written in that runtime's language, under `tools/<runtime>/`, shipped as a Docker image whose entrypoint is the tool.
 - Subcommands `list`, `describe`, `generate` and `test`, with the same options on every runtime.

@@ -17,7 +17,7 @@ The material is for **testers** who need to show that an endpoint is affected, a
 - **[`docs/`](docs/README.md)**: the documentation, published with GitHub Pages at <https://63n0.github.io/Deserialization-DoS/>.
   - `techniques/` is the main axis. A technique, such as a nested hash collection, is described once, independently of any runtime, together with the runtimes and serializers where it works and why it does not work elsewhere.
   - `runtimes/` holds runtime knowledge such as memory allocation, hashing and recursion, and serializer knowledge such as callbacks, type validation and complexity limits.
-- **[`tools/`](tools/SPEC.md)**: payload generators, one per runtime, each written in the language of its runtime and shipped as a Docker image with a common command line. They only generate payloads and deserialize them locally (`test`). They never send anything over the network.
+- **[`tools/`](tools/README.md)**: payload generators, one per runtime, each written in the language of its runtime and shipped as a Docker image with a common command line. They only generate payloads and deserialize them locally (`test`). They never send anything over the network.
 - **[`labs/`](labs/README.md)**: deliberately vulnerable applications built on real frameworks and middleware, run with Docker Compose, for reproducing the techniques.
 
 Documents, tools and labs share one identifier per technique and runtime: `<runtime>/<serializer>/<technique>`, for example `java/jdk/serialdos`.
@@ -46,7 +46,7 @@ Java comes first; other runtimes follow.
 ./dsdos java test java/jdk/serialdos --param depth=26 --timeout 30 --memory 512m
 ```
 
-The wrapper needs Docker. Each image can also be used without the wrapper. See [`tools/SPEC.md`](tools/SPEC.md).
+The wrapper needs Docker. Each image can also be used without the wrapper. See [`tools/README.md`](tools/README.md) for the command line and [`tools/SPEC.md`](tools/SPEC.md) for the contract that every tool follows.
 
 ## Responsible use
 
