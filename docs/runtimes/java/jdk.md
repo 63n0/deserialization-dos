@@ -14,30 +14,35 @@ Objects are read depth first. When an object's fields or contents include other 
 
 Java serialization is used directly by applications and underneath platform features such as RMI, JMX and JMS, which makes these protocols entry points as well [[3]](#references).
 
-## Callbacks during reconstruction
+## Methods run on deserialized objects
 
-`ObjectInputStream` calls methods that the classes it rebuilds define for that purpose, and the collections of the standard library use them to call methods of their elements.
+Deserialization runs code of the classes that it rebuilds. The subsections below cover the methods that read an object's state, the methods that replace an object, the methods that run after deserialization, and the standard collections, which call methods of their elements from these methods.
 
-### Callback methods
+### Reading the state
 
-A class can define the following methods, which `ObjectInputStream` calls in this order [[4]](#references):
+A class can define methods that `ObjectInputStream` calls to read its state [[4]](#references):
 
-- `readObject(ObjectInputStream)` reads the object's state. The objects inside it are read, with their own callbacks, before it returns.
-- `readExternal(ObjectInput)` does the same for an externalizable class.
-- `readResolve()` runs right after the object has been read, and returns the object that takes its place in the graph.
-- `validateObject()` of an `ObjectInputValidation` registered with `ObjectInputStream.registerValidation` runs after the whole graph has been read.
+- `readObject(ObjectInputStream)` reads the state of a serializable class
+- `readExternal(ObjectInput)` reads the state of an externalizable class
+- `validateObject()` of an `ObjectInputValidation` registered with `ObjectInputStream.registerValidation` runs once the whole graph has been read
 
-On Java 21, an object holding another object ran the inner `readObject` and `readResolve` before its own `readObject`, and a registered validation ran after both `readResolve` methods.
+The objects inside an object are read, with their own methods, while the enclosing `readObject` reads its fields. They are complete before it returns.
 
-`writeReplace()` is the counterpart on the writing side: it returns the object that `ObjectOutputStream` writes in place of this one [[4]](#references). The immutable collections of Java 9 and later use it to be written as `java.util.CollSer`, whose `readResolve` creates them anew from their elements.
+### Replacing the object
 
-`finalize()` is not a callback of deserialization, but it runs on every deserialized object whose class overrides it. The garbage collector runs it after the object has become unreachable, also when the deserialization failed after creating the object, and outside the call to `readObject` [[12]](#references). On Java 21, an object whose `readObject` threw an exception was still finalized after the next garbage collection. The option `--finalization=disabled`, available from Java 18, prevented that [[13]](#references).
+`readResolve()` returns the object that takes the place of the one that was read. `ObjectInputStream` calls it after that object's state has been read, and the replacement is what the enclosing object and the caller receive [[4]](#references).
+
+`writeReplace()` is its counterpart on the writing side: it returns the object that `ObjectOutputStream` writes in place of this one [[4]](#references). The immutable collections of Java 9 and later use the pair. Their `writeReplace` writes them as `java.util.CollSer`, whose `readResolve` creates them anew from their elements.
+
+### Methods run after deserialization
+
+`finalize()` runs on every deserialized object whose class overrides it, not during deserialization but when the garbage collector finds the object unreachable [[12]](#references). This includes objects that deserialization created before it failed, so an exception does not keep their `finalize()` from running. Finalization is deprecated, and the option `--finalization=disabled`, available from Java 18, turns it off [[13]](#references).
 
 ### Collections
 
-Many collections of the standard library use `readObject` to rebuild their internal structure from their elements instead of reading that structure from the stream, and so call methods of the elements while the stream is still being read. The table below lists which method of their elements, or of their keys for a map, they call.
+Many collections of the standard library rebuild their internal structure from their elements instead of reading that structure from the stream, and so call methods of the elements while the stream is still being read. The table below lists which method of their elements, or of their keys for a map, they call.
 
-| Collections | Method called in `readObject` |
+| Collections | Method called during deserialization |
 |---|---|
 | `HashSet`, `LinkedHashSet`, `ConcurrentHashMap$KeySetView` | `hashCode()` |
 | `HashMap`, `LinkedHashMap`, `Hashtable`, `Properties`, `ConcurrentHashMap` | `hashCode()` |
@@ -48,25 +53,19 @@ Many collections of the standard library use `readObject` to rebuild their inter
 | `IdentityHashMap`, `Collections$SingletonSet` | None |
 | `ArrayList`, `LinkedList`, `Vector`, `ArrayDeque` | None |
 
-\* An entry point that accepts a `TreeMap` or a `TreeSet` as a `Map` or a `Set` also accepts the hash-based classes, unless the classes are restricted, as explained below.
+\* `TreeMap` orders its entries by comparing their keys, but its deserialization assumes that the stream is already sorted and builds the tree without comparing [[14]](#references). Comparisons run only when the application operates on it as a map after deserialization.
 
-The hash-based collections call `hashCode()` because they rebuild their hash table, and `equals()` when two elements have the same hash code. `HashSet.readObject` creates an empty `HashMap` (or `LinkedHashMap` for a `LinkedHashSet`) and reads the elements one by one, putting each into the map [[7]](#references). The maps hash their keys, not their values.
+The hash-based collections call `hashCode()` because they rebuild their hash table, and `equals()` when two elements have the same hash code. `HashSet.readObject`, for example, creates an empty `HashMap` (or `LinkedHashMap` for a `LinkedHashSet`) and reads the elements one by one, putting each into the map [[7]](#references).
 
-The others differ in how they rebuild. The immutable collections are created anew by `java.util.CollSer`. `TreeMap` and `TreeSet` read their elements in sorted order and build the tree without comparing them, and `IdentityHashMap` uses identity hash codes.
+A class that holds one of these collections in a field causes the same calls, because the field is rebuilt with it. Each element is complete, including everything it contains, by the time the collection receives it [[7]](#references).
 
-Calling no method is a property of these classes, not of the entry points that receive them. The stream names the class of each object [[4]](#references), so an entry point that accepts any `Map`, such as a field or a cast declared as `Map`, receives a `HashMap` as readily as a `TreeMap`. That the application expects a `TreeMap` there keeps nothing from being hashed; restricting the classes, as described under [Type validation](#type-validation), does.
-
-A class that holds one of these collections in a field calls the same methods, because the field is rebuilt with it. These calls were observed with an element that counts its calls, on Java 8, 11, 17, 21 and 25 alike. Each element is complete, including everything it contains, by the time the collection receives it [[7]](#references).
-
-## Instantiable classes
+## Deserializable classes
 
 `ObjectInputStream` instantiates the classes that the stream names, if they are on the class path and implement `java.io.Serializable` or `java.io.Externalizable`, unless a filter rejects them [[4]](#references) [[9]](#references). The application does not choose the classes; the stream does. The declared type of the variable that receives the result of `readObject` is checked only after the whole graph has been read, by the cast.
 
 **A serializable class** is instantiated without running its own constructors or those of its serializable superclasses. Only the no-argument constructor of its first superclass that is not serializable runs; the fields are then filled in from the stream, and the `readObject` methods run where the classes define them [[4]](#references).
 
 **An externalizable class** is created with its public no-argument constructor, and its `readExternal` method reads its state.
-
-On Java 21, deserializing a serializable class whose superclass is not serializable ran the constructor of the superclass only, and an externalizable class ran its constructor and then `readExternal`.
 
 ## Type validation
 
@@ -101,9 +100,9 @@ A pattern has to allow the arrays that classes check, too. Some collections ask 
 
 `HashSet.readObject` checks an array of `java.util.Map$Entry`, sized for the hash table that it creates next, even when the set is empty. The pattern `java.util.HashSet;!*` thus rejects every `HashSet`, and `java.util.HashSet;java.util.Map$Entry;!*` accepts it.
 
-`ArrayList.readObject` checks an array of `java.lang.Object` as long as the list has elements. The pattern `java.util.ArrayList;!*` accepted an empty `ArrayList` but rejected one that holds an empty `ArrayList`, and adding `java.lang.Object` accepted it.
+`ArrayList.readObject` checks an array of `java.lang.Object` when the list has elements. The pattern `java.util.ArrayList;!*` thus accepts an empty `ArrayList` but rejects one that holds another `ArrayList`, and adding `java.lang.Object` accepts it.
 
-Without the final `!*`, the filter leaves such an array `UNDECIDED`, and the stream accepts it. These results were the same on Java 11, 17, 21 and 25 ([`examples/java/filter-arrays`](../../../examples/java/filter-arrays/README.md)).
+Without the final `!*`, the filter leaves such an array `UNDECIDED`, and the stream accepts it. [`examples/java/filter-arrays`](../../../examples/java/filter-arrays/README.md) reproduces these cases.
 
 ### Filter factories
 
@@ -122,17 +121,35 @@ Patterns can also limit the size of the object graph and of the stream. A patter
 
 The limits are checked independently, but the cost of a payload depends on how they combine. A graph that is wide and shallow passes a depth limit, and one that is narrow and deep passes a reference limit; see [SerialDOS on Java](../../techniques/serialdos/java/jdk.md#limiting-the-size-of-the-graph) for what the combination does and does not bound.
 
-`maxarray` covers two kinds of arrays. **Arrays in the stream**, such as an `int[]` field of an object, are written as arrays and checked when they are read. **Arrays that a class allocates in `readObject`** are not in the stream. `ArrayList`, for example, writes its size and then its elements one by one, and its `readObject` allocates an `Object[]` of that size.
+`maxarray` covers two kinds of arrays. **Arrays in the stream**, such as the value of an `int[]` field, are written as arrays and checked when they are read. **Arrays that a class allocates in `readObject`** are not in the stream. `ArrayList`, for example, writes its size and then its elements one by one, and its `readObject` allocates an `Object[]` of that size.
 
-Such an array is checked only if the class asks the stream to check its length first. It does so through an internal method of the JDK (`checkArray`) that is not part of the public API [[8]](#references). On Java 21, these classes of `java.base` call it: `ArrayDeque`, `ArrayList`, `CopyOnWriteArrayList`, `PriorityBlockingQueue` and `PriorityQueue`. So do `HashMap`, `HashSet`, `Hashtable`, `IdentityHashMap` and `Properties`, and `java.util.CollSer` and `Collections$CopiesList`. Outside `java.base`, `javax.management.openmbean.TabularDataSupport` and `javax.smartcardio.CommandAPDU` call it too.
+Such an array is checked only if the class asks the stream to check its length before creating it. It does so through an internal method of the JDK (`checkArray`) that is not part of the public API [[8]](#references). In Java 21, the following classes call it:
 
-Classes outside the JDK cannot use that method, so `maxarray` does not cover the arrays that they create. Such a class protects itself by not creating an array of a declared length. Guava up to 24.1 created the array of `AtomicDoubleArray` for the length declared in its serialized form (CVE-2018-10237), and Guava 24.1.1 reads the elements into a builder that grows as they arrive [[10]](#references) [[11]](#references).
+```text
+java.util.ArrayDeque
+java.util.ArrayList
+java.util.CollSer
+java.util.Collections$CopiesList
+java.util.HashMap
+java.util.HashSet
+java.util.Hashtable
+java.util.IdentityHashMap
+java.util.PriorityQueue
+java.util.Properties
+java.util.concurrent.CopyOnWriteArrayList
+java.util.concurrent.PriorityBlockingQueue
+javax.management.openmbean.TabularDataSupport
+```
 
-With `maxarray=1000` and a heap of 256 MiB on Java 21, an 87-byte stream of an `AtomicDoubleArray` that declares 100 million elements ended in `OutOfMemoryError` with Guava 24.1 and in `EOFException` with 24.1.1 ([`examples/java/filter-arrays`](../../../examples/java/filter-arrays/README.md)).
+Classes outside the JDK cannot use that method, so `maxarray` does not cover the arrays that they create, and a stream that declares a large length makes them reserve that much memory. Such a class protects itself by not creating an array of a declared length. Guava up to 24.1 created the array of `AtomicDoubleArray` for the length declared in its serialized form (CVE-2018-10237), and Guava 24.1.1 reads the elements into a builder that grows as they arrive [[10]](#references) [[11]](#references). With Guava 24.1, an 87-byte stream that declares 100 million elements runs out of a 256 MiB heap despite `maxarray=1000`, as [`examples/java/filter-arrays`](../../../examples/java/filter-arrays/README.md) reproduces.
 
 ## Techniques
 
-- [SerialDOS](../../techniques/serialdos/java/jdk.md) (`java/jdk/serialdos`)
+The table below lists the techniques of this repository and whether they apply to `jdk`. The Applicability section of each technique explains why.
+
+| Technique | Applies | Notes |
+|---|---|---|
+| [SerialDOS](../../techniques/serialdos/java/jdk.md) (`java/jdk/serialdos`) | [Yes](../../techniques/serialdos/README.md#applicability) | The `readObject` of the hash-based collections and the `readResolve` of `CollSer` serve as trampolines |
 
 ## References
 
@@ -149,3 +166,4 @@ With `maxarray=1000` and a heap of 256 MiB on Java 21, an 87-byte stream of an `
 11. Guava, `AtomicDoubleArray` source: <https://github.com/google/guava/blob/master/guava/src/com/google/common/util/concurrent/AtomicDoubleArray.java>
 12. `java.lang.Object.finalize()` (Java SE API): <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Object.html#finalize()>
 13. JEP 421, *Deprecate Finalization for Removal*: <https://openjdk.org/jeps/421>
+14. `java.util.TreeMap` source (OpenJDK): <https://github.com/openjdk/jdk/blob/master/src/java.base/share/classes/java/util/TreeMap.java>

@@ -11,11 +11,15 @@ Knowledge about one serializer. Runtime-level behavior belongs in README.md of t
 
 <!-- The format and the reconstruction process, and where deserialization is typically reachable (entry points). -->
 
-## Callbacks during reconstruction
+## Methods run on deserialized objects
 
-<!-- Methods and processing invoked while rebuilding objects, e.g. collections calling hashCode on their elements. -->
+<!--
+The code of the rebuilt classes that deserialization runs, grouped by what it does, for example:
+reading the state, replacing the object, methods run after deserialization (finalizers, destructors),
+and the standard classes, such as collections, that call methods of their elements from these methods.
+-->
 
-## Instantiable classes
+## Deserializable classes
 
 <!-- Which classes the serializer can create, and what decides it (registration, annotations, type information in the payload). -->
 
@@ -34,8 +38,9 @@ and how the limits interact.
 ## Techniques
 
 <!--
-Links to the techniques that apply, e.g. [SerialDOS](../../techniques/serialdos/README.md).
-For techniques that do not apply, link to the Applicability section of the technique instead of restating the reason.
+A table of the techniques with the columns Technique, Applies and Notes.
+Link the technique to its realization where it applies, and "Applies" to the Applicability section of the technique,
+which explains why. Keep the notes short, e.g. which methods serve as trampolines.
 -->
 
 ## References
