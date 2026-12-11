@@ -1,6 +1,6 @@
 # Weaves an interruption check into the hashCode() methods of java.util and runs the sandbox
 # with the woven classes patched into java.base. See README.md.
-FROM eclipse-temurin:21-jdk AS build
+FROM eclipse-temurin:24-jdk AS build
 ARG ASPECTJ_VERSION=1.9.27
 ADD --checksum=sha256:6c3b157c907a55d30b9f1a340710899ef40d2ef06ebccd08ad65715fb091c5c9 \
     https://repo1.maven.org/maven2/org/aspectj/aspectjtools/${ASPECTJ_VERSION}/aspectjtools-${ASPECTJ_VERSION}.jar /aj/aspectjtools.jar
@@ -14,7 +14,7 @@ RUN javac -d app /src/Extract.java /src/Sandbox.java /src/Bench.java \
       -classpath /aj/aspectjrt.jar -inpath in -d woven /src/dsdosguard/InterruptCheck.aj \
  && mkdir rt && cd rt && jar xf /aj/aspectjrt.jar org
 
-FROM eclipse-temurin:21-jre
+FROM eclipse-temurin:24-jre
 COPY --from=build /build/app /opt/app
 COPY --from=build /build/woven /opt/woven
 COPY --from=build /build/rt /opt/rt
