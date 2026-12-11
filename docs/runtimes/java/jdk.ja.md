@@ -7,7 +7,7 @@ source-commit: 6caf7a8e6518
 
 ## 逆直列化の仕組み
 
-ストリームはバイト列 `AC ED 00 05`（`STREAM_MAGIC` と `STREAM_VERSION`）で始まり、Base64 では `rO0AB` になります[[4]](#参考文献)。ストリームの大きさは、グラフを通る経路の数ではなく、オブジェクトと参照の数で決まります。ストリームは含まれるオブジェクトのクラスを記述しています。`ObjectInputStream.readObject` は、それらのクラスのインスタンスを作ってフィールドを埋めます。グラフに複数回現れるオブジェクトは一度だけ書かれ、2回目以降の出現は後方参照になります。そのため、共有された参照や循環は、往復の後も保たれます。
+ストリームはバイト列 `AC ED 00 05`（`STREAM_MAGIC` と `STREAM_VERSION`）で始まり、Base64 では `rO0AB` になります[[4]](#参考文献)。ストリームの大きさは、グラフを通る経路の数ではなく、オブジェクトと参照の数で決まります。ストリームは含まれるオブジェクトのクラスを記述しています。`ObjectInputStream.readObject` は、それらのクラスのインスタンスを作ってフィールドを埋めます。グラフに複数回現れるオブジェクトは一度だけ書かれ、2回目以降の出現は後方参照になります。そのため、共有参照や循環は、往復の後も保たれます。
 
 オブジェクトは深さ優先で読まれます。フィールドや内容にほかのオブジェクトがあれば、それらを完全に読んでから、外側のオブジェクトの読み込みを続けます。
 
@@ -17,13 +17,13 @@ Java の直列化は、アプリケーションが直接使うだけでなく、
 
 標準ライブラリの多くのコレクションは、ストリームを読んでいる途中で要素のメソッドを呼び出します。クラスは private な `readObject(ObjectInputStream)` メソッドを定義でき、`ObjectInputStream` はオブジェクトの状態を読むためにこれを呼び出します。多くのコレクションは、内部構造をストリームから読む代わりに、このメソッドで要素から作り直します。
 
-- `java.util.HashSet.readObject` は、空の `HashMap`（`LinkedHashSet` では `LinkedHashMap`）を作り、要素を1つずつ読んではマップに入れます。要素を入れると、その `hashCode()` が呼ばれます。同じハッシュ値の要素がほかにあれば、`equals()` も呼ばれます。
+- `java.util.HashSet.readObject` は、空の `HashMap`（`LinkedHashSet` では `LinkedHashMap`）を作り、要素を1つずつ読んではそこに入れます。要素を入れると、その `hashCode()` が呼ばれます。同じハッシュ値の要素がほかにあれば、`equals()` も呼ばれます。
 - `HashMap`、`LinkedHashMap`、`Hashtable`、`ConcurrentHashMap` は、キーについて同じことをします。
 - `PriorityQueue.readObject` は、要素を配列に読み込んでからヒープの順序を復元します。その際、`compareTo` またはキューのコンパレータで要素を比較します。
 - `TreeMap` と `TreeSet` は、要素を整列済みの順序で読み、比較せずに木を作ります。
 - `ArrayList`、`LinkedList`、`Vector` などのリストは、要素のメソッドを呼び出しません。
 
-`HashSet.readObject` は、要素を読む前に、容量、負荷係数、要素の数を読みます。そして、要素の数に応じた長さの `java.util.Map$Entry` の配列をストリームに検証させます（[複雑さの制限](#複雑さの制限)を参照）。マップが受け取る時点で、各要素は配下も含めて完成しています[[7]](#参考文献)。
+`HashSet.readObject` は、要素を読む前に、容量、負荷係数、要素の数を読みます。そして、要素の数に応じた長さの `java.util.Map$Entry` の配列をストリームに検証させます（[複雑さの制限](#複雑さの制限)を参照）。`HashMap` が受け取る時点で、各要素は配下も含めて完成しています[[7]](#参考文献)。
 
 ## 生成可能なクラス
 
@@ -77,7 +77,7 @@ JEP 290 のパターンでは、制限も設定できます。プロセス全体
 Java 21 の `java.base` で長さを検証させる標準のクラスは、次のとおりです。
 
 - リストとキューの `ArrayDeque`、`ArrayList`、`PriorityQueue`
-- マップと集合の `HashMap`、`HashSet`、`Hashtable`、`IdentityHashMap`、`Properties`
+- Map と Set の `HashMap`、`HashSet`、`Hashtable`、`IdentityHashMap`、`Properties`
 - `CopyOnWriteArrayList` と `PriorityBlockingQueue`
 - 不変コレクションと `Collections.nCopies` の直列化形式
 

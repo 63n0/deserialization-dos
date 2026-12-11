@@ -3,7 +3,7 @@ version: 1
 rules:
   # Serialization
   - expected: 逆直列化
-    pattern: /デシリアライ(?:ズ|ゼーション)/
+    pattern: /(?<!安全でない)デシリアライ(?:ズ|ゼーション)/
     specs:
       - from: デシリアライズする
         to: 逆直列化する
@@ -17,8 +17,18 @@ rules:
   # Hashing
   - expected: ハッシュ値
     pattern: ハッシュコード
-  - expected: ハッシュ表
-    pattern: /ハッシュテーブル/
+  - expected: ハッシュテーブル
+    pattern: /ハッシュ表/
+  # Object graphs and collections
+  - expected: 共有参照
+    pattern: /共有された参照/
+  - expected: Set
+    pattern: /集合/
+  - expected: Map
+    pattern: /マップ/
+  # The name of the vulnerability class (OWASP)
+  - expected: 安全でないデシリアライゼーション
+    pattern: /逆直列化攻撃/
   # Lists and filters
   - expected: 許可リスト
     pattern: /ホワイトリスト|allowリスト/

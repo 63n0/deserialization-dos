@@ -37,6 +37,17 @@
       "maxRows": 12,
       "maxColumns": 7,
       "maxCellLength": 100
+    },
+    "list-item-period": {
+      "period": "。"
+    },
+    "banned-words": {
+      "words": [
+        {
+          "pattern": "そう[すな]れば",
+          "message": "指すものが曖昧になるので、前の文の内容を主語にして書き直してください。"
+        }
+      ]
     }
   }
 }
