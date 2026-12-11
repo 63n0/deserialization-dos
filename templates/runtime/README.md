@@ -47,7 +47,11 @@ and what a computation must do to be stoppable.
 
 ## Collections
 
-<!-- Internal structure of the standard collections and what rebuilding one costs. -->
+<!--
+Which methods of their elements the standard collections call in ordinary use: when an element is added,
+when one is looked up and when a collection is built from another. Serializers rebuild collections through
+these operations, so their pages refer here; how a particular serializer rebuilds them belongs on its page.
+-->
 
 ## Serializers
 
