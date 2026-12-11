@@ -9,7 +9,7 @@ This page covers what Turtles all the way down on Java owes to the runtime alone
 
 ## Realization
 
-On Java, the cycle described in [Turtles all the way down](../README.md#mechanism) can be built from one collection of the standard library that contains itself.
+On Java, the cycle described in [Turtles all the way down](../README.md#mechanism) can be built from one collection of the standard library that contains itself. In the original payload by Dietrich et al., it's an `ArrayList` used as a key of a `HashMap` [[8]](#references).
 
 The [requirements](../README.md#requirements) are met as follows:
 
@@ -34,7 +34,7 @@ root.add(self);  // while self is still empty
 self.add(self);
 ```
 
-The root receives `self` while `self` holds nothing, so that building the graph doesn't compute the hash code of the cycle. A longer cycle of $k$ collections is built the same way: the root receives the first one, each collection receives the next one while that is empty, and the last receives the first. With hash-based nodes, closing the cycle hashes the chain once, which ends, because the cycle is closed only after that.
+The root receives `self` while `self` holds nothing, so that building the graph doesn't compute the hash code of the cycle. The original payload is built the same way: the list is added to itself after it has been put into the map, which doesn't hash it again [[8]](#references). A longer cycle of $k$ collections is built the same way: the root receives the first one, each collection receives the next one while that is empty, and the last receives the first. With hash-based nodes, closing the cycle hashes the chain once, which ends, because the cycle is closed only after that.
 
 ## Mitigation
 
@@ -59,7 +59,7 @@ Catching `StackOverflowError` around the call to the deserializer turns the payl
 - The error carried 1,024 frames, and `printStackTrace()` wrote about 60,000 characters for each payload.
 - With `catch (StackOverflowError e)`, the same thread deserialized 1,000 payloads in a row and then an ordinary stream, at 0.8 to 2.1 ms per payload.
 
-The pool replaces its worker because an error that a task throws ends the worker abruptly [[6]](#references); a thread that isn't part of such a pool stays ended. Each replacement creates a new thread, and each logged trace adds to the log, so an application that lets the error pass pays for every payload in threads or logs. A handler that catches `StackOverflowError` at the call and logs one line avoids both.
+The pool replaces its worker because an error that a task throws ends the worker abruptly [[6]](#references); a thread that isn't part of such a pool stays ended. Each replacement creates a new thread, and each logged trace adds to the log, so an application that lets the error pass pays for every payload in threads or logs. A handler that catches `StackOverflowError` at the call and logs one line avoids both. The *SecureObjectInputStream* of Dietrich et al. does this with a worker thread of the executor framework: the `Future` wraps the error in an `ExecutionException`, which it turns into a security exception [[8]](#references).
 
 The handler doesn't stop the work before the error. With [the cycle around a SerialDOS graph](../../serialdos/java/README.md#amplification-with-a-cycle), the error comes only after seconds of computation, and catching it bounds nothing.
 
@@ -88,3 +88,4 @@ Four measures of the technique concern the serializer and are discussed on each 
 5. `java.util.Hashtable` source (OpenJDK): <https://github.com/openjdk/jdk/blob/master/src/java.base/share/classes/java/util/Hashtable.java>
 6. `java.util.concurrent.ThreadPoolExecutor` (Java SE API): <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/ThreadPoolExecutor.html>
 7. `java.lang.StackOverflowError` (Java SE API): <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/StackOverflowError.html>
+8. Jens Dietrich et al., *Evil Pickles: DoS Attacks Based on Object-Graph Engineering*, ECOOP 2017, sections 2.2 and 5.3: <https://doi.org/10.4230/LIPIcs.ECOOP.2017.10>

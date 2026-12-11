@@ -8,7 +8,7 @@ weight: 20
 
 *Turtles all the way down* is a technique that makes a deserializer rebuild a collection that contains itself, directly or through other collections, and then call a recursive method on it that follows the cycle until it reaches the limit of the stack. The common example of such a method is hash code computation. Unlike [SerialDOS](../serialdos/README.md), it needs no shared references between levels and does no exponential work: it exhausts the stack of the thread, not its CPU time. On Java, a payload of about a hundred bytes ends the deserialization with an error within milliseconds.
 
-Dietrich et al. described the technique together with SerialDOS and Pufferfish and analyzed it as a combination of general features [[1]](#references). This page follows their abstraction.
+Dietrich et al. described the technique for Java as the first of three object-graph attacks, together with SerialDOS and Pufferfish, and analyzed each as a combination of general features [[1]](#references). Their payload is a list that contains itself, used as a key of a hash map. This page follows their abstraction.
 
 ## Mechanism
 
@@ -24,7 +24,7 @@ The work is small and doesn't grow with the payload. The recursion stops at the 
 
 ## Requirements
 
-The technique combines three features [[1]](#references): a cycle in the object graph, a child-recursive method without a guard against cycles, and a trampoline. It works only when every one of them is present.
+Dietrich et al. attribute the technique to two features: a child-recursive method and a trampoline. Unlike SerialDOS and Pufferfish, it needs no many-to-many pattern [[1]](#references). The object graph also needs a cycle, which their payload forms with a collection that contains itself, and the method must have no guard against it. This page lists the cycle separately. The technique works only when all three are present.
 
 ### Cycle
 
@@ -45,6 +45,7 @@ Deserialization itself must invoke the child-recursive method on the rebuilt cyc
 ## Applicability
 
 - **Java, `jdk` (`java.io.ObjectInputStream`)**: applicable. The sets and lists of `java.util` serve as nodes, the `readObject` methods of its hash-based sets and maps are trampolines, and the stack of a thread is fixed. See [Turtles all the way down on Java with jdk](java/jdk.md).
+- **Ruby, `Marshal`**: not applicable, because the child-recursive method has a guard. Ruby computes the hash of a collection in a way that detects recursion and returns a constant value [[1]](#references). In a test on Ruby 3.3, `Marshal.load` rebuilt a hash whose key was an array that contained itself without an error.
 
 Other runtimes and serializers aren't documented yet.
 
@@ -55,6 +56,8 @@ The payload ends the deserialization with an error at the limit of the stack, af
 - Code that handles only the errors of malformed input lets it pass, and it ends whatever runs the deserialization, such as the handling of a request or a worker thread.
 - The error carries a trace of the recursion. Each payload that the application logs adds a large stack trace to the log.
 - Each payload costs a few milliseconds of CPU time, and many requests add up.
+
+In the case studies of Dietrich et al. on Jenkins and JBoss, the technique had little effect on the response times of other requests: the threads that handled the payloads ended with a stack overflow, and the servers replaced them [[1]](#references). They note that the replacement of threads and the logging of errors could become measurable under a higher load.
 
 The amount of work per payload doesn't grow with the payload, so unlike SerialDOS, a single request doesn't occupy a thread for long. With a SerialDOS graph inside the cycle, the recursion repeats the work of the graph at every level, and the payload exhausts CPU time (see [Amplification with a cycle](../serialdos/README.md#amplification-with-a-cycle)).
 
@@ -84,6 +87,8 @@ Not deserializing untrusted data with an object-graph serializer removes the tec
 
 A child-recursive method that marks the objects on its current path, and treats a marked object as a leaf when it reaches that object again, ends on a cycle. The marker can be a flag in the object, set while its hash code is being computed, or a set of the objects on the current path, kept by identity. Either way the result for a cycle is a convention, such as treating the inner occurrence as empty, and the contract between hashing and equality has to hold for it.
 
+Ruby guards its hash computation this way (see [Applicability](#applicability)). Dietrich et al. also suggest guarding against uncontrolled recursion by querying the stack, where the language offers an API for it [[1]](#references).
+
 The guard stops the recursion only in the methods that have it. A collection library whose collections don't guard their methods leaves every one of them as a node. Reusing hash codes, which stops SerialDOS, doesn't stop this technique (see [Avoiding child-recursive methods](../serialdos/README.md#avoiding-child-recursive-methods)).
 
 ### Keying hash tables by identity
@@ -100,13 +105,13 @@ A class allowlist stops the technique if it leaves the attacker without a trampo
 
 ### Handling the error at the limit of the stack
 
-Catching the error at the call to the deserializer turns the payload into a rejected input. Where the runtime unwinds the stack and lets the thread continue, the cost of each payload is then the few milliseconds of the recursion, and the application can answer the request as for any other malformed input. The handler has to catch this error explicitly, because handlers for the errors of malformed input don't, and it should log the event without the full trace.
+Catching the error at the call to the deserializer turns the payload into a rejected input. Dietrich et al. deserialize in a worker thread and turn the error that ends it into a security exception for the application [[1]](#references). Where the runtime unwinds the stack and lets the thread continue, the cost of each payload is then the few milliseconds of the recursion, and the application can answer the request as for any other malformed input. The handler has to catch this error explicitly, because handlers for the errors of malformed input don't, and it should log the event without the full trace.
 
 The measure doesn't stop the work before the error. With [a SerialDOS graph inside the cycle](../serialdos/README.md#amplification-with-a-cycle), the error comes only after the work of the graph has been repeated at every level of the recursion, so catching it doesn't bound the CPU time.
 
 ### Limiting the size of the graph
 
-Limits on the depth and the number of references don't stop a cycle: a collection that contains itself adds one level of nesting and one reference, whatever the depth of the recursion it causes, as the [note under SerialDOS](../serialdos/README.md#limiting-the-size-of-the-graph) says. The shortest cycle is one collection under the trampoline, so a depth limit stops it only when the limit is lower than these few levels, which also rejects ordinary nested data.
+Limits on the depth and the number of references don't stop a cycle [[1]](#references): a collection that contains itself adds one level of nesting and one reference, whatever the depth of the recursion it causes, as the [note under SerialDOS](../serialdos/README.md#limiting-the-size-of-the-graph) says. The shortest cycle is one collection under the trampoline, so a depth limit stops it only when the limit is lower than these few levels, which also rejects ordinary nested data.
 
 ### Limiting the time
 
@@ -118,6 +123,6 @@ A limit on how often a client may send requests bounds the total work and the nu
 
 ## References
 
-1. Jens Dietrich, Kamil Jezek, Shawn Rasheed, Amjed Tahir, Alex Potanin, *Evil Pickles: DoS Attacks Based on Object-Graph Engineering*, ECOOP 2017, LIPIcs vol. 74, 10:1–10:32, sections 2 and 5: <https://doi.org/10.4230/LIPIcs.ECOOP.2017.10>
+1. Jens Dietrich, Kamil Jezek, Shawn Rasheed, Amjed Tahir, Alex Potanin, *Evil Pickles: DoS Attacks Based on Object-Graph Engineering*, ECOOP 2017, LIPIcs vol. 74, 10:1–10:32, sections 2.2, 2.5, 3, 4, and 5: <https://doi.org/10.4230/LIPIcs.ECOOP.2017.10>
 2. `java.util.Collection` (Java SE API), on self-referential instances: <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collection.html>
 3. OWASP API Security Top 10 2023, *API4:2023 Unrestricted Resource Consumption*: <https://github.com/OWASP/API-Security/blob/master/editions/2023/en/0xa4-unrestricted-resource-consumption.md>

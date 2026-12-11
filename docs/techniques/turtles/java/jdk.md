@@ -25,15 +25,16 @@ The cycle has to lie below the trampoline. `ObjectInputStream` gives each collec
 
 ### Writing the payload
 
-The graph from [Turtles all the way down on Java](README.md#building-the-cycle) is written with `new ObjectOutputStream(out).writeObject(root)`. The collection that contains itself is written once, and its element is a back-reference to it. With an `ArrayList` under a `HashSet`, the stream has 112 bytes; with a `HashSet` under a `HashSet`, 79 bytes.
+The graph from [Turtles all the way down on Java](README.md#building-the-cycle) is written with `new ObjectOutputStream(out).writeObject(root)`. The collection that contains itself is written once, and its element is a back-reference to it. With an `ArrayList` under a `HashSet`, the stream has 112 bytes; with a `HashSet` under a `HashSet`, 79 bytes. The original payload of Dietrich et al., an `ArrayList` as a key of a `HashMap` [[3]](#references), has 144 bytes and is generated with `--param trampoline=hashmap`.
 
 ## Reproduction
 
-dsdos generates the payload and tests it in a child process. The following commands generate the smallest payload and test it, other classes, and a longer cycle:
+dsdos generates the payload and tests it in a child process. The following commands generate the smallest payload and test it, the original payload, other classes, and a longer cycle:
 
 ```bash
 ./dsdos java generate java/jdk/turtles --out turtles.bin
 ./dsdos java test java/jdk/turtles
+./dsdos java test java/jdk/turtles --param trampoline=hashmap
 ./dsdos java test java/jdk/turtles --param node=linkedlist --param trampoline=hashtable
 ./dsdos java test java/jdk/turtles --param depth=100
 ```
@@ -99,3 +100,4 @@ Four measures of the technique concern the classes of the runtime or the applica
 
 1. *Java Object Serialization Specification*, section 6.4, *Grammar for the Stream Format*: <https://docs.oracle.com/en/java/javase/21/docs/specs/serialization/protocol.html>
 2. `java.io.ObjectInputFilter` (Java SE API): <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/io/ObjectInputFilter.html>
+3. Jens Dietrich et al., *Evil Pickles: DoS Attacks Based on Object-Graph Engineering*, ECOOP 2017, section 2.2: <https://doi.org/10.4230/LIPIcs.ECOOP.2017.10>
