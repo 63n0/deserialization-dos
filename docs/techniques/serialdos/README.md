@@ -124,7 +124,7 @@ If the entry point relies on a timeout, check that the deserializing thread actu
 
 ## Mitigation
 
-The measures below act on different features of the technique: the input, the child-recursive method, the trampoline, the shared references, the classes, and the size and duration of the work. Of these, only the first works regardless of the details of the payload. Where a measure stops SerialDOS but not a related technique, a note says so.
+The measures below act on different features of the technique: the input, the child-recursive method, the trampoline, the shared references, the classes, and the size and duration of the work. Of these, two work regardless of the details of the payload: not deserializing untrusted data, and limiting the time where the computation actually stops at the limit, as it does in a separate process. Where a measure stops SerialDOS but not a related technique, a note says so.
 
 ### Not deserializing untrusted data
 

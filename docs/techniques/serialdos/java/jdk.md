@@ -122,7 +122,7 @@ The amplification of width 3 and depth 10 was the same on the other versions: wi
 
 ## Mitigation
 
-With `jdk`, only not deserializing untrusted data stops every payload. A class allowlist and the graph limits of a filter narrow the payloads that pass, but leave some through, and the other measures of the technique either cannot be applied with `jdk` or belong to the runtime.
+With `jdk`, two measures hold against every payload: not deserializing untrusted data, and limiting the time of the deserialization in a separate process. A class allowlist and the graph limits of a filter narrow the payloads that pass, but leave some through. The other measures of the technique either cannot be applied with `jdk` or concern only the application's own classes.
 
 ### Not deserializing untrusted data
 
@@ -174,6 +174,12 @@ An array limit (`maxarray`) adds nothing against SerialDOS. The arrays that the 
 
 Context-specific filters (`jdk.serialFilterFactory`, JEP 415 [[4]](#references)) make per-entry-point limits practical, because they let an application apply different allowlists and limits to different streams. A factory that merges `maxdepth=10;maxrefs=100` into every stream rejected width 8 at depth 9 and admitted depth 8 on Java 17, 21 and 25. Java 11 does not have the factory and ignored the property without a warning, so the same payload completed after 2,261 ms. On Java 8 and 11, a process-wide or per-stream filter is the only option.
 
+### Limiting the time
+
+Deserializing in a separate process that is killed after a time limit bounds the work of every payload by that limit, on every Java version, whatever classes the filter admits. Where the class allowlist and the graph limits cannot be made tight enough, this bound is what remains. The measure does not depend on `jdk`; [SerialDOS on Java](README.md#limiting-the-time) discusses it together with the in-process alternatives.
+
+Its cost is a process start, or a pool of worker processes, per deserialization, and the objects have to be passed back to the application in another form. A timeout that only interrupts the thread that calls `readObject` does not stop the work on Java 21 and later.
+
 ### Measures that jdk does not offer
 
 Two measures of the technique cannot be applied with `jdk`.
@@ -184,13 +190,11 @@ Two measures of the technique cannot be applied with `jdk`.
 
 ### Measures that depend on the runtime
 
-Three measures of the technique concern the classes of the runtime or the stopping of a computation rather than `jdk`, and are discussed in [SerialDOS on Java](README.md#mitigation).
+Two measures of the technique concern the classes of the runtime rather than `jdk`, and are discussed in [SerialDOS on Java](README.md#mitigation).
 
 **[Avoiding child-recursive methods](README.md#avoiding-child-recursive-methods)** keeps the application's own classes from serving as nodes. It cannot be applied to the standard collections, so it protects only while the filter also rejects them.
 
 **[Keying hash tables by identity](README.md#keying-hash-tables-by-identity)** with `IdentityHashMap` keeps the application's own fields from serving as trampolines, because its deserialization calls no method of its keys. It cannot replace `HashSet` or `HashMap` in existing types, so the filter still has to reject those.
-
-**[Limiting the time](README.md#limiting-the-time)** stops the work when a separate process enforces it, or checks inserted into the hash code methods. A timeout that only interrupts the thread that calls `readObject` does not stop it on Java 21 and later.
 
 ## References
 
