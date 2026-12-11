@@ -69,7 +69,7 @@ A class that holds one of these collections in a field causes the same calls, be
 
 ## Type validation
 
-Serialization filters were added by JEP 290 [[1]](#references) and extended by JEP 415 [[2]](#references), and are described in the Java SE guide [[5]](#references) and API [[6]](#references). A filter decides about each class and array of a stream, a pattern is the usual way to write one, and a factory chooses the filter of each stream.
+Serialization filters were added by JEP 290 [[1]](#references) and extended by JEP 415 [[2]](#references), and are described in the Java SE guide [[5]](#references) and API [[6]](#references). A filter decides about each class and array of a stream, a pattern is the usual way to write one, and a factory chooses the filter of each stream. The last subsection covers which filters apply by default and how to combine them.
 
 ### Filters
 
@@ -109,6 +109,16 @@ Without the final `!*`, the filter leaves such an array `UNDECIDED`, and the str
 JEP 415 (Java 17) added a filter factory, which lets an application choose a filter per context, for example per thread or per entry point, instead of one filter for the whole process. The factory is a function, set with the property `jdk.serialFilterFactory` or `ObjectInputFilter.Config.setSerialFilterFactory`. The JDK calls it for every new `ObjectInputStream` and again when a filter is set on a stream, and the stream uses the filter that it returns.
 
 JEP 415 also added methods to build and combine filters: `ObjectInputFilter.allowFilter`, `rejectFilter`, `merge` and `rejectUndecidedClass`. Java 11 has neither the factory nor these methods, and ignores the property `jdk.serialFilterFactory` without a warning.
+
+### Configuring filters
+
+No filter is set by default. Unless `jdk.serialFilter` or `ObjectInputFilter.Config.setSerialFilter` sets one, `ObjectInputStream` accepts every serializable class on the class path, without limits [[6]](#references).
+
+A pattern that rejects what it does not name ends with `!*`. Without it, the pattern rejects only the classes it names and leaves the rest `UNDECIDED`, which the stream accepts, so every class that the pattern does not foresee passes.
+
+A filter set on a stream replaces the process-wide filter for that stream. `setObjectInputFilter` takes the filter that the factory returns, and the default factory returns the filter that was set, so `jdk.serialFilter` no longer applies [[6]](#references) [[15]](#references). To keep the process-wide filter, combine the two, for example with `ObjectInputFilter.merge` or with a filter factory, both from Java 17.
+
+The JDK sets filters of its own for two RMI endpoints. The RMI registry and the distributed garbage collector accept only the classes and sizes that they need, and the properties `sun.rmi.registry.registryFilter` and `sun.rmi.transport.dgcFilter` change them [[1]](#references) [[16]](#references). The arguments of an application's own remote methods are checked only by the process-wide filter, unless the object is exported with a filter of its own, which `UnicastRemoteObject.exportObject` accepts [[17]](#references).
 
 ## Complexity limits
 
@@ -167,3 +177,6 @@ The table below lists the techniques of this repository and whether they apply t
 12. `java.lang.Object.finalize()` (Java SE API): <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Object.html#finalize()>
 13. JEP 421, *Deprecate Finalization for Removal*: <https://openjdk.org/jeps/421>
 14. `java.util.TreeMap` source (OpenJDK): <https://github.com/openjdk/jdk/blob/master/src/java.base/share/classes/java/util/TreeMap.java>
+15. `java.io.ObjectInputStream.setObjectInputFilter` (Java SE API): <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/io/ObjectInputStream.html#setObjectInputFilter(java.io.ObjectInputFilter)>
+16. `java.security` configuration file (OpenJDK): <https://github.com/openjdk/jdk/blob/master/src/java.base/share/conf/security/java.security>
+17. `java.rmi.server.UnicastRemoteObject` (Java SE API): <https://docs.oracle.com/en/java/javase/21/docs/api/java.rmi/java/rmi/server/UnicastRemoteObject.html>
