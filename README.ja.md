@@ -21,7 +21,7 @@
 - **[`labs/`](labs/README.md)**：手法を再現するための、意図的に脆弱なアプリケーション。実際のフレームワークやミドルウェアで構成し、Docker Compose で動かす
 - **[`examples/`](examples/README.md)**：ドキュメントに書いた測定や対策を再現する、小さなプログラム
 
-ドキュメント・dsdos・ラボでは、手法と処理系の組ごとに、共通の識別子 `<runtime>/<serializer>/<technique>` を使います（例：`java/jdk/serialdos`）。
+処理系・シリアライザ・手法の組は、共通の識別子 `<runtime>/<serializer>/<technique>` で表します（例：`java/jdk/serialdos`）。ドキュメント・dsdos・ラボで同じ識別子を使います。
 
 ## 扱う範囲
 

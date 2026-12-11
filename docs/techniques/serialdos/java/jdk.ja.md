@@ -1,6 +1,6 @@
 ---
 title: Java の jdk における SerialDOS
-source-commit: b9c7741d4461
+source-commit: 6884772588c0
 ---
 
 識別子：`java/jdk/serialdos`
