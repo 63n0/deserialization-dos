@@ -1,0 +1,13 @@
+# Shows how common ways of calling ObjectInputStream.readObject handle the
+# StackOverflowError of java/jdk/turtles. See README.md.
+# JDK_VERSION selects the JRE that runs it (8, 11, 17, 21, 25, ...).
+ARG JDK_VERSION=21
+
+FROM eclipse-temurin:21-jdk AS build
+COPY src /src
+RUN javac -nowarn -Xlint:-options --release 8 -d /app /src/Handling.java
+
+FROM eclipse-temurin:${JDK_VERSION}-jre
+COPY --from=build /app /opt/app
+USER 65532:65532
+ENTRYPOINT ["java", "-Xmx256m", "-cp", "/opt/app", "Handling"]

@@ -19,7 +19,7 @@ Where the hash code of a collection is defined from the hash codes of its elemen
 
 A deserializer that triggers such a computation lets a small stream deny service. Rebuilding a hash-based collection puts each element into a hash table, which asks for the element's hash code. The serializer rebuilds shared references as they were, so every collection is written once and its later occurrences are back-references.
 
-Unlike *Turtles all the way down* [[2]](#references), this technique needs no cycle. In a cyclic graph, such as a collection that contains itself, the recursion eventually reaches the limit of the stack, and on many runtimes it then ends with an error. The SerialDOS graph is acyclic, and the recursion goes no deeper than the graph, so the computation doesn't fail and keeps running.
+Unlike [*Turtles all the way down*](../turtles/README.md) [[2]](#references), this technique needs no cycle. In a cyclic graph, such as a collection that contains itself, the recursion eventually reaches the limit of the stack, and on many runtimes it then ends with an error. The SerialDOS graph is acyclic, and the recursion goes no deeper than the graph, so the computation doesn't fail and keeps running.
 
 The width and the depth determine the load, and they trade against each other. The work grows as $w^n$ and the payload as $n w^2$. Width 2 gives the smallest payload for a given amount of work, which is why the original uses it. A larger width reaches the same number of paths with fewer levels: width 16 and depth 7 have as many paths as width 2 and depth 28. Limits on the depth alone don't bound the work (see [Mitigation](#mitigation)).
 

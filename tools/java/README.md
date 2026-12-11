@@ -9,6 +9,7 @@ dsdos for Java implements the following techniques:
 | Identifier | Document | Exhausts |
 |---|---|---|
 | `java/jdk/serialdos` | [SerialDOS on Java with jdk](../../docs/techniques/serialdos/java/jdk.md) | CPU time |
+| `java/jdk/turtles` | [Turtles all the way down on Java with jdk](../../docs/techniques/turtles/java/jdk.md) | Stack |
 
 ## Parameters of `java/jdk/serialdos`
 
@@ -57,6 +58,28 @@ How the generator builds the graph:
 - With `marker=all`, every collection but the first of a level holds a string (`"1"`, `"2"`, ...), because a set or a map keeps one of several equal elements and the collections of a level are equal while they are built.
 - With `marker=needed`, only collections whose parent is a set or a map hold the strings. This removes them below list nodes and lowers the number of objects a filter counts.
 - With `cycle=self`, the root holds one collection of the `node` class, which receives the first level and then itself, so that a list or a `LinkedHashSet` iterates the graph before itself (see [Amplification with a cycle](../../docs/techniques/serialdos/java/README.md#amplification-with-a-cycle)).
+
+## Parameters of `java/jdk/turtles`
+
+`java/jdk/turtles` takes the following parameters:
+
+| Parameter | Type | Default | Values | Meaning |
+|---|---|---|---|---|
+| `depth` | integer | `1` | 1 to 100 | Number of collections in the cycle; `1` is a collection that contains itself |
+| `node` | choice | `arraylist` | as for `java/jdk/serialdos` | Class of the collections in the cycle |
+| `trampoline` | choice | `hashset` | as for `java/jdk/serialdos` | Class of the root, whose `readObject` hashes the first collection of the cycle |
+
+The choices of `node` and `trampoline` are those of [`java/jdk/serialdos`](#parameters-of-javajdkserialdos), and any `node` works with any `trampoline`:
+
+```bash
+./dsdos java test java/jdk/turtles --param node=linkedlist --param trampoline=hashtable
+```
+
+How the generator builds the cycle:
+
+- The root receives the first collection while that collection holds nothing, and each collection receives the next one while that is empty, so that building the cycle never hashes it.
+- The last collection receives the first one, which closes the cycle.
+- `depth` is limited to 100, because `ObjectOutputStream` writes nested collections recursively, and a cycle of 1,000 collections overflowed the stack of the generator.
 
 ## Build and JDK versions
 
@@ -111,4 +134,5 @@ The implementation consists of the following files:
 | `src/dsdos/Technique.java`, `Param.java` | The interface of a technique and its parameters |
 | `src/dsdos/Json.java` | JSON output |
 | `src/dsdos/SerialDos.java` | `java/jdk/serialdos` |
+| `src/dsdos/Turtles.java` | `java/jdk/turtles` |
 | `ci.sh` | Checks run in CI |

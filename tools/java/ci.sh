@@ -19,7 +19,11 @@ for t in json.load(sys.stdin)["techniques"]:
     print(t["id"])' | while read -r id; do
   "$dsdos" java describe "$id" --json | check "describe $id" 'd["id"] == "'"$id"'" and isinstance(d["params"], list)'
   "$dsdos" java describe "$id" --json | check "describe $id parameter types" 'all(p["type"] in ("integer", "choice") and (p["type"] != "choice" or p["default"] in p["choices"]) for p in d["params"])'
-  "$dsdos" java test "$id" --param depth=8 --timeout 30 | check "test $id (small)" 'd["outcome"] == "completed"'
+  case "$id" in
+    */turtles) expected='d["outcome"] == "exception" and "StackOverflowError" in d["exception"]' ;;
+    *) expected='d["outcome"] == "completed"' ;;
+  esac
+  "$dsdos" java test "$id" --param depth=8 --timeout 30 | check "test $id (small)" "$expected"
 done
 
 for node in hashset linkedhashset arraylist linkedlist vector copyonwritearraylist; do
@@ -36,6 +40,14 @@ for node in hashset linkedhashset arraylist linkedlist vector copyonwritearrayli
 done
 "$dsdos" java test java/jdk/serialdos --param node=arraylist --param marker=needed --param cycle=self --param depth=4 --timeout 30 \
   | check "test marker=needed cycle=self ends in a stack overflow" 'd["outcome"] == "exception" and "StackOverflowError" in d["exception"]'
+for node in hashset linkedhashset arraylist linkedlist vector copyonwritearraylist; do
+  for trampoline in hashset linkedhashset hashmap linkedhashmap hashtable concurrenthashmap; do
+    "$dsdos" java test java/jdk/turtles --param node=$node --param trampoline=$trampoline --timeout 30 \
+      | check "test turtles node=$node trampoline=$trampoline ends in a stack overflow" 'd["outcome"] == "exception" and "StackOverflowError" in d["exception"]'
+  done
+done
+"$dsdos" java test java/jdk/turtles --param depth=100 --timeout 30 \
+  | check "test turtles depth=100 ends in a stack overflow" 'd["outcome"] == "exception" and "StackOverflowError" in d["exception"]'
 size() { "$dsdos" java generate java/jdk/serialdos "$@" --out - | wc -c; }
 [ "$(size --param node=hashset --param marker=needed)" -eq "$(size --param node=hashset)" ] \
   && echo "ok: marker=needed keeps every marker under sets" || { echo "FAIL: marker=needed with hashset" >&2; exit 1; }
