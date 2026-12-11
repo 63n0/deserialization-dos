@@ -12,7 +12,7 @@ module.exports = function (context) {
     [Syntax.Str](node) {
       const text = getSource(node);
       for (const m of text.matchAll(DA)) {
-        report(node, new RuleError(`「${m[1]}」: 常体は「${DEARU[m[1]]}」の形で書いてください（公用文作成の考え方）。`, {
+        report(node, new RuleError(`「${m[1]}」: 常体は「${DEARU[m[1]]}」の形で書いてください (公用文作成の考え方)。`, {
           padding: locator.range([m.index, m.index + m[1].length]),
         }));
       }
