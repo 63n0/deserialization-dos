@@ -33,7 +33,7 @@ Java の直列化は、アプリケーションが直接使うだけでなく、
 
 `readResolve()` は、読んだオブジェクトの代わりになるオブジェクトを返します。`ObjectInputStream` は、オブジェクトの状態を読み終えた後に `readResolve()` を呼びます。外側のオブジェクトや呼び出し元が受け取るのは、置き換えた後のオブジェクトです[[4]](#参考文献)。
 
-`writeReplace()` は、書き出す側で `readResolve()` に対応するメソッドです。自身の代わりに `ObjectOutputStream` が書き出すオブジェクトを返します[[4]](#参考文献)。Java 9 以降の不変コレクションは、この二つを組み合わせて使います。不変コレクションは `writeReplace` によって `java.util.CollSer` として書き出され、`CollSer` の `readResolve` が要素から不変コレクションを新たに作ります。
+`writeReplace()` は、書き出す側で `readResolve()` に対応するメソッドです。自身の代わりに `ObjectOutputStream` が書き出すオブジェクトを返します[[4]](#参考文献)。Java 9 以降の不変コレクションは、この2つを組み合わせて使います。不変コレクションは `writeReplace` によって `java.util.CollSer` として書き出され、`CollSer` の `readResolve` が要素から不変コレクションを新たに作ります。
 
 ### 逆直列化の後に実行されるメソッド
 
@@ -48,7 +48,7 @@ Java の直列化は、アプリケーションが直接使うだけでなく、
 | `HashSet`、`LinkedHashSet`、`ConcurrentHashMap$KeySetView` | `hashCode()` |
 | `HashMap`、`LinkedHashMap`、`Hashtable`、`Properties`、`ConcurrentHashMap` | `hashCode()` |
 | `ImmutableCollections$SetN`、`ImmutableCollections$MapN` | `hashCode()` |
-| `CopyOnWriteArraySet`、要素が二つの `ImmutableCollections$Set12` | `equals()` |
+| `CopyOnWriteArraySet`、要素が2つの `ImmutableCollections$Set12` | `equals()` |
 | `PriorityQueue`、`PriorityBlockingQueue`、`ConcurrentSkipListSet` | `compareTo()` 又はコンパレータ |
 | `TreeMap`、`TreeSet` | なし\* |
 | `IdentityHashMap`、`Collections$SingletonSet` | なし |
@@ -56,7 +56,7 @@ Java の直列化は、アプリケーションが直接使うだけでなく、
 
 \* `TreeMap` 及び `TreeSet` はキーの比較結果に基づいてエントリを整列します。しかし、逆直列化はストリームが整列済みである前提で行われ、比較せずに木を作ります[[14]](#参考文献)。このため、逆直列化の後に Map や Set として操作される場合を除き、比較処理は呼び出されません。
 
-ハッシュに基づくコレクションが `hashCode()` を呼ぶのは、ハッシュテーブルを作り直すからです。また、ハッシュ値の等しい要素があれば `equals()` も呼びます。例えば `HashSet.readObject` は、空の `HashMap`（`LinkedHashSet` では `LinkedHashMap`）を作り、要素を一つずつ読んで追加します[[7]](#参考文献)。
+ハッシュに基づくコレクションが `hashCode()` を呼ぶのは、ハッシュテーブルを作り直すからです。また、ハッシュ値の等しい要素があれば `equals()` も呼びます。例えば `HashSet.readObject` は、空の `HashMap`（`LinkedHashSet` では `LinkedHashMap`）を作り、要素を1つずつ読んで追加します[[7]](#参考文献)。
 
 これらのコレクションをフィールドに持つクラスでも、同じメソッドが呼ばれます。フィールドのコレクションも一緒に再構築されるからです。コレクションが要素を受け取る時点で、要素は、それが含むオブジェクトも含めて完成しています[[7]](#参考文献)。
 
@@ -76,7 +76,7 @@ Java の直列化は、アプリケーションが直接使うだけでなく、
 
 JEP 290 は、`java.io.ObjectInputFilter` インタフェース（Java 8 では `sun.misc.ObjectInputFilter`）を追加しました。`ObjectInputStream` は、ストリームから読む各クラス、各配列（その長さを含む）、各後方参照についてフィルタを呼びます。クラスが逆直列化の途中で作る配列も、クラスが求めればフィルタで検査されます（[クラスが作る配列](#クラスが作る配列)を参照）。各呼び出しでは、現在の入れ子の深さ、参照数、それまでに読んだバイト数もフィルタに渡されます。
 
-フィルタは三つの状態のどれかを返します[[6]](#参考文献)。`ALLOWED`（許可）、`REJECTED`（拒否）、`UNDECIDED`（未決定）です。逆直列化を止めるのは `REJECTED` だけで、`readObject` が `java.io.InvalidClassException` を投げます。`UNDECIDED` は許可と拒否のどちらでもないことを表し、`ObjectInputStream` はそのオブジェクトを許可された場合と同じように読みます。
+フィルタは3つの状態のどれかを返します[[6]](#参考文献)。`ALLOWED`（許可）、`REJECTED`（拒否）、`UNDECIDED`（未決定）です。逆直列化を止めるのは `REJECTED` だけで、`readObject` が `java.io.InvalidClassException` を投げます。`UNDECIDED` は許可と拒否のどちらでもないことを表し、`ObjectInputStream` はそのオブジェクトを許可された場合と同じように読みます。
 
 ストリーム固有のフィルタは、`ObjectInputStream.setObjectInputFilter` で設定します。JVM全体のフィルタは、プロパティ `jdk.serialFilter` か `ObjectInputFilter.Config.setSerialFilter` で設定します。このプロパティは、システムプロパティかセキュリティプロパティとして指定します。次に例を示します。
 
@@ -107,7 +107,7 @@ JEP 290 は、`java.io.ObjectInputFilter` インタフェース（Java 8 では 
 
 ### フィルタのファクトリ
 
-JEP 415（Java 17）は、フィルタのファクトリを追加しました。ファクトリを使うと、アプリケーションは、JVM全体のフィルタ一つを使う代わりに、スレッドや入力点などの状況ごとにフィルタを選べます。ファクトリはフィルタを返す関数です。プロパティ `jdk.serialFilterFactory` か `ObjectInputFilter.Config.setSerialFilterFactory` で設定します。JDK は、`ObjectInputStream` が作られるたびと、ストリームにフィルタが設定されるたびにファクトリを呼びます。ストリームは、ファクトリが返したフィルタを使います。
+JEP 415（Java 17）は、フィルタのファクトリを追加しました。ファクトリを使うと、アプリケーションは、JVM全体のフィルタ1つを使う代わりに、スレッドや入力点などの状況ごとにフィルタを選べます。ファクトリはフィルタを返す関数です。プロパティ `jdk.serialFilterFactory` か `ObjectInputFilter.Config.setSerialFilterFactory` で設定します。JDK は、`ObjectInputStream` が作られるたびと、ストリームにフィルタが設定されるたびにファクトリを呼びます。ストリームは、ファクトリが返したフィルタを使います。
 
 JEP 415 は、フィルタを作ったり組み合わせたりするメソッドも追加しました。`ObjectInputFilter.allowFilter`、`rejectFilter`、`merge`、`rejectUndecidedClass` です。Java 11 にはファクトリもこれらのメソッドもなく、プロパティ `jdk.serialFilterFactory` は警告なしに無視されます。
 
@@ -119,15 +119,15 @@ JEP 415 は、フィルタを作ったり組み合わせたりするメソッド
 
 ストリーム固有のフィルタは、そのストリームではJVM全体のフィルタを置き換えます。`setObjectInputFilter` はファクトリが返したフィルタを使い、既定のファクトリは設定されたフィルタをそのまま返します。そのため、`jdk.serialFilter` は適用されなくなります[[6]](#参考文献)[[15]](#参考文献)。JVM全体のフィルタも適用するには、例えば `ObjectInputFilter.merge` やフィルタのファクトリで両者を組み合わせます。どちらも Java 17 からあります。
 
-JDK は、RMI の二つの入力点に独自のフィルタを設定しています。RMI レジストリと分散ガベージコレクタは、必要なクラスと大きさだけを受け付けます。このフィルタは、プロパティ `sun.rmi.registry.registryFilter` と `sun.rmi.transport.dgcFilter` で変えられます[[1]](#参考文献)[[16]](#参考文献)。アプリケーション独自のリモートメソッドの引数を検査するのは、JVM全体のフィルタだけです。ただし、`UnicastRemoteObject.exportObject` でオブジェクト独自のフィルタを指定してエクスポートした場合は除きます[[17]](#参考文献)。
+JDK は、RMI の2つの入力点に独自のフィルタを設定しています。RMI レジストリと分散ガベージコレクタは、必要なクラスと大きさだけを受け付けます。このフィルタは、プロパティ `sun.rmi.registry.registryFilter` と `sun.rmi.transport.dgcFilter` で変えられます[[1]](#参考文献)[[16]](#参考文献)。アプリケーション独自のリモートメソッドの引数を検査するのは、JVM全体のフィルタだけです。ただし、`UnicastRemoteObject.exportObject` でオブジェクト独自のフィルタを指定してエクスポートした場合は除きます[[17]](#参考文献)。
 
 ## 複雑さの制限
 
-パターン文字列では、オブジェクトグラフとストリームの大きさも制限できます。`jdk.serialFilter` で設定したパターン文字列の制限は、JVM の全てのストリームに適用され、フィルタが呼ばれるたびに検査されます。以下のサブセクションでは、四つの制限と、`maxarray` がどの配列に及ぶかを説明します。
+パターン文字列では、オブジェクトグラフとストリームの大きさも制限できます。`jdk.serialFilter` で設定したパターン文字列の制限は、JVM の全てのストリームに適用され、フィルタが呼ばれるたびに検査されます。以下のサブセクションでは、4つの制限と、`maxarray` がどの配列に及ぶかを説明します。
 
 ### 制限の種類
 
-パターン文字列で指定できる制限は、次の四つです。
+パターン文字列で指定できる制限は、次の4つです。
 
 - `maxdepth` は、オブジェクトの入れ子の深さを制限する。ルートのオブジェクトは深さ 1 で、ほかのオブジェクトの中で読まれるオブジェクトは1段深くなる
 - `maxrefs` は、内部参照数、つまりオブジェクト数と後方参照数の合計を制限する
@@ -138,7 +138,7 @@ JDK は、RMI の二つの入力点に独自のフィルタを設定していま
 
 ### 配列の長さ
 
-`maxarray` の対象になる配列は2種類あります。**ストリーム中の配列**は、`int[]` 型のフィールドの値などで、配列としてストリームに書かれ、読み込むときに検査されます。**クラスが `readObject` で作る配列**は、ストリームにはありません。例えば `ArrayList` は、要素数を書いた後に要素を一つずつ書きます。`readObject` は、その要素数の `Object[]` を作ります。
+`maxarray` の対象になる配列は2種類あります。**ストリーム中の配列**は、`int[]` 型のフィールドの値などで、配列としてストリームに書かれ、読み込むときに検査されます。**クラスが `readObject` で作る配列**は、ストリームにはありません。例えば `ArrayList` は、要素数を書いた後に要素を1つずつ書きます。`readObject` は、その要素数の `Object[]` を作ります。
 
 `readObject` で作る配列が検査されるのは、クラスがそれを作る前に、その長さの検査をストリームに求める場合だけです。そのための JDK の内部メソッド（`checkArray`）は、公開 API ではありません[[8]](#参考文献)。Java 21 でこれを呼ぶクラスは、次のとおりです。
 

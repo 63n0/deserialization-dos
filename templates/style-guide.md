@@ -95,7 +95,6 @@ The Japanese documents follow 公用文作成の考え方 as explanatory documen
 | Formal nouns, auxiliary verbs and other words in kana (こと, とき, ていく, ない, できる, ほか) | `ja-hiragana-keishikimeishi`, `ja-hiragana-hojodoushi`, prh |
 | Conjunctions and adverbs in kanji (及び, 又は, 並びに, 若しくは, 例えば, 既に, 全て) | prh |
 | Small kana, ヴ | local rule `katakana-orthography` |
-| Numbers counted with つ in kanji (一つ, 二つ) | `banned-words` |
 | Commas in numbers of four or more digits, except years | `banned-words` |
 | 3 か所, 7 か月, not ヶ所 or カ月 | `banned-words` |
 | 、 and 。, not ， and ． | `banned-words` |
@@ -115,7 +114,7 @@ This repository departs from 公用文作成の考え方 in these points:
 - **Long vowel marks** are dropped at the end of a word of three or more morae (see [Katakana](#katakana)).
 - **Sentence length** is limited to 100 characters. 公用文作成の考え方 suggests checking a sentence once it reaches 50 to 60 characters; that is a prompt for review, not a limit.
 - **脆弱** is allowed in 脆弱性 and 脆弱な, as the established term for a vulnerability, although 脆 is not a jōyō kanji.
-- **The preset rule `arabic-kanji-numbers`** of `preset-ja-technical-writing` is turned off. It asks for Arabic numerals wherever a number can be counted (1つ), which contradicts 一つ, 二つ.
+- **Numbers counted with つ** are written in Arabic numerals (1つ, 2つ), not in kanji (一つ, 二つ), as the maintainer prefers; the preset rule `arabic-kanji-numbers` of `preset-ja-technical-writing` checks this.
 
 **Okurigana** follow the main rule (本則) of 送り仮名の付け方, also for the 186 compound nouns that official notices write without okurigana (呼び出し, 組み合わせ, not 呼出し, 組合せ). 公用文作成の考え方 allows this in explanatory documents for general readers; it is not a departure.
 
