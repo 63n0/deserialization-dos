@@ -1,6 +1,6 @@
 ---
 title: Java における SerialDOS
-source-commit: 275503700160
+source-commit: 59b604cbaef8
 ---
 
 識別子：`java/jdk/serialdos`
@@ -41,15 +41,42 @@ java.io.ObjectInputStream.readObject(...)
 
 ### ペイロードの組み立て
 
-ツールは、各段のコレクションのうち1つを除くすべてに短い文字列を加えます。この文字列は、組み立て方のためだけに必要です。ツールはコレクションの公開メソッドを使い、ルートから下へ向かってグラフを作ります。集合やマップは等しい要素を1つしか保持しませんが、まだ空のうちは同じ段のコレクションどうしが等しくなります。元のペイロードが文字列 `"foo"` を加えるのも、同じ理由です。リフレクションで組み立てたペイロードには文字列は不要です。リストだけが保持するノードにも不要です。
+ペイロードは、コレクションの公開メソッドで組み立て、`ObjectOutputStream` で書き出せます。次のコード断片は、幅 `width`、深さ `depth` の `HashSet` のグラフを組み立てます。
 
-ルートから下へ組み立てると、組み立ての途中で指数的なハッシュ値を計算せずに済みます。各コレクションは、まだほとんど空のうちに親へ追加されるからです。
+```java
+Set<Object> root = new HashSet<>();
+List<Set<Object>> parents = List.of(root);
+for (int level = 0; level < depth; level++) {
+    List<Set<Object>> nodes = new ArrayList<>();
+    for (int i = 0; i < width; i++) {
+        Set<Object> node = new HashSet<>();
+        if (i > 0) node.add("marker" + i);  // unequal to its siblings
+        nodes.add(node);
+    }
+    for (Set<Object> parent : parents) parent.addAll(nodes);
+    parents = nodes;
+}
+new ObjectOutputStream(out).writeObject(root);
+```
+
+グラフはルートから下へ組み立てます。そうすれば、組み立ての途中で指数的なハッシュ値を計算せずに済みます。各集合は、目印しか持たないうちに親へ加わり、その下の段は後から加わります。そのため、親は古いハッシュ値で選んだバケットに子を置いたままになりますが、問題はありません。ストリームはバケットを記録せず、`readObject` がすべての要素をハッシュし直すからです。
+
+目印が必要なのは、集合やマップが等しい要素を1つしか保持しないからです。同じ段の集合は組み立ての途中では等しいので、目印がなければ、各親は子を1つしか持てません。Coekaerts による元のペイロード[[1]](#参考文献)は、このループの幅 2 の場合にあたります。同じ理由で、新しい2つの集合の一方に文字列 `"foo"` を加えています。親がリストであるノードには、目印は不要です。リストは等しい要素も保持するからです。目印が必要なのは、ハッシュに基づくコレクションの直下にあるノードだけです。
 
 ### 循環による増幅
 
-ツールの `cycle=self` は、*Turtles all the way down* [[2]](#参考文献)の[循環](README.ja.md#循環による増幅)を加えます。このとき、ルートはノードのクラスのコレクションを1つ含みます。そのコレクションは、グラフの最初の段と自分自身を含みます。トランポリンがこれをハッシュすると再帰が始まり、再帰の各段がグラフ全体をハッシュします。逆直列化は最後に `java.lang.StackOverflowError` で終わります。
+*Turtles all the way down* [[2]](#参考文献)の[循環](README.ja.md#循環による増幅)には、コレクションがもう1つ必要です。このコレクションはルートに加わり、ルートの代わりにグラフの最初の段を保持し、最後に自分自身を保持します。
 
-自分自身を含むコレクションは、自分自身より先にグラフをたどる必要があります。リストと `LinkedHashSet` は、ツールが要素を加えた順序を保ちます。`HashSet` では、順序がハッシュ値によって決まります。幅 2 のとき、深さ 12 は増幅されずに 27 ミリ秒でスタックオーバーフローになりました。深さ 14 と 16 は増幅されました。
+```java
+List<Object> self = new ArrayList<>();
+root.add(self);
+// ... build the levels as above, with List.of(self) as the first parents ...
+self.add(self);
+```
+
+ルートを再構築すると `self` がハッシュされ、再帰が始まります。再帰の各段がグラフ全体をハッシュし、逆直列化は最後に `java.lang.StackOverflowError` で終わります。
+
+自分自身を含むコレクションは、自分自身より先にグラフをたどる必要があります。リストと `LinkedHashSet` は挿入の順序でたどるので、`self` を最後に加えれば十分です。ハッシュに基づく `self` は、受け取った要素をハッシュします。そのため、下の集合がまだほとんど空のうち、つまり最初の段の直後に自分自身を受け取る必要があります。`HashSet` では、順序がハッシュ値によって決まります。幅 2 のとき、深さ 12 は増幅されずに 27 ミリ秒でスタックオーバーフローになりました。深さ 14 と 16 は増幅されました。
 
 ## 再現
 
@@ -60,15 +87,7 @@ java.io.ObjectInputStream.readObject(...)
 ./dsdos java test java/jdk/serialdos --param node=arraylist --param cycle=self --param width=3 --param depth=10
 ```
 
-パラメータは次のとおりです。
-
-- `depth`：段の数（既定値 100）。
-- `width`：1段あたりのコレクションの数（既定値 2）。
-- `node`：各段のコレクションのクラス。
-- `trampoline`：ルートのクラス。
-- `cycle`：`self` で、自分自身を含むコレクションを加えます（既定値 `none`）。
-
-選択肢は `./dsdos java describe java/jdk/serialdos` で表示されます。ほかの JDK のバージョンは、別の `JDK_VERSION` でイメージをビルドすれば試せます。[Java のツール](../../../tools/java/README.md)を参照してください。
+パラメータは [Java のツール](../../../tools/java/README.md#parameters)で説明しています。`node`、`trampoline`、`width`、`depth`、`cycle`、`marker` で、上で説明したグラフの各部分を選びます。選択肢は `./dsdos java describe java/jdk/serialdos` で表示されます。ほかの JDK のバージョンは、別の `JDK_VERSION` でイメージをビルドすれば試せます。
 
 ## 影響
 
@@ -191,7 +210,7 @@ java.util.HashMap;java.util.ArrayList;java.util.Map$Entry;java.lang.Object;!*
 
 逆直列化しているスレッドのタイムアウトでは、処理は止まりません。`AbstractSet.hashCode()` が割り込みを確認しないからです。`Future.get` がタイムアウトし、`Future.cancel(true)` でワーカーに割り込んだ後も、ワーカーは走り続けました。その後の5秒間、CPU コアを1つ使い切っています。`Thread.stop()` は、Java 8、11、17 ではこのようなスレッドを止めました。Java 21 と 25 では `UnsupportedOperationException` を投げました（[計算の停止](../../runtimes/java/README.ja.md#計算の停止)を参照）。
 
-別のプロセスで逆直列化し、時間の上限を超えたら強制終了すれば、どの Java のバージョンでも処理は止まります。ツールの `test` はこの方法をとっています。その代わり、プロセスの起動かワーカープロセスのプールが必要です。逆直列化したオブジェクトは、別の形でアプリケーションへ渡す必要があります。
+別のプロセスで逆直列化し、時間の上限を超えたら強制終了すれば、どの Java のバージョンでも処理は止まります。その代わり、プロセスの起動かワーカープロセスのプールが必要です。逆直列化したオブジェクトは、別の形でアプリケーションへ渡す必要があります。
 
 *SecureObjectInputStream*[[2]](#参考文献) のように割り込みの確認を注入する方法は、プロセス内でタイムアウトを有効にします。ただし、止まるのは計装したメソッドだけです。仕組みは次のとおりです。
 
