@@ -1,6 +1,6 @@
 ---
 title: jdk (Java)
-source-commit: 63560bc87829
+source-commit: 2aa6f4ad3146
 ---
 
 `jdk` は、JDK に組み込まれた直列化です。`java.io.ObjectOutputStream` がオブジェクトグラフを書き出し、`java.io.ObjectInputStream` がそれを読み戻します[[4]](#参考文献)。
@@ -45,8 +45,11 @@ Java 21 では、別のオブジェクトを保持するオブジェクトの場
 | `ImmutableCollections$SetN`、`ImmutableCollections$MapN` | `hashCode()` |
 | `CopyOnWriteArraySet`、要素が2つの `ImmutableCollections$Set12` | `equals()` |
 | `PriorityQueue`、`PriorityBlockingQueue`、`ConcurrentSkipListSet` | `compareTo()` 又はコンパレータ |
-| `TreeMap`、`TreeSet`、`IdentityHashMap`、`Collections$SingletonSet` | なし |
+| `TreeMap`、`TreeSet` | なし\* |
+| `IdentityHashMap`、`Collections$SingletonSet` | なし |
 | `ArrayList`、`LinkedList`、`Vector`、`ArrayDeque` | なし |
+
+\* `TreeMap` や `TreeSet` を `Map` や `Set` として受け付ける入力点は、クラスを制限しない限り、ハッシュに基づくクラスも受け付けます。詳しくは後で述べます。
 
 ハッシュに基づくコレクションが `hashCode()` を呼ぶのは、ハッシュテーブルを作り直すからです。等しいハッシュ値の要素があれば、`equals()` も呼びます。`HashSet.readObject` は、空の `HashMap`（`LinkedHashSet` では `LinkedHashMap`）を作り、要素を1つずつ読んではそこに入れます[[7]](#参考文献)。Map がハッシュするのはキーで、値ではありません。
 
