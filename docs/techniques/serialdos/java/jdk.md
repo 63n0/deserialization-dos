@@ -18,11 +18,7 @@ The [requirements](../README.md#requirements) are met as follows:
 
 ### Trampolines
 
-With `jdk`, the trampoline is a callback that `ObjectInputStream` runs while it rebuilds an object. `ObjectInputStream.readObject` invokes the private `readObject` method of every class in the stream that defines one (see [Callbacks during reconstruction](../../../runtimes/java/jdk.md#callbacks-during-reconstruction)). The hash-based collections of the standard library use it to put their elements or keys back into a hash table, and so chain from `ObjectInputStream.readObject` to the `hashCode()` of each node, as the thread dump below shows.
-
-These collections are `HashSet`, `LinkedHashSet`, `HashMap`, `LinkedHashMap`, `Hashtable`, `Properties` and `ConcurrentHashMap`. From Java 9, `ImmutableCollections$SetN` and `ImmutableCollections$MapN` are trampolines too: they are written as `java.util.CollSer`, whose `readResolve` creates them anew from their elements. With a map, the nodes are its keys. A class that holds one of these in a field is a trampoline as well, because `ObjectInputStream` rebuilds the field, and runs its callback, while it reads that class. The [`jdk` page](../../../runtimes/java/jdk.md#callbacks-during-reconstruction) lists which collections hash, compare or test equality during deserialization.
-
-The node and trampoline classes that dsdos offers ([dsdos for Java](../../../../tools/java/README.md#parameters-of-javajdkserialdos)) deserialize and recurse in every pair on Java 8, 11, 17, 21 and 25. The choice matters mainly for [class allowlists](#restricting-the-classes). It also changes the cost by a constant factor: hash-based nodes hash their own elements while they are rebuilt, and list nodes do not.
+With `jdk`, the trampoline is a callback that `ObjectInputStream` runs while it rebuilds an object. `ObjectInputStream.readObject` invokes the private `readObject` method of every class in the stream that defines one (see [Callbacks during reconstruction](../../../runtimes/java/jdk.md#callbacks-during-reconstruction)). The hash-based collections of the standard library use it to put their elements or keys back into a hash table, and so chain from `ObjectInputStream.readObject` to the `hashCode()` of each node.
 
 A thread dump taken while the original payload [[1]](#references) is being deserialized shows the call path, with `AbstractSet.hashCode` repeated once per level:
 
@@ -36,6 +32,10 @@ java.util.HashSet.readObject(HashSet.java:354)
 ...
 java.io.ObjectInputStream.readObject(...)
 ```
+
+These collections are `HashSet`, `LinkedHashSet`, `HashMap`, `LinkedHashMap`, `Hashtable`, `Properties` and `ConcurrentHashMap`. From Java 9, `ImmutableCollections$SetN` and `ImmutableCollections$MapN` are trampolines too: they are written as `java.util.CollSer`, whose `readResolve` creates them anew from their elements. With a map, the nodes are its keys. A class that holds one of these in a field is a trampoline as well, because `ObjectInputStream` rebuilds the field, and runs its callback, while it reads that class. The [`jdk` page](../../../runtimes/java/jdk.md#callbacks-during-reconstruction) lists which collections hash, compare or test equality during deserialization.
+
+The node and trampoline classes that dsdos offers ([dsdos for Java](../../../../tools/java/README.md#parameters-of-javajdkserialdos)) deserialize and recurse in every pair on Java 8, 11, 17, 21 and 25. The choice matters mainly for [class allowlists](#restricting-the-classes). It also changes the cost by a constant factor: hash-based nodes hash their own elements while they are rebuilt, and list nodes do not.
 
 ### Writing the payload
 
