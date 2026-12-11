@@ -172,7 +172,7 @@ A size limit (`maxbytes`) is not effective. The payload is small, and the inner 
 
 An array limit (`maxarray`) has no effect on SerialDOS. The arrays that the collections have checked are sized from their number of elements, so they stay short.
 
-Context-specific filters (`jdk.serialFilterFactory`, JEP 415 [[4]](#references)) make per-entry-point limits practical, because they let an application apply different allowlists and limits to different streams. A factory that merges `maxdepth=10;maxrefs=100` into every stream rejected width 8 at depth 9 and admitted depth 8 on Java 17, 21 and 25. Java 11 has no factory and ignores the property without a warning; there, the same payload completed after 2,261 ms. On Java 8 and 11, a process-wide or per-stream filter is the only option.
+Context-specific filters (`jdk.serialFilterFactory`, JEP 415 [[4]](#references)) make per-entry-point limits practical, because they let an application apply different allowlists and limits to different streams. A factory that merges `maxdepth=10;maxrefs=100` into every stream rejected width 8 at depth 9 and admitted depth 8 on Java 17, 21 and 25. Java 11 has no factory and ignores the property without a warning; there, the same payload completed after 2,261 ms. On Java 8 and 11, a JVM-wide or stream-specific filter is the only option.
 
 The limits bound the work of each stream, not the number of streams. An attacker who stays under them has to send many payloads instead, so the limits are combined with [a limit on the rate of requests](../README.md#limiting-the-rate-of-requests).
 

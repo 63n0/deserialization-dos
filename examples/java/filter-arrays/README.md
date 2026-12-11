@@ -6,7 +6,7 @@ This example reproduces two observations of [jdk (Java)](../../../docs/runtimes/
 
 The `Dockerfile` compiles two programs on a JDK and runs them on a JRE.
 
-[`ArrayChecks`](src/ArrayChecks.java) deserializes an empty `ArrayList`, an `ArrayList` that holds an empty `ArrayList`, and `HashSet`s under several class patterns. For every class and array that the filter receives, it prints the status that the filter returned.
+[`ArrayChecks`](src/ArrayChecks.java) deserializes an empty `ArrayList`, an `ArrayList` that holds an empty `ArrayList`, and `HashSet`s under several pattern strings. For every class and array that the filter receives, it prints the status that the filter returned.
 
 [`EagerAllocation`](src/EagerAllocation.java) serializes a Guava `AtomicDoubleArray` of one element in memory, changes the length that its serialized form declares, and deserializes it under `maxarray=1000`. The stream still holds one element. Guava 24.1 and 24.1.1 are downloaded from Maven Central with a checksum: 24.1 creates the array for the declared length (CVE-2018-10237), and 24.1.1 does not.
 
@@ -27,7 +27,7 @@ The image runs Java with a heap of 256 MiB. To run `ArrayChecks` on another Java
 
 The results below are from OpenJDK 21.0.13 (Temurin). `ArrayChecks` gave the same results on Java 11, 17 and 25:
 
-| Stream | Pattern | Outcome |
+| Stream | Pattern string | Outcome |
 |---|---|---|
 | empty `ArrayList` | `java.util.ArrayList;!*` | accepted |
 | `ArrayList` holding an empty `ArrayList` | `java.util.ArrayList;!*` | rejected at `Object[]` |

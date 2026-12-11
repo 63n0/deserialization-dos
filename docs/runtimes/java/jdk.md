@@ -69,7 +69,7 @@ A class that holds one of these collections in a field causes the same calls, be
 
 ## Type validation
 
-Serialization filters were added by JEP 290 [[1]](#references) and extended by JEP 415 [[2]](#references), and are described in the Java SE guide [[5]](#references) and API [[6]](#references). A filter decides whether to accept each class and array of a stream, a pattern is the usual way to write one, and a factory chooses the filter of each stream. The last subsection covers which filters apply by default and how to combine them.
+Serialization filters were added by JEP 290 [[1]](#references) and extended by JEP 415 [[2]](#references), and are described in the Java SE guide [[5]](#references) and API [[6]](#references). A filter decides whether to accept each class and array of a stream, a pattern string is the usual way to write one, and a factory chooses the filter of each stream. The last subsection covers which filters apply by default and how to combine them.
 
 ### Filters
 
@@ -77,7 +77,7 @@ JEP 290 added the `java.io.ObjectInputFilter` interface (on Java 8, `sun.misc.Ob
 
 The filter returns one of three statuses [[6]](#references): `ALLOWED`, `REJECTED` or `UNDECIDED`. Only `REJECTED` stops the deserialization, by making `readObject` throw `java.io.InvalidClassException`. `UNDECIDED` means that the filter makes no decision, and `ObjectInputStream` then reads the object as if it were allowed.
 
-A filter is set for one stream with `ObjectInputStream.setObjectInputFilter`, or for the whole process with the system or security property `jdk.serialFilter` or `ObjectInputFilter.Config.setSerialFilter`, for example:
+A stream-specific filter is set with `ObjectInputStream.setObjectInputFilter`, and the JVM-wide filter with the system or security property `jdk.serialFilter` or `ObjectInputFilter.Config.setSerialFilter`, for example:
 
 ```
 -Djdk.serialFilter=java.util.HashSet;java.util.Map$Entry;!*
@@ -85,28 +85,28 @@ A filter is set for one stream with `ObjectInputStream.setObjectInputFilter`, or
 
 ### Patterns
 
-A pattern is a list of elements separated by `;` [[5]](#references). The first element that matches a class, from left to right, allows or rejects it, and a class that no element matches is `UNDECIDED`. The elements take the following forms:
+A pattern string is a list of patterns separated by `;` [[5]](#references) [[6]](#references). The first pattern that matches a class, from left to right, allows or rejects it, and a class that no pattern matches is `UNDECIDED`. The patterns take the following forms:
 
 - `java.util.HashSet` allows that class, and `!java.util.HashSet` rejects it.
 - `java.util.*` matches the classes of a package, and `java.util.**` also those of its subpackages.
-- `*` matches every class, so a final `!*` rejects every class that no earlier element allows.
+- `*` matches every class, so a final `!*` rejects every class that no earlier pattern allows.
 - `maxdepth=10` and the other limits are described under [Complexity limits](#complexity-limits).
 
-An array matches an element by its element type. The filter does not check strings against the elements.
+An array matches a pattern by its element type. The filter does not check strings against the patterns.
 
 ### Arrays that classes create
 
-Some collections ask the filter to check an array in their `readObject`, before they create it (see [Complexity limits](#complexity-limits)). The filter matches this array by its element type too, so a pattern has to allow that type as well.
+Some collections ask the filter to check an array in their `readObject`, before they create it (see [Complexity limits](#complexity-limits)). The filter matches this array by its element type too, so a pattern string has to allow that type as well.
 
-`HashSet.readObject` checks an array of `java.util.Map$Entry`, sized for the hash table that it creates next, even when the set is empty. The pattern `java.util.HashSet;!*` thus rejects every `HashSet`, and `java.util.HashSet;java.util.Map$Entry;!*` accepts it.
+`HashSet.readObject` checks an array of `java.util.Map$Entry`, sized for the hash table that it creates next, even when the set is empty. The pattern string `java.util.HashSet;!*` thus rejects every `HashSet`, and `java.util.HashSet;java.util.Map$Entry;!*` accepts it.
 
-`ArrayList.readObject` checks an array of `java.lang.Object` when the list has elements. The pattern `java.util.ArrayList;!*` thus accepts an empty `ArrayList` but rejects one that holds another `ArrayList`, and adding `java.lang.Object` accepts it.
+`ArrayList.readObject` checks an array of `java.lang.Object` when the list has elements. The pattern string `java.util.ArrayList;!*` thus accepts an empty `ArrayList` but rejects one that holds another `ArrayList`, and adding `java.lang.Object` accepts it.
 
 Without the final `!*`, the filter leaves such an array `UNDECIDED`, and the stream accepts it. [`examples/java/filter-arrays`](../../../examples/java/filter-arrays/README.md) reproduces these cases.
 
 ### Filter factories
 
-JEP 415 (Java 17) added a filter factory, which lets an application choose a filter per context, for example per thread or per entry point, instead of one filter for the whole process. The factory is a function, set with the property `jdk.serialFilterFactory` or `ObjectInputFilter.Config.setSerialFilterFactory`. The JDK calls it for every new `ObjectInputStream` and again when a filter is set on a stream, and the stream uses the filter that it returns.
+JEP 415 (Java 17) added a filter factory, which lets an application choose a filter per context, for example per thread or per entry point, instead of a single JVM-wide filter. The factory is a function, set with the property `jdk.serialFilterFactory` or `ObjectInputFilter.Config.setSerialFilterFactory`. The JDK calls it for every new `ObjectInputStream` and again when a filter is set on a stream, and the stream uses the filter that it returns.
 
 JEP 415 also added methods to build and combine filters: `ObjectInputFilter.allowFilter`, `rejectFilter`, `merge` and `rejectUndecidedClass`. Java 11 has neither the factory nor these methods, and ignores the property `jdk.serialFilterFactory` without a warning.
 
@@ -114,22 +114,22 @@ JEP 415 also added methods to build and combine filters: `ObjectInputFilter.allo
 
 No filter is set by default. Unless `jdk.serialFilter` or `ObjectInputFilter.Config.setSerialFilter` sets one, `ObjectInputStream` accepts every serializable class on the class path, without limits [[6]](#references).
 
-A pattern that rejects what it does not name ends with `!*`. Without it, the pattern rejects only the classes it names and leaves the rest `UNDECIDED`, which the stream accepts, so every class that the pattern does not foresee passes.
+A pattern string that rejects what it does not name ends with `!*`. Without it, the pattern string rejects only the classes it names and leaves the rest `UNDECIDED`, which the stream accepts, so every class that the pattern string does not foresee passes.
 
-A filter set on a stream replaces the process-wide filter for that stream. `setObjectInputFilter` takes the filter that the factory returns, and the default factory returns the filter that was set, so `jdk.serialFilter` no longer applies [[6]](#references) [[15]](#references). To keep the process-wide filter, combine the two, for example with `ObjectInputFilter.merge` or with a filter factory, both available from Java 17.
+A stream-specific filter replaces the JVM-wide filter for that stream. `setObjectInputFilter` takes the filter that the factory returns, and the default factory returns the filter that was set, so `jdk.serialFilter` no longer applies [[6]](#references) [[15]](#references). To keep the JVM-wide filter, combine the two, for example with `ObjectInputFilter.merge` or with a filter factory, both available from Java 17.
 
-The JDK sets filters of its own for two RMI endpoints. The RMI registry and the distributed garbage collector accept only the classes and sizes that they need, and the properties `sun.rmi.registry.registryFilter` and `sun.rmi.transport.dgcFilter` change them [[1]](#references) [[16]](#references). The arguments of an application's own remote methods are checked only by the process-wide filter, unless the object is exported with a filter of its own, which `UnicastRemoteObject.exportObject` accepts [[17]](#references).
+The JDK sets filters of its own for two RMI endpoints. The RMI registry and the distributed garbage collector accept only the classes and sizes that they need, and the properties `sun.rmi.registry.registryFilter` and `sun.rmi.transport.dgcFilter` change them [[1]](#references) [[16]](#references). The arguments of an application's own remote methods are checked only by the JVM-wide filter, unless the object is exported with a filter of its own, which `UnicastRemoteObject.exportObject` accepts [[17]](#references).
 
 ## Complexity limits
 
-Patterns can also limit the size of the object graph and of the stream. A pattern set with `jdk.serialFilter` applies the limits to every stream of the process, and they are checked each time the filter is consulted. The subsections below cover the four limits and which arrays `maxarray` covers.
+Pattern strings can also limit the size of the object graph and of the stream. A pattern string set with `jdk.serialFilter` applies the limits to every stream in the JVM, and they are checked each time the filter is consulted. The subsections below cover the four limits and which arrays `maxarray` covers.
 
 ### Kinds of limits
 
-A pattern accepts four limits:
+A pattern string can set four limits:
 
 - `maxdepth` limits the nesting depth of objects. The root object is at depth 1, and each object read inside another one is one level deeper.
-- `maxrefs` limits the number of objects and back-references.
+- `maxrefs` limits the number of internal references, that is, of objects and back-references.
 - `maxbytes` limits the number of bytes read from the stream. The check happens as the stream is read, so work triggered by the part of the stream read before the limit is still done.
 - `maxarray` limits the length of arrays.
 
