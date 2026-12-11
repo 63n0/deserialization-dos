@@ -23,7 +23,7 @@ A class can define a private `readObject(ObjectInputStream)` method, which `Obje
 - `CopyOnWriteArraySet` calls `equals()` on its elements.
 - `TreeMap` and `TreeSet` read their elements in sorted order and build the tree without comparing them.
 - `IdentityHashMap` uses identity hash codes and calls no method of its keys.
-- Lists and queues such as `ArrayList`, `LinkedList`, `Vector`, `ArrayDeque` and `ConcurrentLinkedQueue`, and `Collections.singleton`, call no method of their elements.
+- Lists and queues such as `ArrayList`, `LinkedList`, `Vector` and `ArrayDeque` call no method of their elements, and neither does `Collections.singleton`.
 
 A class that holds one of these collections in a field calls the same methods, because the field is rebuilt with it. These calls were observed with an element that counts its calls, on Java 8, 11, 17, 21 and 25 alike.
 

@@ -208,7 +208,7 @@ Besides the collections themselves, an allowlist has to admit the classes that e
 
 - Every hash-based class except `ConcurrentHashMap` validates an array of `java.util.Map$Entry` in its `readObject`, which the filter checks by its element type.
 - `ArrayList`, `Vector` and `CopyOnWriteArrayList` make the filter check an array of `java.lang.Object`. `LinkedList` does not.
-- `ConcurrentHashMap` brings `ConcurrentHashMap$Segment`, an array of it, and the classes of `java.util.concurrent.locks.ReentrantLock`, which its serialized form contains for compatibility.
+- `ConcurrentHashMap` brings `ConcurrentHashMap$Segment`, an array of it, and the classes of `ReentrantLock`, which its serialized form contains for compatibility.
 
 Rejecting these array classes does not help either. Without `java.util.Map$Entry` or `java.lang.Object`, the allowlists above reject the payload, but they also reject every legitimate stream that contains a `HashSet`, a `HashMap` or an `ArrayList`. In effect, they no longer admit those collections. The allowlist stops SerialDOS only when it admits no hash-based set or map at all, or no collection whose hash code depends on its contents.
 
