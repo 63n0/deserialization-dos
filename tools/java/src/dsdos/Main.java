@@ -136,8 +136,8 @@ public final class Main {
         return t;
     }
 
-    static Map<String, Long> params(Technique t, List<String> raw) throws Failure {
-        Map<String, Long> values = new LinkedHashMap<String, Long>();
+    static Map<String, Object> params(Technique t, List<String> raw) throws Failure {
+        Map<String, Object> values = new LinkedHashMap<String, Object>();
         for (Param p : t.params()) values.put(p.name, p.defaultValue);
         for (String kv : raw) {
             int eq = kv.indexOf('=');
@@ -147,16 +147,9 @@ public final class Main {
             Param p = null;
             for (Param x : t.params()) if (x.name.equals(key)) p = x;
             if (p == null) throw new Failure(EXIT_USAGE, "unknown parameter " + key + " for " + t.id());
-            long n;
-            try {
-                n = Long.parseLong(value);
-            } catch (NumberFormatException e) {
-                throw new Failure(EXIT_USAGE, "parameter " + key + " must be an integer");
-            }
-            if (n < p.min || n > p.max) {
-                throw new Failure(EXIT_USAGE, "parameter " + key + " must be between " + p.min + " and " + p.max);
-            }
-            values.put(key, n);
+            Object parsed = p.parse(value);
+            if (parsed == null) throw new Failure(EXIT_USAGE, "parameter " + key + " must be " + p.constraint());
+            values.put(key, parsed);
         }
         return values;
     }
@@ -193,8 +186,12 @@ public final class Main {
                 m.put("name", p.name);
                 m.put("type", p.type);
                 m.put("default", p.defaultValue);
-                m.put("min", p.min);
-                m.put("max", p.max);
+                if (p.type.equals("integer")) {
+                    m.put("min", p.min);
+                    m.put("max", p.max);
+                } else {
+                    m.put("choices", new ArrayList<Object>(p.choices));
+                }
                 m.put("description", p.description);
                 ps.add(m);
             }
@@ -210,8 +207,8 @@ public final class Main {
             System.out.println("  document: " + t.doc());
             System.out.println("  parameters:");
             for (Param p : t.params()) {
-                System.out.println("    " + p.name + " (" + p.type + ", default " + p.defaultValue
-                        + ", " + p.min + ".." + p.max + "): " + p.description);
+                System.out.println("    " + p.name + " (" + p.constraint() + ", default " + p.defaultValue
+                        + "): " + p.description);
             }
         }
         return EXIT_OK;
@@ -259,7 +256,7 @@ public final class Main {
     static int test(Args a) throws Exception {
         allow(a, "--param", "--in", "--timeout", "--memory");
         Technique t = technique(a);
-        Map<String, Long> params = params(t, a.params);
+        Map<String, Object> params = params(t, a.params);
         long timeout = 30;
         if (a.options.containsKey("--timeout")) {
             try {

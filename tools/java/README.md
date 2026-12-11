@@ -23,6 +23,14 @@ docker build -t dsdos-java:jdk8 --build-arg JDK_VERSION=8 tools/java
 DSDOS_IMAGE=dsdos-java:jdk8 ./dsdos java test java/jdk/serialdos --param depth=26
 ```
 
+## Parameters
+
+`./dsdos java describe java/jdk/serialdos` lists the parameters, their ranges and the classes available for `node` and `trampoline`. The choices let a payload be shaped to what a filter admits:
+
+```bash
+./dsdos java test java/jdk/serialdos --param node=linkedlist --param trampoline=hashtable --param width=8 --param depth=9
+```
+
 ## Running the image directly
 
 ```bash

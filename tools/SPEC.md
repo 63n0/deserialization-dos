@@ -72,6 +72,13 @@ describe <id> [--json]
 
 Shows one technique: summary, parameters (name, type, default, meaning) and the path of its document.
 
+A parameter has one of two types:
+
+- `integer`: a whole number, with an inclusive `min` and `max`.
+- `choice`: one of the strings listed in `choices`, for example the class used for a part of the object graph.
+
+A value outside the range or the list is a usage error (exit code `2`).
+
 ### `generate`
 
 ```
@@ -121,6 +128,8 @@ Parameters differ from technique to technique, but a parameter that means one of
 | `count` | Total number of elements or repetitions |
 | `declared-length` | A length declared in the payload, possibly larger than the data that follows |
 | `size` | Actual size in bytes |
+| `node` | Class of the objects that make up the repeated part of the graph (a choice) |
+| `trampoline` | Class whose deserialization callback starts the expensive computation (a choice) |
 
 To introduce a new name, add it to this table in the same change. Technique-specific parameters are expected; keep their names consistent across runtimes when they mean the same thing.
 

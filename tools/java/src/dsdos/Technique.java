@@ -14,6 +14,9 @@ interface Technique {
 
     List<Param> params();
 
-    /** Serialized payload for the given (validated) parameters. */
-    byte[] generate(Map<String, Long> params) throws Exception;
+    /**
+     * Serialized payload for the given (validated) parameters. Integer parameters are
+     * Longs and choice parameters are Strings.
+     */
+    byte[] generate(Map<String, Object> params) throws Exception;
 }
