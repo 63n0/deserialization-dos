@@ -56,7 +56,7 @@ The pattern syntax of JEP 290 also sets limits. A process-wide pattern applies t
 - `maxbytes` limits the number of bytes read from the stream. The check happens as the stream is read, so work triggered by the part of the stream read before the limit is still done.
 - `maxarray` limits the length of arrays.
 
-The limits are checked independently, but the cost of a payload depends on how they combine. A graph that is wide and shallow passes a depth limit, and one that is narrow and deep passes a reference limit; see [SerialDOS on Java](../../techniques/serialdos/java.md#limiting-the-size-of-the-graph) for what the combination does and does not bound.
+The limits are checked independently, but the cost of a payload depends on how they combine. A graph that is wide and shallow passes a depth limit, and one that is narrow and deep passes a reference limit; see [SerialDOS on Java](../../techniques/serialdos/java/jdk.md#limiting-the-size-of-the-graph) for what the combination does and does not bound.
 
 `maxarray` covers two kinds of arrays. Arrays written in the stream are checked when they are read. Arrays that a class allocates itself in `readObject`, from a length it read from the stream, are checked only if the class asks the stream to validate the length first. It does so through an internal method of the JDK (`checkArray`) that is not part of the public API [[8]](#references). On Java 21, the following standard classes in `java.base` call it:
 
@@ -69,7 +69,7 @@ Outside `java.base`, `javax.management.openmbean.TabularDataSupport` and `javax.
 
 ## Techniques
 
-- [SerialDOS](../../techniques/serialdos/java.md) (`java/jdk/serialdos`)
+- [SerialDOS](../../techniques/serialdos/java/jdk.md) (`java/jdk/serialdos`)
 
 ## References
 

@@ -55,7 +55,7 @@ final class SerialDos implements Technique {
 
     @Override
     public String doc() {
-        return "docs/techniques/serialdos/java.md";
+        return "docs/techniques/serialdos/java/jdk.md";
     }
 
     @Override

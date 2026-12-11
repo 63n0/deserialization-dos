@@ -1,6 +1,6 @@
 # Timeout with an interruption check woven into java.util
 
-This example reproduces the measure *inserting checks* of [SerialDOS on Java, Limiting the time](../../../docs/techniques/serialdos/java.md#limiting-the-time). It follows the *SecureObjectInputStream* of Dietrich et al. (ECOOP 2017, section 5): deserialization runs in a worker thread with a timeout, and an AspectJ aspect makes every `hashCode()` in `java.util` throw once that worker has been interrupted.
+This example reproduces the measure *inserting checks* of [SerialDOS on Java, Limiting the time](../../../docs/techniques/serialdos/java/README.md#limiting-the-time). It follows the *SecureObjectInputStream* of Dietrich et al. (ECOOP 2017, section 5): deserialization runs in a worker thread with a timeout, and an AspectJ aspect makes every `hashCode()` in `java.util` throw once that worker has been interrupted.
 
 ## How it works
 

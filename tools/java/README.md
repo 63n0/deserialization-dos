@@ -8,7 +8,7 @@ dsdos for Java implements the following techniques:
 
 | Identifier | Document | Exhausts |
 |---|---|---|
-| `java/jdk/serialdos` | [SerialDOS on Java](../../docs/techniques/serialdos/java.md) | CPU time |
+| `java/jdk/serialdos` | [SerialDOS on Java with jdk](../../docs/techniques/serialdos/java/jdk.md) | CPU time |
 
 ## Parameters of `java/jdk/serialdos`
 
@@ -56,7 +56,7 @@ How the generator builds the graph:
 - From the root down, through the public methods of the collections, so that building it never computes the exponential hash codes.
 - With `marker=all`, every collection but the first of a level holds a string (`"1"`, `"2"`, ...), because a set or a map keeps one of several equal elements and the collections of a level are equal while they are built.
 - With `marker=needed`, only collections whose parent is a set or a map hold the strings. This removes them below list nodes and lowers the number of objects a filter counts.
-- With `cycle=self`, the root holds one collection of the `node` class, which receives the first level and then itself, so that a list or a `LinkedHashSet` iterates the graph before itself (see [Amplification with a cycle](../../docs/techniques/serialdos/java.md#amplification-with-a-cycle)).
+- With `cycle=self`, the root holds one collection of the `node` class, which receives the first level and then itself, so that a list or a `LinkedHashSet` iterates the graph before itself (see [Amplification with a cycle](../../docs/techniques/serialdos/java/README.md#amplification-with-a-cycle)).
 
 ## Build and JDK versions
 

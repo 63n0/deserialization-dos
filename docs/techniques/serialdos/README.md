@@ -59,7 +59,7 @@ The node class and the trampoline class need not be the same. The original paylo
 
 ## Applicability
 
-- **Java, `jdk` (`java.io.ObjectInputStream`)**: applicable. The sets and lists of `java.util` serve as nodes, and the `readObject` methods of its hash-based sets and maps are trampolines. See [SerialDOS on Java](java.md).
+- **Java, `jdk` (`java.io.ObjectInputStream`)**: applicable. The sets and lists of `java.util` serve as nodes, and the `readObject` methods of its hash-based sets and maps are trampolines. See [SerialDOS on Java with jdk](java/jdk.md).
 
 Other runtimes and serializers are not documented yet.
 
@@ -108,7 +108,7 @@ A white-box review starts from the places where untrusted data reaches a deseria
 
 #### Deserializable classes
 
-The deserializer is affected if it admits a trampoline and a node. Starting from the standard library, look for a hash-based set or map, and for a collection whose hash code is computed from its contents and that can hold shared references. Then look at third-party and application classes: a data class whose hash code is computed from fields that hold collections or other data classes is a node, and a class that puts its contents into a hash table during rebuilding is a trampoline. For Java, the [allowlists on the Java page](java.md#restricting-the-classes) show that an allowlist of three or four classes can admit both.
+The deserializer is affected if it admits a trampoline and a node. Starting from the standard library, look for a hash-based set or map, and for a collection whose hash code is computed from its contents and that can hold shared references. Then look at third-party and application classes: a data class whose hash code is computed from fields that hold collections or other data classes is a node, and a class that puts its contents into a hash table during rebuilding is a trampoline. For Java, the [allowlists on the Java page](java/jdk.md#restricting-the-classes) show that an allowlist of three or four classes can admit both.
 
 Some serializers also check the elements of a collection against the element type that the application declares, as GWT RPC does [[3]](#references) [[4]](#references). Where the declared element type is narrow enough, such as `Set<String>`, collections cannot be nested, and no node can be built.
 
@@ -173,7 +173,7 @@ Limits on the depth and the number of references bound the size of the graph tha
 - A depth limit alone leaves the width free, and the work $w^n$ is unbounded at any fixed depth.
 - A reference limit alone leaves the depth free, and width 2 needs only a handful of references per level.
 
-Even with both limits, [a cycle](#amplification-with-a-cycle) multiplies the work by the number of recursion levels the stack allows. The limits that keep the amplified cost small are thus much lower than the shape of ordinary data. On Java, a combination that admits a graph ten levels deep with ten thousand objects also admits a payload that does not finish, even without a cycle. With a cycle, a combination of about a dozen levels and a few hundred references is already too generous (see the [Java measurements](java.md#limiting-the-size-of-the-graph)).
+Even with both limits, [a cycle](#amplification-with-a-cycle) multiplies the work by the number of recursion levels the stack allows. The limits that keep the amplified cost small are thus much lower than the shape of ordinary data. On Java, a combination that admits a graph ten levels deep with ten thousand objects also admits a payload that does not finish, even without a cycle. With a cycle, a combination of about a dozen levels and a few hundred references is already too generous (see the [Java measurements](java/jdk.md#limiting-the-size-of-the-graph)).
 
 A limit on the size of the stream is not effective against this technique, because the payload is small.
 

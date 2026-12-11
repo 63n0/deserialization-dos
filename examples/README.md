@@ -11,4 +11,4 @@ Small, self-contained programs that reproduce a measurement or a mitigation desc
 
 ## Examples
 
-- [`java/aspectj-timeout`](java/aspectj-timeout/README.md): stopping SerialDOS with a timeout by weaving an interruption check into `java.util` ([SerialDOS on Java, Limiting the time](../docs/techniques/serialdos/java.md#limiting-the-time))
+- [`java/aspectj-timeout`](java/aspectj-timeout/README.md): stopping SerialDOS with a timeout by weaving an interruption check into `java.util` ([SerialDOS on Java, Limiting the time](../docs/techniques/serialdos/java/README.md#limiting-the-time))

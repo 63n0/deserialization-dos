@@ -32,7 +32,7 @@ Link to the runtime and serializer documents that describe these properties.
 
 <!--
 A bulleted list with one item per runtime and serializer pair.
-- Where it works: say so and link to the realization, e.g. [Java](java.md).
+- Where it works: say so and link to the realization, e.g. [Java with jdk](java/jdk.md).
 - Where it does not: explain which requirement is not met.
 This is the only place that states applicability; runtime documents link here.
 -->
