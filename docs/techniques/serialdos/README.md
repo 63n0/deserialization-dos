@@ -199,9 +199,9 @@ The measures available differ between runtimes. Their details are on the realiza
 
 ### Limiting the rate of requests
 
-A limit on how often and how many at a time a client may send requests to an entry point bounds the total work that one client can cause [[6]](#references). It complements the measures that bound the work of a single payload: [limiting the size of the graph](#limiting-the-size-of-the-graph) and [limiting the time](#limiting-the-time). Once one request can occupy a thread only up to such a bound, the attack no longer amplifies a few bytes into unbounded work, and has to send requests in volume instead, which a rate limit restricts.
+A limit on how often and how many at a time a client may send requests to an entry point bounds the total work that one client can cause [[6]](#references). It complements [limiting the size of the graph](#limiting-the-size-of-the-graph) or [limiting the time](#limiting-the-time). When those bound the work of each request, a single small payload no longer causes unbounded work, and the attacker has to send many requests instead. The rate limit restricts those requests.
 
-A rate limit does not help on its own. Without a bound on each payload, a single request occupies a thread for as long as the attacker chooses, and a few requests within any rate exhaust the threads. The limit also has to be set per client and below what the bounded cost allows, and requests from many clients, or from clients that legitimate users share, reach the entry point all the same.
+A rate limit alone does not stop the technique. Without a bound on the work of each request, a few requests within any rate occupy every thread. The limit also has to be set per client, low enough for the bounded work of each request. Even then, requests spread over many clients evade a limit per client. Where many legitimate users appear as one client, for example behind a proxy, a tight limit also blocks them.
 
 ## References
 
