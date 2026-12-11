@@ -138,7 +138,7 @@ A cache in the object itself keeps the value across computations, so it works on
 
 A record kept during one computation is discarded when the outermost call returns, so it works for mutable collections as well. The record is keyed by identity (whether two references point to the same object) rather than by equality. It adds memory and time to every hash code computation.
 
-**Excluding the fields that hold collections** from the hash code works for the application's own data classes. Equal objects still have equal hash codes, so the contract holds, but more objects share a hash code, and hash tables slow down.
+**Excluding the fields that hold collections** from the hash code works for the application's own data classes. Equal objects still have equal hash codes, so the contract holds.
 
 Reusing hash codes changes the collection library itself. Where the standard collections define their hash code from their contents and do not cache it, as on Java, an application cannot apply them to those collections.
 
