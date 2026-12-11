@@ -40,3 +40,12 @@ footer { padding: 1rem 0; border-top: 1px solid var(--border); color: var(--mute
   0%, 25% { background-color: color-mix(in srgb, var(--accent) 25%, transparent); box-shadow: 0 0 0 .25em color-mix(in srgb, var(--accent) 25%, transparent); }
   100% { background-color: transparent; box-shadow: 0 0 0 .25em transparent; }
 }
+/* A citation points to its entry in the references: emphasize the entry's number as well. */
+li:target::marker { color: var(--accent); font-weight: 700; }
+@media (prefers-reduced-motion: no-preference) {
+  li:target::marker { animation: target-marker 1.6s ease-out forwards; }
+}
+@keyframes target-marker {
+  0%, 25% { color: var(--accent); }
+  100% { color: var(--fg); }
+}

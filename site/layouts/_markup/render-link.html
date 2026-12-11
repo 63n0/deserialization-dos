@@ -3,6 +3,7 @@
   - links inside docs/ go to the page's permalink (README -> its section,
     *.ja.md -> the Japanese page, falling back to English when untranslated)
   - links that leave docs/ (labs/, tools/, ...) go to the file on GitHub
+  - a citation [[N]](#references) goes to entry N of the references
   - an unresolvable link fails the build: a missing page or file, or a
     fragment that names no heading of the target (for a Markdown file outside
     docs/, no heading by GitHub's anchor rules)
@@ -14,6 +15,15 @@
 {{- if and (not $u.IsAbs) (eq $u.Path "") (ne $u.Fragment "") -}}
   {{- if not (.PageInner.Fragments.Identifiers.Contains $u.Fragment) -}}
     {{- errorf "%s: unresolved anchor %q" $src $dest -}}
+  {{- end -}}
+  {{- /* A citation [[N]](#references) points to entry N of the list (layouts/_partials/content.html). */ -}}
+  {{- $n := index (findRESubmatch `^\[(\d+)\]$` .PlainText 1 | default (slice (slice "" ""))) 0 1 -}}
+  {{- if and (in (slice "references" "参考文献") $u.Fragment) (ne $n "") -}}
+    {{- $refs := index (findRESubmatch `(?s)(?:^|\n)## (?:References|参考文献)[ \t]*\n(.*)` .PageInner.RawContent 1 | default (slice (slice "" ""))) 0 1 -}}
+    {{- if not (findRE (printf `(?m)^%s\. ` $n) $refs 1) -}}
+      {{- errorf "%s: citation %q names no entry of the references" $src (printf "[%s]" $n) -}}
+    {{- end -}}
+    {{- $href = printf "#ref-%s" $n -}}
   {{- end -}}
 {{- else if and (not $u.IsAbs) (ne $u.Path "") -}}
   {{- $frag := cond (ne $u.Fragment "") (printf "#%s" $u.Fragment) "" -}}
