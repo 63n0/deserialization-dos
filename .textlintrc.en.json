@@ -51,7 +51,8 @@
     "prh": {
       "rulePaths": [
         "./prh.en.yml"
-      ]
+      ],
+      "checkBlockQuote": true
     },
     "list-size": {
       "maxItems": 8,

@@ -28,7 +28,8 @@
     "prh": {
       "rulePaths": [
         "./prh.ja.yml"
-      ]
+      ],
+      "checkBlockQuote": true
     },
     "list-size": {
       "maxItems": 8,
