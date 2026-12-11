@@ -22,3 +22,11 @@ repoURL = "https://github.com/63n0/Deserialization-DoS"
 [markup.tableOfContents]
   startLevel = 2
   endLevel = 3
+
+# TeX math: $...$ inline, $$...$$ as a block, rendered to MathML at build time
+# by layouts/_markup/render-passthrough.html (no script on the page).
+[markup.goldmark.extensions.passthrough]
+  enable = true
+  [markup.goldmark.extensions.passthrough.delimiters]
+    inline = [["$", "$"]]
+    block = [["$$", "$$"]]
