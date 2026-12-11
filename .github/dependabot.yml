@@ -16,6 +16,12 @@ updates:
       interval: monthly
     exclude-paths:
       - "labs/**"
+  - package-ecosystem: docker
+    directory: "/examples/java/aspectj-timeout"
+    schedule:
+      interval: monthly
+    exclude-paths:
+      - "labs/**"
   - package-ecosystem: npm
     directory: "/"
     schedule:

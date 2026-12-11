@@ -35,6 +35,8 @@ tools/                         dsdos, the payload generator, one Docker image pe
   <runtime>/
 labs/                          Deliberately vulnerable applications (see labs/README.md)
   <runtime>/<lab>/
+examples/                      Programs that reproduce a measurement or mitigation in docs/ (see examples/README.md)
+  <runtime>/<example>/
 site/                          Hugo configuration and layouts for GitHub Pages
 templates/                     Templates for new documents
 ```
@@ -54,7 +56,7 @@ A technique on a runtime and serializer is identified as `<runtime>/<serializer>
 - English is the source. Every document is `name.md`.
 - The Japanese translation sits next to it as `name.ja.md`, with the same sections in the same order.
 - A Japanese file records the commit of the English file it was translated from, in its front matter: `source-commit: <sha>`.
-- Documents in both languages are checked with [textlint](https://textlint.github.io/): `npm ci && npm run lint` (or `lint:en` / `lint:ja`). The configurations are [`.textlintrc.en.json`](.textlintrc.en.json) and [`.textlintrc.ja.json`](.textlintrc.ja.json), and the required terms are in [`prh.en.yml`](prh.en.yml) and [`prh.ja.yml`](prh.ja.yml): for example 逆直列化 for deserialization, ハッシュ値 for a hash code, ハッシュテーブル for a hash table, 共有参照 for a shared reference, Set and Map for the collection types, and child-recursive な for a child-recursive method. The vulnerability class is 安全でないデシリアライゼーション (insecure deserialization), not 逆直列化攻撃. Add a term there before using it in a new way. Fix a finding by rewording; do not disable a rule to silence one. Two local rules in [`textlint-rules/`](textlint-rules/) keep lists and tables short: `list-size` limits the items of a list and the length of an item (300 characters in English, 170 in Japanese; reference lists are exempt), and `table-size` limits the rows, columns and cell length of a table. When an item or a cell is too long, write a paragraph or a subsection instead. In Japanese, two more local rules apply: `list-item-period` rejects 「。」 at the end of items in a list whose items are all single sentences, and `banned-words` rejects vague connectives such as そうすれば (name what the previous sentence did instead) unfamiliar jargon such as 計装 (say what is inserted), and 前任/後継 for graph neighbors (say which object refers to which).
+- Documents in both languages are checked with [textlint](https://textlint.github.io/): `npm ci && npm run lint` (or `lint:en` / `lint:ja`). The configurations are [`.textlintrc.en.json`](.textlintrc.en.json) and [`.textlintrc.ja.json`](.textlintrc.ja.json), and the required terms are in [`prh.en.yml`](prh.en.yml) and [`prh.ja.yml`](prh.ja.yml): for example 逆直列化 for deserialization, ハッシュ値 for a hash code, ハッシュテーブル for a hash table, 共有参照 for a shared reference, Set and Map for the collection types, and child-recursive な for a child-recursive method. The vulnerability class is 安全でないデシリアライゼーション (insecure deserialization), not 逆直列化攻撃. Add a term there before using it in a new way. Fix a finding by rewording; do not disable a rule to silence one. Two local rules in [`textlint-rules/`](textlint-rules/) keep lists and tables short: `list-size` limits the items of a list and the length of an item (300 characters in English, 170 in Japanese; reference lists are exempt), and `table-size` limits the rows, columns and cell length of a table. When an item or a cell is too long, write a paragraph or a subsection instead. In Japanese, two more local rules apply: `list-item-period` rejects 「。」 at the end of items in a list whose items are all single sentences, and `banned-words` rejects vague connectives such as そうすれば (name what the previous sentence did instead), unfamiliar jargon such as 計装 (say what is inserted), and 前任/後継 for graph neighbors (say which object refers to which).
 - Headings are translated too. Links to a section of a Japanese document use the anchor of the translated heading, for example `java.ja.md#仕組み`. Translate the standard section headings consistently:
 
   | English | Japanese |
@@ -98,6 +100,7 @@ Start new documents from [`templates/`](templates/).
 - Start every paragraph with its conclusion, so that the first sentences of the paragraphs alone summarize the section (paragraph reading). Split long discussions, such as the measures under Mitigation, into subsections. Where paragraphs of a subsection each discuss one option, start each with the option's name in bold.
 - Mention runtime or library versions only where behavior differs, and only next to the behavior in question.
 - Reproduction steps are short: the `generate` / `test` commands and which lab to use. Do not write step-by-step tutorials.
+- Where a measurement or a mitigation needs code beyond dsdos (for example, a woven runtime), put that code in `examples/<runtime>/<example>/` and link to it from the section that reports the result.
 
 ### Links
 

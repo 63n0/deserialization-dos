@@ -19,6 +19,7 @@ The material is for **testers** who need to show that an endpoint is affected, a
   - `runtimes/` holds runtime knowledge such as memory allocation, hashing and recursion, and serializer knowledge such as callbacks, type validation and complexity limits.
 - **[`tools/`](tools/README.md)**: dsdos, the payload generator, with one implementation per runtime, each written in the language of its runtime and shipped as a Docker image with a common command line. They only generate payloads and deserialize them locally (`test`). They never send anything over the network.
 - **[`labs/`](labs/README.md)**: deliberately vulnerable applications built on real frameworks and middleware, run with Docker Compose, for reproducing the techniques.
+- **[`examples/`](examples/README.md)**: small programs that reproduce a measurement or a mitigation described in the documents.
 
 Documents, dsdos and labs share one identifier per technique and runtime: `<runtime>/<serializer>/<technique>`, for example `java/jdk/serialdos`.
 

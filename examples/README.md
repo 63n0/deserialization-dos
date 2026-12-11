@@ -1,0 +1,14 @@
+# Examples
+
+Small, self-contained programs that reproduce a measurement or a mitigation described in [`docs/`](../docs/README.md), so that a reader can run it instead of trusting the numbers.
+
+## Conventions
+
+- **Layout.** Each example lives in `examples/<runtime>/<example>/`, with a `README.md`, its sources and a `Dockerfile` that builds and runs it.
+- **Local and bounded.** An example builds its payload in memory or with [dsdos](../tools/README.md), never reads one from the network and never sends one anywhere. Run it with `--network none` and with CPU and memory limits.
+- **No generated output in Git.** Commit the sources, not payloads, woven classes or other build output. Downloads in a `Dockerfile` are pinned to a version and a checksum.
+- **Linked to the documents.** Each example's `README.md` names the document and section it reproduces, and that section links back.
+
+## Examples
+
+- [`java/aspectj-timeout`](java/aspectj-timeout/README.md): stopping SerialDOS with a timeout by weaving an interruption check into `java.util` ([SerialDOS on Java, Limiting the time](../docs/techniques/serialdos/java.md#limiting-the-time))
