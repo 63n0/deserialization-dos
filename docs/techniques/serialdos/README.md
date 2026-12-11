@@ -144,7 +144,7 @@ Reusing hash codes changes the collection library itself. Where the standard col
 
 > **Note:** Each option helps only the method it is applied to. Applied to hashing alone, it leaves other child-recursive methods that visit the same graph, such as the string conversion of Pufferfish, at exponential cost. Reusing hash codes also cannot handle a collection that contains itself: the node being computed has no value yet, so a cycle (Turtles all the way down) still recurses until it reaches the limit of the stack.
 
-### Hash tables keyed by identity
+### Keying hash tables by identity
 
 If the hash tables that a deserializer rebuilds compare their keys by identity, rebuilding them calls no method of the keys, and there is no trampoline. The `Map` and `Set` of JavaScript, for example, compare object keys by identity [[5]](#references). The cost is semantic: two equal but distinct keys stay distinct, and a lookup fails when its key is equal but not the same object. A runtime whose standard sets and maps use equality cannot switch to identity without breaking the programs that use them.
 

@@ -2,7 +2,8 @@
   "filters": {
     "allowlist": {
       "allow": [
-        "/^(?:- |[0-9]+\\. ).*<https?:\\/\\/[^>]+>$/m"
+        "/^(?:- |[0-9]+\\. ).*<https?:\\/\\/[^>]+>$/m",
+        "脆弱"
       ]
     }
   },
@@ -57,6 +58,9 @@
         }
       ]
     },
-    "no-block-after-heading": true
+    "no-block-after-heading": true,
+    "ja-hiragana-keishikimeishi": true,
+    "ja-hiragana-hojodoushi": true,
+    "ja-joyo-or-jinmeiyo-kanji": true
   }
 }

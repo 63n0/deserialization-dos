@@ -17,13 +17,13 @@ Java serialization is used directly by applications and underneath platform feat
 A class can define a private `readObject(ObjectInputStream)` method, which `ObjectInputStream` invokes to read the object's state. Many collections of the standard library use it to rebuild their internal structure from their elements instead of reading that structure from the stream, and so call methods of the elements while the stream is still being read.
 
 - `java.util.HashSet.readObject` creates an empty `HashMap` (or `LinkedHashMap` for a `LinkedHashSet`) and reads the elements one by one, putting each into the map. Putting an element calls its `hashCode()`, and `equals()` when another element has the same hash code.
-- `HashMap`, `LinkedHashMap`, `Hashtable`, `Properties` and `ConcurrentHashMap`, and the key set view of `ConcurrentHashMap.newKeySet()`, do the same with their keys. Values are not hashed.
-- The immutable collections of `Set.of` and `Map.of` (Java 9 and later) are created anew from their elements. With three or more elements, or two or more entries, this hashes them; a set of two elements calls `equals()` instead.
+- `HashMap`, `LinkedHashMap`, `Hashtable`, `Properties`, `ConcurrentHashMap` and `ConcurrentHashMap$KeySetView` do the same with their keys. Values are not hashed.
+- `ImmutableCollections$SetN` and `ImmutableCollections$MapN` (Java 9 and later) are written as `java.util.CollSer`, which creates them anew from their elements and so hashes them. `ImmutableCollections$Set12` with two elements calls `equals()` instead.
 - `PriorityQueue`, `PriorityBlockingQueue` and `ConcurrentSkipListSet` compare their elements with `compareTo` or their comparator.
 - `CopyOnWriteArraySet` calls `equals()` on its elements.
 - `TreeMap` and `TreeSet` read their elements in sorted order and build the tree without comparing them.
 - `IdentityHashMap` uses identity hash codes and calls no method of its keys.
-- Lists and queues such as `ArrayList`, `LinkedList`, `Vector` and `ArrayDeque` call no method of their elements, and neither does `Collections.singleton`.
+- Lists and queues such as `ArrayList`, `LinkedList`, `Vector` and `ArrayDeque` call no method of their elements, and neither does `Collections$SingletonSet`.
 
 A class that holds one of these collections in a field calls the same methods, because the field is rebuilt with it. These calls were observed with an element that counts its calls, on Java 8, 11, 17, 21 and 25 alike.
 

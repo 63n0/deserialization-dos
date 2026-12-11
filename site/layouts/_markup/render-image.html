@@ -1,6 +1,7 @@
 {{- /*
   Resolve a relative image, such as a diagram next to the document, to the page
-  resource of the same bundle. Diagrams are not translated: a Japanese page uses
+  resource of the same bundle, or of the section for a page such as java.md that
+  sits next to the section's README.md. Diagrams are not translated: a Japanese page uses
   the image of its English bundle. An unresolvable image fails the build.
 */ -}}
 {{- $dest := .Destination -}}
@@ -11,6 +12,11 @@
   {{- if not $r -}}
     {{- range .PageInner.AllTranslations -}}
       {{- if not $r }}{{ $r = .Resources.Get $u.Path }}{{ end -}}
+      {{- if and (not $r) (not .IsSection) .Parent -}}
+        {{- range .Parent.AllTranslations -}}
+          {{- if not $r }}{{ $r = .Resources.Get $u.Path }}{{ end -}}
+        {{- end -}}
+      {{- end -}}
     {{- end -}}
   {{- end -}}
   {{- with $r -}}

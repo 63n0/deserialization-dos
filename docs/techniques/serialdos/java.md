@@ -22,7 +22,7 @@ Any collection whose hash code is computed from its elements on every call can s
 
 ### Trampolines
 
-In the standard library, the trampolines are the collections whose deserialization puts their elements or keys into a hash table. These are `HashSet`, `LinkedHashSet`, `HashMap`, `LinkedHashMap`, `Hashtable`, `Properties` and `ConcurrentHashMap`. From Java 9, the immutable sets and maps of `Set.of` and `Map.of` with enough elements are trampolines too. With a map, the nodes are its keys. A class that holds one of these in a field is a trampoline as well, because the field is rebuilt with it. The [`jdk` page](../../runtimes/java/jdk.md#callbacks-during-reconstruction) lists which collections hash, compare or test equality during deserialization.
+In the standard library, the trampolines are the collections whose deserialization puts their elements or keys into a hash table. These are `HashSet`, `LinkedHashSet`, `HashMap`, `LinkedHashMap`, `Hashtable`, `Properties` and `ConcurrentHashMap`. From Java 9, `ImmutableCollections$SetN` and `ImmutableCollections$MapN` are trampolines too. With a map, the nodes are its keys. A class that holds one of these in a field is a trampoline as well, because the field is rebuilt with it. The [`jdk` page](../../runtimes/java/jdk.md#callbacks-during-reconstruction) lists which collections hash, compare or test equality during deserialization.
 
 The node and trampoline classes that dsdos offers ([dsdos for Java](../../../tools/java/README.md#parameters-of-javajdkserialdos)) deserialize and recurse in every pair on Java 8, 11, 17, 21 and 25. The choice matters mainly for [class allowlists](#restricting-the-classes). It also changes the cost by a constant factor: hash-based nodes hash their own elements while they are rebuilt, and list nodes do not.
 
@@ -108,7 +108,7 @@ The parameters of dsdos are described in [dsdos for Java](../../../tools/java/RE
 
 ## Impact
 
-Deserializing the payload occupies a thread and also uses a full CPU core for it, so it consumes processor time and not only a thread that waits. The time grows as $w^n$ for width $w$ and depth $n$, and memory use stays flat. Without a cycle, the deserialization does not finish for any practical size. With a cycle, it ends with `StackOverflowError` after a time that the width and depth determine.
+Deserializing the payload occupies a thread, and that thread uses a full CPU core. The CPU time grows as $w^n$ for width $w$ and depth $n$, and memory use stays flat. For any practical size, the deserialization does not finish.
 
 ### Observed results
 
@@ -170,27 +170,21 @@ The amplification of width 3 and depth 10 was the same on the other versions: wi
 
 ## Mitigation
 
-The measures follow the [technique's mitigation](README.md#mitigation), in the same order and under the same names. What `jdk` and the standard library offer differs from measure to measure.
-
 ### Not deserializing untrusted data
 
 Not using `ObjectInputStream` on untrusted input is the only measure that does not depend on the shape of the payload. The other measures below each leave some payload through.
 
-### Avoiding child-recursive methods
+### Measures that jdk does not offer
 
-The standard collections cannot avoid child-recursive hash codes. The `Set` and `List` contracts define the hash code from the elements [[9]](#references) [[10]](#references), and the implementations in `java.util` recompute it on every call without caching [[6]](#references). An application can apply the measure only to its own classes, for example by leaving fields that hold collections out of `hashCode()`. This helps only while the standard collections cannot serve as nodes, that is, while the filter rejects them.
+Four measures of the technique cannot be applied with `jdk` and the standard collections.
 
-### Hash tables keyed by identity
+**[Avoiding child-recursive methods](README.md#avoiding-child-recursive-methods)** is not possible for the standard collections. The `Set` and `List` contracts define the hash code from the elements [[9]](#references) [[10]](#references), and the implementations in `java.util` recompute it on every call without caching [[6]](#references). An application can apply the measure only to its own classes, for example by leaving fields that hold collections out of `hashCode()`. This helps only while the standard collections cannot serve as nodes, that is, while the filter rejects them.
 
-The hash-based collections of `java.util` compare keys by equality, and an application cannot change their `readObject`. `IdentityHashMap` compares keys by identity, and its deserialization calls no method of the keys, but it has different semantics [[7]](#references) and cannot replace `HashSet` or `HashMap` in existing types.
+**[Keying hash tables by identity](README.md#keying-hash-tables-by-identity)** is not possible for the existing collections. The hash-based collections of `java.util` compare keys by equality, and an application cannot change their `readObject`. `IdentityHashMap` compares keys by identity, and its deserialization calls no method of the keys, but it has different semantics [[7]](#references) and cannot replace `HashSet` or `HashMap` in existing types.
 
-### Rejecting shared references
+**[Rejecting shared references](README.md#rejecting-shared-references)** is not possible with a filter. `ObjectInputStream` always preserves shared references. The filter is consulted for each back-reference, but without a class, and back-references to class descriptors look the same. On Java 21, a stream of two distinct `HashSet`s with no shared object already produced two such calls, so a filter that rejects back-references rejects almost every stream.
 
-`ObjectInputStream` always preserves shared references, and a filter cannot reject them alone. The filter is consulted for each back-reference, but without a class, and back-references to class descriptors look the same. On Java 21, a stream of two distinct `HashSet`s with no shared object already produced two such calls, so a filter that rejects back-references rejects almost every stream.
-
-### Counting the paths
-
-Serialization filters cannot count paths. Each call sees one object, with its class, array length, nesting depth, number of references and bytes read so far [[3]](#references) (see [Type validation](../../runtimes/java/jdk.md#type-validation)). Counting the paths would need the whole graph, which only exists after the hash codes have been computed.
+**[Counting the paths](README.md#counting-the-paths)** is not possible with a filter either. Each call sees one object, with its class, array length, nesting depth, number of references and bytes read so far [[3]](#references) (see [Type validation](../../runtimes/java/jdk.md#type-validation)). Counting the paths would need the whole graph, which only exists after the hash codes have been computed.
 
 ### Restricting the classes
 

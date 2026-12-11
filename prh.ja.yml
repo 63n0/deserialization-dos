@@ -58,3 +58,7 @@ rules:
     pattern: 子に再帰する
   - expected: 入力点
     pattern: /入口|エントリー?ポイント/
+  - expected: 参照数
+    pattern: 参照の数
+  - expected: 非チェック例外
+    pattern: /非検査例外|未チェック例外/
