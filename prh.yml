@@ -13,7 +13,7 @@ rules:
       - from: シリアライズ形式
         to: 直列化形式
   - expected: シリアライザ
-    pattern: /(?:デ)?シリアライザー/
+    pattern: /デシリアライザー?|シリアライザー/
   # Hashing
   - expected: ハッシュ値
     pattern: ハッシュコード

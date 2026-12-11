@@ -1,58 +1,83 @@
 ---
 title: jdk (Java)
-source-commit: 177c5e4fd849
+source-commit: 9473c58f51a5
 ---
 
-JDK に組み込まれたシリアライズです。`java.io.ObjectOutputStream` がオブジェクトグラフを書き出し、`java.io.ObjectInputStream` がそれを読み戻します。
+`jdk` は、JDK に組み込まれた直列化です。`java.io.ObjectOutputStream` がオブジェクトグラフを書き出し、`java.io.ObjectInputStream` がそれを読み戻します。
 
-## デシリアライズの仕組み
+## 逆直列化の仕組み
 
-ストリームは含まれるオブジェクトのクラスを記述しており、`ObjectInputStream.readObject` はそれらのクラスのインスタンスを作ってフィールドを埋めます。グラフの中に複数回現れるオブジェクトは一度だけ書かれ、2回目以降の出現はそれへの後方参照になります。そのため、共有された参照や循環は往復の後も保たれ、ストリームの大きさはグラフを通る経路の数ではなく、オブジェクトと参照の数に応じて増えます。
+ストリームの大きさは、グラフを通る経路の数ではなく、オブジェクトと参照の数で決まります。ストリームは含まれるオブジェクトのクラスを記述しています。`ObjectInputStream.readObject` は、それらのクラスのインスタンスを作ってフィールドを埋めます。グラフに複数回現れるオブジェクトは一度だけ書かれ、2回目以降の出現は後方参照になります。そのため、共有された参照や循環は、往復の後も保たれます。
 
-オブジェクトは深さ優先で読まれます。あるオブジェクトのフィールドや内容がほかのオブジェクトを含む場合、それらが完全に読まれてから、外側のオブジェクトの読み込みが続きます。
+オブジェクトは深さ優先で読まれます。フィールドや内容にほかのオブジェクトがあれば、それらを完全に読んでから、外側のオブジェクトの読み込みを続けます。
 
-Java のシリアライズは、アプリケーションが直接使うほか、RMI、JMX、JMS などのプラットフォームの機能の下でも使われており、これらのプロトコルも入口になります（Dietrich ら、1節）。
+Java の直列化は、アプリケーションが直接使うだけでなく、プラットフォームの機能の下でも使われます。RMI、JMX、JMS などがその例で、これらのプロトコルも入口になります（Dietrich ら、1節）。
 
 ## 再構築中のコールバック
 
-クラスは private な `readObject(ObjectInputStream)` メソッドを定義でき、`ObjectInputStream` はオブジェクトの状態を読むためにそれを呼び出します。標準ライブラリの多くのコレクションは、内部構造をストリームから読む代わりに、このメソッドで要素から内部構造を作り直します。そのため、ストリームを読んでいる途中で要素のメソッドを呼び出します。
+標準ライブラリの多くのコレクションは、ストリームを読んでいる途中で要素のメソッドを呼び出します。クラスは private な `readObject(ObjectInputStream)` メソッドを定義でき、`ObjectInputStream` はオブジェクトの状態を読むためにこれを呼び出します。多くのコレクションは、内部構造をストリームから読む代わりに、このメソッドで要素から作り直します。
 
-- `java.util.HashSet.readObject` は、容量、負荷係数、要素の数を読み、その要素の数に応じた大きさの `java.util.Map$Entry` の配列をストリームに検証させ（[複雑さの制限](#複雑さの制限)を参照）、空の `HashMap`（`LinkedHashSet` では `LinkedHashMap`）を作り、要素を1つずつ読んではマップに入れます。要素を入れるとその `hashCode()` が呼ばれ、同じハッシュコードの要素がほかにあれば `equals()` も呼ばれます。その時点で各要素は、含むものも含めて完成しています。
+- `java.util.HashSet.readObject` は、まず容量、負荷係数、要素の数を読みます。次に、要素の数に応じた長さの `java.util.Map$Entry` の配列をストリームに検証させます（[複雑さの制限](#複雑さの制限)を参照）。そして空の `HashMap`（`LinkedHashSet` では `LinkedHashMap`）を作り、要素を1つずつ読んではマップに入れます。要素を入れると、その `hashCode()` が呼ばれます。同じハッシュ値の要素がほかにあれば、`equals()` も呼ばれます。その時点で、各要素は配下も含めて完成しています。
 - `HashMap`、`LinkedHashMap`、`Hashtable`、`ConcurrentHashMap` は、キーについて同じことをします。
-- `PriorityQueue.readObject` は要素を配列に読み込んでからヒープの順序を復元し、その際に `compareTo` またはキューのコンパレータで要素を比較します。
-- `TreeMap` と `TreeSet` は要素を整列済みの順序で読み、比較せずに木を作ります。
+- `PriorityQueue.readObject` は、要素を配列に読み込んでからヒープの順序を復元します。その際、`compareTo` またはキューのコンパレータで要素を比較します。
+- `TreeMap` と `TreeSet` は、要素を整列済みの順序で読み、比較せずに木を作ります。
 - `ArrayList`、`LinkedList`、`Vector` などのリストは、要素のメソッドを呼び出しません。
 
 ## 生成可能なクラス
 
-ストリームに名前が書かれた、クラスパス上のシリアライズ可能なクラスは、フィルタが拒否しない限りどれでも生成できます。クラスを選ぶのはアプリケーションではなく、ストリームです。`readObject` の結果を受け取る変数の宣言された型が検査されるのは、グラフ全体を読み終えた後のキャストのときだけです。
+生成するクラスを選ぶのは、アプリケーションではなくストリームです。ストリームに名前が書かれたクラスは、クラスパス上にあって直列化可能なら、フィルタが拒否しない限り生成されます。`readObject` の結果を受け取る変数の型が検査されるのは、グラフ全体を読み終えた後のキャストのときだけです。
 
 ## 型の検証
 
-シリアライズのフィルタは JEP 290 で追加され、JEP 415 で拡張されました。
+直列化のフィルタは JEP 290 で追加され、JEP 415 で拡張されました。
 
-**JEP 290** は `java.io.ObjectInputFilter` インターフェース（Java 8 では `sun.misc.ObjectInputFilter`）を追加しました。フィルタは、ストリームから読まれる各クラス、各配列（その長さとともに）、各後方参照、そしてクラスが `readObject` の中で検証させる配列について呼ばれます。各呼び出しでは、現在の入れ子の深さ、参照の数、それまでに読んだバイト数が渡されます。フィルタは受け付ける、拒否する、判断を保留するのいずれかを返し、拒否すると `readObject` は `java.io.InvalidClassException` を投げます。フィルタは、1つのストリームには `ObjectInputStream.setObjectInputFilter` で、プロセス全体にはシステムプロパティまたはセキュリティプロパティの `jdk.serialFilter` か `ObjectInputFilter.Config.setSerialFilter` で設定します。たとえば次のようにします。
+**JEP 290** は、`java.io.ObjectInputFilter` インターフェースを追加しました。Java 8 では `sun.misc.ObjectInputFilter` です。フィルタは、次のものについて呼ばれます。
+
+- ストリームから読まれる各クラス
+- 各配列（その長さとともに）
+- 各後方参照
+- クラスが `readObject` の中で検証させる配列
+
+各呼び出しには、現在の入れ子の深さ、参照の数、それまでに読んだバイト数が渡されます。フィルタの結果は、受け付け、拒否、保留のいずれかです。拒否すると、`readObject` は `java.io.InvalidClassException` を投げます。1つのストリームには、`ObjectInputStream.setObjectInputFilter` でフィルタを設定します。プロセス全体には、`jdk.serialFilter` か `ObjectInputFilter.Config.setSerialFilter` で設定します。`jdk.serialFilter` は、システムプロパティとセキュリティプロパティのどちらでも指定できます。
 
 ```
 -Djdk.serialFilter=java.util.HashSet;java.util.Map$Entry;!*
 ```
 
-パターンは `;` で区切ります。クラス名はそのクラスを受け付け、`!` を前に付けた名前はそのクラスを拒否し、`.*` や `.**` で終わる名前はパッケージ、またはパッケージとそのサブパッケージに一致し、`!*` はそれより前で受け付けられなかったものをすべて拒否します。配列の場合は、要素の型がパターンと照合されます。したがって、`java.util.HashSet` を受け付けるパターンは、`HashSet.readObject` が配列として検証させる `java.util.Map$Entry` も受け付ける必要があり、`java.util.ArrayList` を受け付けるパターンは `java.lang.Object` も受け付ける必要があります。文字列はクラスのパターンと照合されません。
+パターンは `;` で区切り、次のように解釈されます。
 
-**JEP 415**（Java 17）はフィルタのファクトリを追加しました。これはプロパティ `jdk.serialFilterFactory` か `ObjectInputFilter.Config.setSerialFilterFactory` で設定する関数で、新しい `ObjectInputStream` ごとに、またストリーム固有のフィルタが設定されたときにも呼ばれ、そのストリームで使うフィルタを返します。これにより、アプリケーションはプロセス全体で1つのフィルタを使う代わりに、たとえばスレッドや入口ごとに、コンテキストに応じたフィルタを選べます。同じ JEP は、フィルタを作ったり組み合わせたりするメソッド `ObjectInputFilter.allowFilter`、`rejectFilter`、`merge`、`rejectUndecidedClass` も追加しました。Java 11 にはどれもなく、プロパティ `jdk.serialFilterFactory` は警告なしに無視されます。
+- クラス名は、そのクラスを受け付けます。`!` を前に付けると、そのクラスを拒否します。
+- `.*` で終わる名前はパッケージに、`.**` で終わる名前はパッケージとそのサブパッケージに一致します。
+- `!*` は、それより前で受け付けなかったものをすべて拒否します。
+- 配列は、要素の型でパターンと照合します。
+- 文字列は、クラスのパターンと照合しません。
+
+配列の扱いのため、`java.util.HashSet` を受け付けるパターンは `java.util.Map$Entry` も受け付ける必要があります。`HashSet.readObject` がこの型の配列を検証させるからです。同様に、`java.util.ArrayList` を受け付けるパターンは `java.lang.Object` も受け付ける必要があります。
+
+**JEP 415**（Java 17）は、フィルタのファクトリを追加しました。ファクトリを使うと、アプリケーションはプロセス全体で1つのフィルタを使う代わりに、コンテキストごとにフィルタを選べます。たとえば、スレッドや入口ごとに選べます。ファクトリは関数で、プロパティ `jdk.serialFilterFactory` か `ObjectInputFilter.Config.setSerialFilterFactory` で設定します。新しい `ObjectInputStream` ごとに呼ばれ、ストリーム固有のフィルタが設定されたときにも呼ばれます。そして、そのストリームで使うフィルタを返します。同じ JEP は、フィルタを作ったり組み合わせたりするメソッドも追加しました。`ObjectInputFilter.allowFilter`、`rejectFilter`、`merge`、`rejectUndecidedClass` です。Java 11 にはどれもなく、プロパティ `jdk.serialFilterFactory` は警告なしに無視されます。
 
 ## 複雑さの制限
 
-JEP 290 のパターンの構文では制限も設定できます。プロセス全体のパターンはそれをすべてのストリームに適用し、制限はフィルタが呼ばれるたびに検査されます。
+JEP 290 のパターンでは、制限も設定できます。プロセス全体のパターンは、制限をすべてのストリームに適用します。制限は、フィルタが呼ばれるたびに検査されます。
 
-- `maxdepth` はオブジェクトの入れ子の深さを制限します。ルートのオブジェクトが深さ 1 で、別のオブジェクトの中で読まれるオブジェクトは1段深くなります。
-- `maxrefs` はオブジェクトと後方参照の数を制限します。
-- `maxbytes` はストリームから読むバイト数を制限します。検査はストリームを読みながら行われるので、上限までに読まれた部分が引き起こした処理は行われてしまいます。
-- `maxarray` は配列の長さを制限します。
+- `maxdepth` は、オブジェクトの入れ子の深さを制限します。ルートのオブジェクトが深さ 1 で、別のオブジェクトの中で読まれるオブジェクトは1段深くなります。
+- `maxrefs` は、オブジェクトと後方参照の数を制限します。
+- `maxbytes` は、ストリームから読むバイト数を制限します。検査は読みながら行うので、上限までに読んだ部分が引き起こす処理は実行されてしまいます。
+- `maxarray` は、配列の長さを制限します。
 
-制限はそれぞれ独立に検査されますが、ペイロードのコストはそれらの組み合わせで決まります。幅が広く浅いグラフは深さの制限を通り、幅が狭く深いグラフは参照の数の制限を通ります。組み合わせが何に上限をかけ、何にかけないかは [Java における SerialDOS](../../techniques/serialdos/java.ja.md#グラフの制限) を参照してください。
+各制限は独立に検査されますが、ペイロードのコストはそれらの組み合わせで決まります。幅が広く浅いグラフは深さの制限を通り、幅が狭く深いグラフは参照の数の制限を通ります。組み合わせで何が抑えられ、何が抑えられないかは、[Java における SerialDOS](../../techniques/serialdos/java.ja.md#グラフの制限) を参照してください。
 
-`maxarray` が対象とする配列は2種類あります。ストリームに書かれた配列は、読まれるときに検査されます。クラスが `readObject` の中で、ストリームから読んだ長さで自ら割り当てる配列は、そのクラスが先に長さをストリームに検証させた場合にだけ検査されます。そのためのメソッド（`checkArray`）は JDK 内部のもので、公開 API ではありません。Java 21 でこれを行う標準のクラスは、`java.base` では `ArrayDeque`、`ArrayList`、`HashMap`、`HashSet`、`Hashtable`、`IdentityHashMap`、`PriorityQueue`、`Properties`、`CopyOnWriteArrayList`、`PriorityBlockingQueue`、そして不変コレクションと `Collections.nCopies` のシリアライズ形式で、それ以外では `javax.management.openmbean.TabularDataSupport` と `javax.smartcardio.CommandAPDU` です。JDK の外のクラスはこのメソッドを使えないので、宣言された長さから配列を割り当てる、ほかのライブラリのコレクションやアプリケーションのクラスは対象になりません。`maxarray=1000` のもとで、そのようなクラスの 47 バイトのストリームが 100,000,000 バイトの長さを宣言すると 100 MB が割り当てられ、1,000,000,000 バイトでは `OutOfMemoryError` になりました。
+`maxarray` が対象とする配列は2種類あり、2つ目は標準のクラスでしか検査されません。
+
+- ストリームに書かれた配列は、読まれるときに検査されます。
+- クラスが `readObject` の中で、ストリームから読んだ長さで割り当てる配列は、先に長さを検証させた場合だけ検査されます。そのためのメソッド（`checkArray`）は JDK 内部のもので、公開 API ではありません。
+
+Java 21 で長さを検証させる標準のクラスは、次のとおりです。
+
+- `java.base`：`ArrayDeque`、`ArrayList`、`HashMap`、`HashSet`、`Hashtable`、`IdentityHashMap`、`PriorityQueue`、`Properties`。`java.util.concurrent` の `CopyOnWriteArrayList` と `PriorityBlockingQueue`。不変コレクションと `Collections.nCopies` の直列化形式。
+- `java.base` 以外：`javax.management.openmbean.TabularDataSupport`、`javax.smartcardio.CommandAPDU`。
+
+JDK の外のクラスは、このメソッドを使えません。そのため、宣言された長さから配列を割り当てるクラスは対象外です。ほかのライブラリのコレクションも、アプリケーションのクラスも同様です。`maxarray=1000` のもとで、そのようなクラスの 47 バイトのストリームを試しました。長さ1億バイトを宣言すると 100 MB が割り当てられ、10億バイトでは `OutOfMemoryError` になりました。
 
 ## 手法
 

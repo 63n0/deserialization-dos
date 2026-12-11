@@ -1,4 +1,11 @@
 {
+  "filters": {
+    "allowlist": {
+      "allow": [
+        "/^- .*<https?:\\/\\/[^>]+>$/m"
+      ]
+    }
+  },
   "rules": {
     "preset-ja-technical-writing": {
       "ja-no-mixed-period": {
