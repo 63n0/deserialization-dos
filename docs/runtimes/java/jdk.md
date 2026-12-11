@@ -42,11 +42,14 @@ Many collections of the standard library use `readObject` to rebuild their inter
 - **`hashCode()` (immutable collections)**: `ImmutableCollections$SetN` and `ImmutableCollections$MapN`
 - **`equals()`**: `CopyOnWriteArraySet`, and `ImmutableCollections$Set12` with two elements
 - **`compareTo()` or the comparator**: `PriorityQueue`, `PriorityBlockingQueue` and `ConcurrentSkipListSet`
-- **No method**: `TreeMap`, `TreeSet` and `IdentityHashMap`; `ArrayList`, `LinkedList`, `Vector` and `ArrayDeque`; `Collections$SingletonSet`
+- **None in their own `readObject` (sets and maps)**: `TreeMap`, `TreeSet`, `IdentityHashMap` and `Collections$SingletonSet`
+- **None in their own `readObject` (lists and queues)**: `ArrayList`, `LinkedList`, `Vector` and `ArrayDeque`
 
 The hash-based collections call `hashCode()` because they rebuild their hash table, and `equals()` when two elements have the same hash code. `HashSet.readObject` creates an empty `HashMap` (or `LinkedHashMap` for a `LinkedHashSet`) and reads the elements one by one, putting each into the map [[7]](#references). The maps hash their keys, not their values.
 
 The others differ in how they rebuild. The immutable collections are created anew by `java.util.CollSer`. `TreeMap` and `TreeSet` read their elements in sorted order and build the tree without comparing them, and `IdentityHashMap` uses identity hash codes.
+
+The collections of the last two items are not safe containers. They call no method of their elements themselves, but each element is rebuilt with its own callbacks, so a `HashSet` inside an `ArrayList` or a `TreeMap` still hashes its elements, as it did on Java 21. Once deserialization has returned, the application calls the methods of the elements as soon as it uses the collection, for example the comparisons of `TreeMap.get` [[14]](#references).
 
 A class that holds one of these collections in a field calls the same methods, because the field is rebuilt with it. These calls were observed with an element that counts its calls, on Java 8, 11, 17, 21 and 25 alike. Each element is complete, including everything it contains, by the time the collection receives it [[7]](#references).
 
@@ -141,3 +144,4 @@ With `maxarray=1000` and a heap of 256 MiB on Java 21, an 87-byte stream of an `
 11. Guava, `AtomicDoubleArray` source: <https://github.com/google/guava/blob/master/guava/src/com/google/common/util/concurrent/AtomicDoubleArray.java>
 12. `java.lang.Object.finalize()` (Java SE API): <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Object.html#finalize()>
 13. JEP 421, *Deprecate Finalization for Removal*: <https://openjdk.org/jeps/421>
+14. `java.util.TreeMap` (Java SE API): <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/TreeMap.html>
