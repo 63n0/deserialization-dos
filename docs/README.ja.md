@@ -11,7 +11,7 @@ source-commit: 6caf7a8e6518
 
 ## 構成
 
-- [手法](techniques/README.ja.md)が主軸である。各手法を処理系に依存しない形で記述し、その要件、成立する処理系とシリアライザ、成立しない組ではその理由をあわせて記述する
+- [手法](techniques/README.ja.md)が主軸である。各手法を処理系に依存しない形で記述し、その要件、成立する処理系とシリアライザ、成立しない組ではその理由を併せて記述する
 - [処理系](runtimes/README.ja.md)では、手法が依拠する知識として、処理系そのものの知識と、その処理系の各シリアライザの知識を記述する
 
 特定の処理系とシリアライザにおける手法は `<runtime>/<serializer>/<technique>` で識別します（例：`java/jdk/serialdos`）。[dsdos](../tools/README.md)と[ラボ](../labs/README.md)でも同じ識別子を使います。
