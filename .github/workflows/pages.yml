@@ -3,9 +3,9 @@ name: Pages
 on:
   push:
     branches: [main]
-    paths: ["docs/**", "site/**", ".github/workflows/pages.yml"]
+    paths: ["docs/**", "site/**", "**/*.md", ".github/workflows/pages.yml"]
   pull_request:
-    paths: ["docs/**", "site/**", ".github/workflows/pages.yml"]
+    paths: ["docs/**", "site/**", "**/*.md", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:
@@ -34,7 +34,7 @@ jobs:
         if: github.event_name != 'pull_request'
         uses: actions/configure-pages@v6
       - name: Build
-        # Unresolved links in docs/ fail this step.
+        # Unresolved links and anchors in docs/ fail this step.
         run: |
           sh site/prepare.sh
           hugo --source site --minify ${BASE_URL:+--baseURL "$BASE_URL/"}
