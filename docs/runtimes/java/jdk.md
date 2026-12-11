@@ -122,7 +122,11 @@ The JDK sets filters of its own for two RMI endpoints. The RMI registry and the 
 
 ## Complexity limits
 
-Patterns can also limit the size of the object graph and of the stream. A pattern set with `jdk.serialFilter` applies the limits to every stream of the process, and they are checked each time the filter is consulted.
+Patterns can also limit the size of the object graph and of the stream. A pattern set with `jdk.serialFilter` applies the limits to every stream of the process, and they are checked each time the filter is consulted. The subsections below cover the four limits and which arrays `maxarray` covers.
+
+### Kinds of limits
+
+A pattern accepts four limits:
 
 - `maxdepth` limits the nesting depth of objects. The root object is at depth 1, and each object read inside another one is one level deeper.
 - `maxrefs` limits the number of objects and back-references.
@@ -130,6 +134,8 @@ Patterns can also limit the size of the object graph and of the stream. A patter
 - `maxarray` limits the length of arrays.
 
 The limits are checked independently, but the cost of a payload depends on how they combine. A graph that is wide and shallow passes a depth limit, and one that is narrow and deep passes a reference limit; see [SerialDOS on Java](../../techniques/serialdos/java/jdk.md#limiting-the-size-of-the-graph) for what the combination does and does not bound.
+
+### Array lengths
 
 `maxarray` covers two kinds of arrays. **Arrays in the stream**, such as the value of an `int[]` field, are written as arrays and checked when they are read. **Arrays that a class allocates in `readObject`** are not in the stream. `ArrayList`, for example, writes its size and then its elements one by one, and its `readObject` allocates an `Object[]` of that size.
 
