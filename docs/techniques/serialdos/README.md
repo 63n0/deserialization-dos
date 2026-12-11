@@ -19,7 +19,7 @@ Where the hash code of a collection is defined from the hash codes of its elemen
 
 A deserializer that triggers such a computation lets a small stream deny service. Rebuilding a hash-based collection puts each element into a hash table, which asks for the element's hash code. The serializer rebuilds shared references as they were, so every collection is written once and its later occurrences are back-references.
 
-Unlike *Turtles all the way down* [[2]](#references), this technique needs no cycle. In a cyclic graph, such as a collection that contains itself, the recursion eventually reaches the limit of the stack, and on many runtimes it then ends with an error. The SerialDOS graph is acyclic, and the recursion goes no deeper than the graph, so the computation does not fail; it does not finish either.
+Unlike *Turtles all the way down* [[2]](#references), this technique needs no cycle. In a cyclic graph, such as a collection that contains itself, the recursion eventually reaches the limit of the stack, and on many runtimes it then ends with an error. The SerialDOS graph is acyclic, and the recursion goes no deeper than the graph, so the computation does not fail and keeps running.
 
 The width and the depth determine the load, and they trade against each other. The work grows as $w^n$ and the payload as $n w^2$. Width 2 gives the smallest payload for a given amount of work, which is why the original uses it. A larger width reaches the same number of paths with far fewer levels: width 16 and depth 7 have as many paths as width 2 and depth 28. Limits on the depth alone do not bound the work (see [Mitigation](#mitigation)).
 
@@ -39,7 +39,7 @@ The technique combines three features [[2]](#references): a many-to-many pattern
 
 ### Many-to-many pattern
 
-Objects of the same type have more than one predecessor and more than one successor. Here every collection below the root is an element of $w$ collections and contains $w$ collections. This needs a serializer that preserves shared references. A serializer that writes every occurrence of an object separately would make the payload grow as fast as the computation.
+Objects of the same type are each referenced by more than one object and refer to more than one object. Here every collection below the root is an element of $w$ collections and contains $w$ collections. This needs a serializer that preserves shared references. A serializer that writes every occurrence of an object separately would make the payload grow as fast as the computation.
 
 The graph itself must be acyclic, or the child-recursive method reaches the limit of the stack instead of running for a long time. A cycle outside the graph, as in [Amplification with a cycle](#amplification-with-a-cycle), multiplies the cost instead.
 
@@ -51,7 +51,7 @@ A child-recursive method that does accumulate resources, called *resource-monoto
 
 ### Trampoline
 
-Deserialization itself must invoke the child-recursive method on the rebuilt objects. Here the trampoline is the rebuilding of a hash-based collection, a set or a map, which hashes its elements or keys. Only the root of the graph needs to be a trampoline; the nodes need not be. Only when the nodes are hash-based collections too does each of them hash its own elements during its own rebuilding, which adds a constant factor to the work.
+Deserialization itself must invoke the child-recursive method on the rebuilt objects. Here the trampoline is the rebuilding of a hash-based collection, a set or a map, which hashes its elements or keys. Only the root of the graph needs to be a trampoline, and the node class and the trampoline class need not be the same (see [Choosing the classes](#choosing-the-classes)). Only when the nodes are hash-based collections too does each of them hash its own elements during its own rebuilding, which adds a constant factor to the work.
 
 ### Choosing the classes
 
@@ -89,18 +89,18 @@ A delay that does not grow with the depth, or grows only linearly, has another c
 
 #### Adapting to the countermeasures
 
-If a payload is rejected quickly, or its delay stops growing with the depth, a countermeasure may be in place. Vary the parts that the countermeasure sees:
+If a payload is rejected quickly, or its delay stops growing with the depth, assume that a countermeasure is in place and try several payloads that get around it:
 
-- Against a class allowlist, other node and trampoline classes
-- Against a depth limit, a larger width and a smaller depth
-- Against a reference limit, fewer objects per level
+- To get around a class allowlist, other node and trampoline classes
+- To get around a depth limit, a larger width and a smaller depth
+- To get around a reference limit, fewer objects per level
 - Where the limits leave a few levels too few for a clear delay, [a cycle](#amplification-with-a-cycle)
 
 [dsdos](../../../tools/README.md) exposes these choices as parameters.
 
 #### Confirming on the server
 
-Where the CPU use or the threads of the server can be observed, they confirm the result independently of the response time. This also helps when the response time does not show the delay, for example when the server deserializes after it has responded. While a payload is being processed, the process uses a full CPU core per pending request and its memory use stays unchanged. A thread dump shows threads deep in hash code computations called from the deserialization of a collection. With a cycle, the request may instead end in an error at the limit of the stack after a long delay.
+Where the CPU use or the threads of the server can be observed, they confirm the result independently of the response time. This also helps when the response time does not show the delay, for example when the deserialization runs in asynchronous processing after the response. While a payload is being processed, the process uses a full CPU core per pending request and its memory use stays unchanged. A thread dump shows threads deep in hash code computations called from the deserialization of a collection. With a cycle, the request may instead end in an error at the limit of the stack after a long delay.
 
 ### White-box review
 
@@ -110,7 +110,7 @@ A white-box review starts from the places where untrusted data reaches a deseria
 
 The deserializer is affected if it admits a trampoline and a node. Starting from the standard library, look for a hash-based set or map, and for a collection whose hash code is computed from its contents and that can hold shared references. Then look at third-party and application classes: a data class whose hash code is computed from fields that hold collections or other data classes is a node, and a class that puts its contents into a hash table during rebuilding is a trampoline. For Java, the [allowlists on the Java page](java.md#class-allowlists) show that an allowlist of three or four classes can admit both.
 
-Some serializers also check the elements of a collection against the element type that the application declares, as GWT RPC does [[3]](#references) [[4]](#references). Where the declared element type is specific, such as `Set<String>`, collections cannot be nested, and no node can be built. A broad element type, such as `Object`, does not prevent nesting.
+Some serializers also check the elements of a collection against the element type that the application declares, as GWT RPC does [[3]](#references) [[4]](#references). Where the declared element type is narrow enough, such as `Set<String>`, collections cannot be nested, and no node can be built.
 
 #### Graph size limits
 
@@ -132,15 +132,17 @@ Not deserializing untrusted data with an object-graph serializer removes the pro
 
 If a child-recursive method no longer visits a shared node more than once, its cost follows the number of nodes instead of the number of paths, and the technique no longer works. The options below use hash code computation as the example; they apply to other child-recursive methods in the same way.
 
-**Caching** the hash code of each node works for immutable objects, and the cost then follows the number of nodes. For a mutable collection, a cached hash code goes stale when the elements change. Two equal collections can then have different hash codes, and lookups in hash tables that contain them fail.
+**Reusing hash codes** means remembering the hash code of each node once it has been computed, and using the remembered value when the same node is reached again. The cost then follows the number of nodes. The two ways to do this differ in how long the value is remembered.
 
-**Memoizing within one computation** works without a lasting cache. During one hash code computation, the method records the hash codes of the nodes it has finished, keyed by identity (whether two references point to the same object) rather than by equality. When it reaches such a node again, it reuses the recorded value. The record adds memory and time to every hash code computation.
+A cache in the object itself keeps the value across computations, so it works only for immutable objects. For a mutable collection, a cached hash code goes stale when the elements change. Two equal collections can then have different hash codes, and lookups in hash tables that contain them fail.
+
+A record kept during one computation is discarded when the outermost call returns, so it works for mutable collections as well. The record is keyed by identity (whether two references point to the same object) rather than by equality. It adds memory and time to every hash code computation.
 
 **Excluding the fields that hold collections** from the hash code works for the application's own data classes. Equal objects still have equal hash codes, so the contract holds, but more objects share a hash code, and hash tables slow down.
 
-The first two options change the collection library itself. Where the standard collections define their hash code from their contents and do not cache it, as on Java, an application cannot apply them to those collections.
+Reusing hash codes changes the collection library itself. Where the standard collections define their hash code from their contents and do not cache it, as on Java, an application cannot apply them to those collections.
 
-> **Note:** Each option helps only the method it is applied to. Applied to hashing alone, it leaves other child-recursive methods that visit the same graph, such as the string conversion of Pufferfish, at exponential cost. Caching and memoizing also cannot handle a collection that contains itself: the node being computed has no value yet, so a cycle (Turtles all the way down) still recurses until it reaches the limit of the stack.
+> **Note:** Each option helps only the method it is applied to. Applied to hashing alone, it leaves other child-recursive methods that visit the same graph, such as the string conversion of Pufferfish, at exponential cost. Reusing hash codes also cannot handle a collection that contains itself: the node being computed has no value yet, so a cycle (Turtles all the way down) still recurses until it reaches the limit of the stack.
 
 ### Hash tables keyed by identity
 
@@ -181,7 +183,7 @@ A limit on the size of the stream is not effective against this technique, becau
 
 A time limit on deserialization bounds how long a payload occupies a thread, if the computation actually stops at the limit. Whether it stops depends on the cancellation model of the runtime.
 
-Under cooperative cancellation, a timeout often leaves the computation running. Cooperative cancellation means that the running code itself checks for a request to stop and ends its work when it finds one. A child-recursive method of a standard library usually has no such check, so the deserializing thread keeps running after the timeout.
+Under cooperative cancellation, a timeout often leaves the computation running. Cooperative cancellation means that the running code itself checks for a request to stop and ends its work when it finds one. If the child-recursive method has no such check, the deserializing thread keeps running after the timeout.
 
 Forced termination of a thread or task, where the runtime offers it, stops the computation at any point. It can leave shared state, such as locks and partly updated objects, inconsistent.
 
