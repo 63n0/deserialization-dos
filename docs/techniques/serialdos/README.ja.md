@@ -60,7 +60,7 @@ child-recursive なメソッドは、あるオブジェクトに対して呼び�
 
 ## 適用可能性
 
-- **Java の `jdk`（`java.io.ObjectInputStream`）**：成立します。`java.util` の Set と List がノードに、ハッシュに基づく Set と Map の `readObject` メソッドがトランポリンになります。[Java の jdk における SerialDOS](java/jdk.ja.md) を参照してください。
+- **Java の `jdk`（`java.io.ObjectInputStream`）**：成立する。`java.util` の Set と List がノードに、ハッシュに基づく Set と Map の `readObject` メソッドがトランポリンになる。詳しくは [Java の jdk における SerialDOS](java/jdk.ja.md) を参照
 
 ほかの処理系とシリアライザは、まだ記述していません。
 

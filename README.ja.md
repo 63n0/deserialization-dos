@@ -14,12 +14,12 @@
 
 ## 構成
 
-- **[`docs/`](docs/README.ja.md)**：ドキュメントです。GitHub Pages で <https://63n0.github.io/Deserialization-DoS/ja/> に公開します。
-  - `techniques/` が主軸です。手法（例：入れ子のハッシュコレクション）を処理系に依存しない形で一度だけ記述します。そのうえで、成立する処理系とシリアライザ、成立しない場合はその理由をあわせて記述します。
-  - `runtimes/` には、処理系の知識（メモリの確保、ハッシュ化、再帰など）と、シリアライザの知識（コールバック、型の検証、複雑性の制限など）を置きます。
-- **[`tools/`](tools/README.md)**：ペイロードの生成器 dsdos です。処理系ごとに、その処理系の言語で実装し、共通のコマンドラインを持つ Docker イメージとして提供します。できるのは、ペイロードの生成と、手元での逆直列化（`test`）だけです。ネットワークへの送信は一切行いません。
-- **[`labs/`](labs/README.md)**：手法を再現するための、意図的に脆弱なアプリケーションです。実際のフレームワークやミドルウェアで構成し、Docker Compose で動かします。
-- **[`examples/`](examples/README.md)**：ドキュメントに書いた測定や対策を再現する、小さなプログラムです。
+- **[`docs/`](docs/README.ja.md)**：ドキュメント。GitHub Pages で <https://63n0.github.io/Deserialization-DoS/ja/> に公開する
+  - `techniques/` が主軸である。手法（例：入れ子のハッシュコレクション）を処理系に依存しない形で一度だけ記述し、成立する処理系とシリアライザ、成立しない場合はその理由もあわせて記述する
+  - `runtimes/` には、処理系の知識（メモリの確保、ハッシュ化、再帰など）と、シリアライザの知識（逆直列化で実行されるメソッド、型の検証、複雑さの制限など）を置く
+- **[`tools/`](tools/README.md)**：ペイロードの生成器 dsdos。処理系ごとに、その処理系の言語で実装し、共通のコマンドラインを持つ Docker イメージとして提供する。できるのはペイロードの生成と手元での逆直列化（`test`）だけで、ネットワークへの送信は一切行わない
+- **[`labs/`](labs/README.md)**：手法を再現するための、意図的に脆弱なアプリケーション。実際のフレームワークやミドルウェアで構成し、Docker Compose で動かす
+- **[`examples/`](examples/README.md)**：ドキュメントに書いた測定や対策を再現する、小さなプログラム
 
 ドキュメント・dsdos・ラボでは、手法と処理系の組ごとに共通の識別子 `<runtime>/<serializer>/<technique>` を使います（例：`java/jdk/serialdos`）。
 
@@ -28,7 +28,7 @@
 扱うもの：
 
 - ネイティブの直列化機構。Java の `ObjectInputStream`、.NET の `BinaryFormatter`、Python の `pickle`、PHP の `unserialize`、Ruby の `Marshal` など
-- オブジェクトグラフを復元するサードパーティ製ライブラリ。Kryo、Hessian、XStream、Jackson のポリモーフィック型、SnakeYAML など。各ライブラリに固有の挙動も扱います
+- オブジェクトグラフを復元するサードパーティ製ライブラリ。Kryo、Hessian、XStream、Jackson のポリモーフィック型、SnakeYAML など。各ライブラリに固有の挙動も扱う
 
 扱わないもの：
 
