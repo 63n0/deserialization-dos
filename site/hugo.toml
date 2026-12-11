@@ -30,3 +30,7 @@ repoURL = "https://github.com/63n0/Deserialization-DoS"
   [markup.goldmark.extensions.passthrough.delimiters]
     inline = [["$", "$"]]
     block = [["$$", "$$"]]
+
+# Highlight code with CSS classes, styled by static/chroma.css (GitHub light and dark).
+[markup.highlight]
+  noClasses = false
