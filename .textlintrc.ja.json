@@ -21,7 +21,7 @@
       "no-mix-dearu-desumasu": {
         "preferInHeader": "",
         "preferInBody": "ですます",
-        "preferInList": "ですます",
+        "preferInList": "である",
         "strict": false
       }
     },
@@ -62,6 +62,8 @@
     "no-block-after-heading": true,
     "ja-hiragana-keishikimeishi": true,
     "ja-hiragana-hojodoushi": true,
-    "ja-joyo-or-jinmeiyo-kanji": true
+    "ja-joyo-or-jinmeiyo-kanji": true,
+    "no-desumasu-in-table": true,
+    "no-taigendome": true
   }
 }

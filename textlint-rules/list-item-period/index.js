@@ -1,6 +1,5 @@
-// Reports the period at the end of list items in a list whose items are all single sentences:
-// such an item is a short point, not a sentence of the text. Lists with an item of several
-// sentences are left alone.
+// Reports a period at the end of a list item. An item is a point, not a sentence of the text,
+// so it does not end with a period even if it holds several sentences.
 // Options: { "period": "。", "ignoreUnder": [<heading>, ...] }.
 // Nested lists are checked on their own. Lists under a heading named in "ignoreUnder"
 // (by default the reference sections) are not checked.
@@ -35,19 +34,10 @@ module.exports = function (context, options = {}) {
   const period = options.period ?? "。";
   const ignoreUnder = options.ignoreUnder ?? ["References", "参考文献"];
   return {
-    [Syntax.List](node) {
+    [Syntax.ListItem](node) {
       if (underIgnoredHeading(node, ignoreUnder)) return;
-      const items = node.children
-        .filter((c) => c.type === Syntax.ListItem)
-        .map((item) => ({ item, text: textOf(item).trim() }));
-      const sentences = ({ text }) => text.replace(new RegExp(`${period}$`), "").split(period).length;
-      const multi = items.some((i) => sentences(i) > 1);
-      for (const i of items) {
-        const ends = i.text.endsWith(period);
-        if (!multi && ends) {
-          report(i.item, new RuleError(
-            `A list of single sentences does not end its items with "${period}".`));
-        }
+      if (textOf(node).trim().endsWith(period)) {
+        report(node, new RuleError(`A list item does not end with "${period}".`));
       }
     },
   };
