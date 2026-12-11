@@ -54,6 +54,18 @@ A technique on a runtime and serializer is identified as `<runtime>/<serializer>
 - English is the source. Every document is `name.md`.
 - The Japanese translation sits next to it as `name.ja.md`, with the same sections in the same order.
 - A Japanese file records the commit of the English file it was translated from, in its front matter: `source-commit: <sha>`.
+- Headings are translated too. Links to a section of a Japanese document use the anchor of the translated heading, for example `java.ja.md#仕組み`. Translate the standard section headings consistently:
+
+  | English | Japanese |
+  |---|---|
+  | Summary / Mechanism / Requirements / Applicability | 概要 / 仕組み / 要件 / 適用可能性 |
+  | Impact / Observed results / Detection / Mitigation / References | 影響 / 観測結果 / 検出 / 対策 / 参考文献 |
+  | Realization / Reproduction | 実現方法 / 再現 |
+  | Object model / Hashing and equality / String conversion and comparison | オブジェクトモデル / ハッシュと等価性 / 文字列変換と比較 |
+  | Memory allocation / Recursion and stack depth / Stopping a computation / Collections / Serializers | メモリ割り当て / 再帰とスタックの深さ / 計算の停止 / コレクション / シリアライザ |
+  | How deserialization works / Callbacks during reconstruction / Instantiable classes | デシリアライズの仕組み / 再構築中のコールバック / 生成可能なクラス |
+  | Type validation / Complexity limits / Techniques | 型の検証 / 複雑さの制限 / 手法 |
+
 - A missing translation is acceptable. A translation that contradicts its English source is not: update or remove it.
 
 ### Front matter
@@ -66,7 +78,7 @@ Every document starts with YAML front matter that has at least `title`. Do not r
   - *Requirements* states what the technique needs: from classes (for example, a method that recurses during deserialization) and from the serializer (for example, shared references).
   - *Applicability* covers each runtime and serializer pair. Where the technique works, link to the realization. Where it does not, explain which requirement is not met. This is the only place that says whether a technique works on a runtime; runtime documents link here instead of repeating it.
 - **Realization (`techniques/<technique>/<runtime>.md`)**: the classes that meet the requirements, how the payload is built, differences between serializers, Reproduction, Impact (including observed results and the environment they were observed in), runtime-specific mitigation, References.
-- **Runtime (`runtimes/<runtime>/README.md`)**: knowledge about the runtime itself, not about any serializer. Examples: how arrays and objects are allocated, how hashing, equality, string conversion and comparison work and which standard classes recurse or are expensive in them, stack depth and recursion limits, how collections are rebuilt.
+- **Runtime (`runtimes/<runtime>/README.md`)**: knowledge about the runtime itself, not about any serializer, starting from principles. Examples: the object model (references, sharing, cycles), the contracts of hashing, equality, string conversion and comparison and which standard classes recurse or are expensive in them, how memory is allocated and what happens when it runs out, stack depth and recursion limits, whether and how a running computation can be stopped, how collections are rebuilt.
 - **Serializer (`runtimes/<runtime>/<serializer>.md`)**: how deserialization works and where it is reachable, the callbacks it invokes while rebuilding objects, which classes it can instantiate, its type validation and how to configure it, its complexity limits and how to configure them, and links to the techniques that apply.
 
 Start new documents from [`templates/`](templates/).
@@ -75,6 +87,7 @@ Start new documents from [`templates/`](templates/).
 
 - **Write prose, not tables.** A table invites one short verdict per cell and loses the conditions. Use tables only for genuinely tabular facts.
 - **Mitigation is a discussion, not a verdict.** For each countermeasure, explain what it stops, what it does not stop, and under which conditions it breaks. Do not label a countermeasure simply "effective" or "ineffective".
+- Use diagrams where they are clearer than prose, for example for an object graph. Write them as Mermaid code blocks (```` ```mermaid ````); the site renders them, and so does GitHub.
 - Mention runtime or library versions only where behavior differs, and only next to the behavior in question.
 - Reproduction steps are short: the `generate` / `test` commands and which lab to use. Do not write step-by-step tutorials.
 
@@ -91,7 +104,7 @@ The site is built with [Hugo](https://gohugo.io/) (the version is pinned in `.gi
 sh site/prepare.sh && hugo --source site
 ```
 
-`site/prepare.sh` copies `docs/` into `site/build/content/`, renaming `README.md` to `_index.md`. Do not edit `site/build/`.
+`site/prepare.sh` copies `docs/` into `site/build/content/`, renaming `README.md` to `_index.md`, and downloads the pinned Mermaid bundle into `site/build/static/` (it is not committed). Do not edit `site/build/`.
 
 ## Tools (`tools/`)
 
@@ -99,7 +112,7 @@ Follow [`tools/SPEC.md`](tools/SPEC.md). In short:
 
 - One implementation per runtime, written in that runtime's language, under `tools/<runtime>/`, shipped as a Docker image whose entrypoint is the tool.
 - Subcommands `list`, `describe`, `generate` and `test`, with the same options on every runtime.
-- Technique parameters are passed as `--param key=value`. Reuse the shared names in the SPEC's vocabulary (`depth`, `width`, `count`, `declared-length`, `size`). Add a new name to the vocabulary in the same change that introduces it.
+- Technique parameters are passed as `--param key=value`. Reuse the shared names in the SPEC's vocabulary (`depth`, `width`, `count`, `declared-length`, `size`, `node`, `trampoline`). Where the class of a part of the payload can vary, expose it as a choice parameter, so that a payload can be shaped to what a target admits. Add a new name to the vocabulary in the same change that introduces it.
 - `test` deserializes in a child process with its own time and memory limits, so the image is safe even when run without the wrapper's Docker limits.
 
 ## Labs (`labs/`)

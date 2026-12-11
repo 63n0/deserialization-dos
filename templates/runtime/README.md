@@ -5,23 +5,49 @@ title: <Runtime>
 <!--
 Template for docs/runtimes/<runtime>/README.md.
 Knowledge about the runtime itself. Nothing about any particular serializer goes here.
+Start from principles (what the language and its standard library guarantee or do),
+then the concrete classes that matter. Use a diagram where it is clearer than prose.
 -->
+
+## Object model
+
+<!--
+How objects, references and identity work; whether object graphs can share nodes and contain cycles;
+how a graph with shared nodes differs in size from the tree it unfolds into.
+-->
+
+## Hashing and equality
+
+<!--
+The contract between hashing and equality, which classes compute them from their contents (and so recurse),
+which cache the result, and what a hash table does on collisions.
+-->
+
+## String conversion and comparison
+
+<!-- Which standard classes recurse into their contents when converted to text or compared, and how they guard cycles. -->
 
 ## Memory allocation
 
-<!-- How arrays, strings and objects are allocated; what is allocated up front from a declared size. -->
-
-## Hashing, equality, string conversion and comparison
-
-<!-- How they are implemented, and which standard classes recurse into their contents or are expensive in them. -->
+<!--
+How arrays, strings and objects are allocated; which allocations are sized up front from a number;
+what happens when the heap or a size limit is exhausted, and whether the process survives it.
+-->
 
 ## Recursion and stack depth
 
-<!-- Stack size, how deep recursion fails, and how that failure surfaces. -->
+<!-- Stack size, how deep recursion fails, how that failure surfaces, and whether the program can continue. -->
+
+## Stopping a computation
+
+<!--
+Whether a running computation can be stopped from outside (thread cancellation, interruption, timeouts),
+and what a computation must do to be stoppable.
+-->
 
 ## Collections
 
-<!-- Internal structure of the standard collections and the cost of rebuilding them. -->
+<!-- Internal structure of the standard collections and what rebuilding one costs. -->
 
 ## Serializers
 

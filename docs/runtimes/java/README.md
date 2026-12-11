@@ -5,19 +5,53 @@ weight: 10
 
 Knowledge about the Java runtime and its standard library that deserialization techniques rely on. Serializers are described on their own pages under [Serializers](#serializers).
 
-## Hashing, equality, string conversion and comparison
+## Object model
 
-The hash code of a collection is defined by its contents. For a `java.util.Set`, the contract of `Set.hashCode()` is the sum of the hash codes of its elements; `AbstractSet.hashCode()`, which `HashSet` inherits, implements it by iterating over the elements and calling `hashCode()` on each.
+Every Java object lives on the heap and is reached through references. Any number of references can point to the same object, so an object graph can share nodes and contain cycles; identity (`==`) tells whether two references point to the same object. A graph with shared nodes can be far smaller than the tree obtained by following every reference separately: a stack of `n` levels in which every node refers to the same two nodes of the next level has `2n` nodes, but `2^n` distinct paths from the top.
 
-The result is not cached. Every call visits all elements again, and an element that is itself a set visits its own elements in turn. Nothing guards against visiting the same element along different paths, so the cost of one call is the number of paths through the nested collections, not the number of collections. This is what [SerialDOS](../../techniques/serialdos/README.md) exploits.
+Operations defined by recursion over an object's contents, such as hash codes, equality and string conversion, follow references, not identities. Unless an implementation remembers what it has visited, it visits a shared node once per path that leads to it.
+
+## Hashing and equality
+
+`Object.hashCode()` and `Object.equals(Object)` form a contract: objects that are equal must have the same hash code. Hash tables use the hash code to find a bucket and `equals` to tell entries in the bucket apart.
+
+The collection interfaces define both from the contents. The hash code of a `java.util.Set` is the sum of the hash codes of its elements; that of a `java.util.List` is computed from the hash codes of its elements in order; that of a `java.util.Map` is the sum of the hash codes of its entries, each combining the hash codes of key and value. The implementations in `java.util` (`AbstractSet`, `AbstractList`, `AbstractMap` and the classes that override them, such as `Vector`, `Hashtable` and `CopyOnWriteArrayList`) compute them on every call by visiting the contents. They do not cache the result, because a collection can change, and they do not guard against visiting the same element along different paths. The cost of one call is therefore the number of paths through the nested collections, not the number of collections. This is what [SerialDOS](../../techniques/serialdos/README.md) exploits.
+
+Classes that cannot change can cache their hash code. `String` does: it stores the hash code in a field after the first computation, so hashing the same string again is cheap.
+
+A collection that contains itself has no finite hash code. Calling `hashCode()` on an `ArrayList` that contains itself recurses until the stack overflows (see [Recursion and stack depth](#recursion-and-stack-depth)).
+
+## String conversion and comparison
+
+`toString()` of the collections in `java.util` (`AbstractCollection.toString()`, `AbstractMap.toString()`) is defined by recursion over the contents as well. It guards only against a collection that contains itself directly, which it prints as `(this Collection)`; it does not guard against shared elements. Its result is a new string whose length is the sum over all paths, so it consumes memory as well as time: the string of a stack of 20 levels of two lists, each referring to both lists of the next level and holding a one-character marker, has 10,485,750 characters.
+
+Comparison is not recursive by default: `Comparable.compareTo` and `Comparator.compare` are whatever the element classes implement. Collections that order their elements call them while being built. A `java.util.PriorityQueue` that is rebuilt from its elements restores the heap order by comparing them, whereas `java.util.TreeMap` and `TreeSet`, rebuilt from elements that are already sorted, build the tree without comparing.
+
+## Memory allocation
+
+Arrays are allocated in one piece, with their length fixed at allocation, so code that reads a length and then allocates an array of that length reserves the memory before any of the contents arrive. Strings are backed by arrays as well.
+
+When an allocation does not fit in the heap (`-Xmx`), the JVM throws `java.lang.OutOfMemoryError` in the allocating thread. It is an `Error`, not an `Exception`, but it can be caught, and once the large objects are unreachable the JVM continues normally.
 
 ## Recursion and stack depth
 
-The hash code of nested collections is computed by plain recursion: one `AbstractSet.hashCode` frame per level of nesting. A nesting depth of 100, as in the original SerialDOS payload, does not overflow the default thread stack.
+Each thread has a fixed stack (`-Xss`, or the size given to the `Thread` constructor). Plain recursion uses one or more frames per level, and when the stack is exhausted the JVM throws `java.lang.StackOverflowError` in that thread. Like `OutOfMemoryError`, it can be caught and the thread can continue.
+
+How deep a recursion can go depends on the stack size and on the size of the frames, which differs between interpreted and compiled code. With default settings, `hashCode()` of 3,000 nested `ArrayList`s completed and 10,000 overflowed on Java 21 and 25; with `-Xss256k`, 1,000 overflowed. A graph that is shallow but wide never comes close to this limit, so such work does not fail on its own.
+
+## Stopping a computation
+
+Java has no safe way to stop a thread from outside. Cancellation is cooperative: `Thread.interrupt()` sets a flag, and the thread stops only if the code it runs checks the flag (`Thread.interrupted()`, `isInterrupted()`) or calls a method that throws `InterruptedException`, such as `Object.wait`, `Thread.sleep` or blocking I/O on interruptible channels. A timeout on `Future.get` followed by `Future.cancel(true)` is only an interrupt. Code that computes without blocking and never checks the flag, such as `hashCode()` of the collections, runs on.
+
+`Thread.stop()` forced a thread to stop by throwing `ThreadDeath` into it. It has been deprecated since Java 1.2 because it releases locks in the middle of an update and leaves objects inconsistent. It stopped a thread that was computing a hash code on Java 8, 11 and 17, and threw `UnsupportedOperationException` on Java 21 and 25.
+
+The reliable way to bound the time of a computation is to run it in a separate process and terminate that process.
 
 ## Collections
 
-`java.util.HashSet` is backed by a `java.util.HashMap` whose keys are the elements of the set. Adding an element puts it into the map, and `HashMap.put` calls `hashCode()` on the key to find its bucket. Rebuilding a set therefore hashes every element once.
+`java.util.HashSet` and `LinkedHashSet` are backed by a `HashMap` or `LinkedHashMap` whose keys are the elements. `HashMap`, `LinkedHashMap`, `Hashtable` and `ConcurrentHashMap` store their entries in an array of buckets chosen by the key's hash code. Adding an element or key calls its `hashCode()`, so building such a collection from `k` elements hashes each of them once, and through it everything each element contains.
+
+`ArrayList`, `Vector` and `CopyOnWriteArrayList` store their elements in an array; `LinkedList` stores them in linked nodes. Adding an element to a list calls no method of the element.
 
 ## Serializers
 
@@ -25,6 +59,14 @@ The hash code of nested collections is computed by plain recursion: one `Abstrac
 
 ## References
 
+- `java.lang.Object.hashCode()` (Java SE API): <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Object.html#hashCode()>
 - `java.util.Set.hashCode()` (Java SE API): <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Set.html#hashCode()>
+- `java.util.List.hashCode()` (Java SE API): <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/List.html#hashCode()>
+- `java.util.Map.hashCode()` (Java SE API): <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Map.html#hashCode()>
+- `java.lang.Thread.stop()` (Java SE API): <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Thread.html#stop()>
+- *Java Thread Primitive Deprecation*: <https://docs.oracle.com/en/java/javase/21/core/java-thread-primitive-deprecation.html>
 - `java.util.AbstractSet` source (OpenJDK): <https://github.com/openjdk/jdk/blob/master/src/java.base/share/classes/java/util/AbstractSet.java>
+- `java.util.AbstractCollection` source (OpenJDK): <https://github.com/openjdk/jdk/blob/master/src/java.base/share/classes/java/util/AbstractCollection.java>
 - `java.util.HashSet` source (OpenJDK): <https://github.com/openjdk/jdk/blob/master/src/java.base/share/classes/java/util/HashSet.java>
+- `java.util.PriorityQueue` source (OpenJDK): <https://github.com/openjdk/jdk/blob/master/src/java.base/share/classes/java/util/PriorityQueue.java>
+- `java.util.TreeMap` source (OpenJDK): <https://github.com/openjdk/jdk/blob/master/src/java.base/share/classes/java/util/TreeMap.java>

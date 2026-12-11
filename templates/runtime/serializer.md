@@ -21,11 +21,15 @@ Knowledge about one serializer. Runtime-level behavior belongs in README.md of t
 
 ## Type validation
 
-<!-- The mechanisms for restricting types and how to configure them. -->
+<!-- The mechanisms for restricting types, how to configure them, and how they evolved where it matters (e.g. newer APIs). -->
 
 ## Complexity limits
 
-<!-- Limits on depth, references, array length, bytes, etc., and how to configure them. -->
+<!--
+Limits on depth, references, array length, bytes, etc., and how to configure them.
+Which allocations and structures each limit covers and which it does not (e.g. classes that allocate on their own),
+and how the limits interact.
+-->
 
 ## Techniques
 

@@ -14,7 +14,10 @@ Everything stated here must be verified and backed by public references.
 
 ## Mechanism
 
-<!-- The principle, independent of any runtime: why the cost grows, and how fast relative to the payload size. -->
+<!--
+The principle, independent of any runtime: why the cost grows, and how fast relative to the payload size.
+Draw the object graph as a Mermaid diagram where it helps. Explain how the parameters (depth, width, ...) trade against each other.
+-->
 
 ## Requirements
 
