@@ -124,7 +124,7 @@ If the entry point relies on a timeout, check that the deserializing thread actu
 
 ## Mitigation
 
-The measures below act on different features of the technique: the input, the child-recursive method, the trampoline, the shared references, the classes, and the size and duration of the work. Of these, two work regardless of the details of the payload: not deserializing untrusted data, and limiting the time where the computation actually stops at the limit, as it does in a separate process. Where a measure stops SerialDOS but not a related technique, a note says so.
+The measures below act on different features of the technique: the input, the child-recursive method, the trampoline, the shared references and the classes, then the size and duration of the work and the rate of requests. Of these, two work regardless of the details of the payload: not deserializing untrusted data, and limiting the time where the computation actually stops at the limit, as it does in a separate process. Where a measure stops SerialDOS but not a related technique, a note says so.
 
 ### Not deserializing untrusted data
 
@@ -197,6 +197,12 @@ A time limit on deserialization bounds how long a payload occupies a thread, if 
 
 The measures available differ between runtimes. Their details are on the realization pages listed under [Applicability](#applicability).
 
+### Limiting the rate of requests
+
+A limit on how often and how many at a time a client may send requests to an entry point bounds the total work that one client can cause [[6]](#references). It complements the measures that bound the work of a single payload: [limiting the size of the graph](#limiting-the-size-of-the-graph) and [limiting the time](#limiting-the-time). Once one request can occupy a thread only up to such a bound, the attack no longer amplifies a few bytes into unbounded work, and has to send requests in volume instead, which a rate limit restricts.
+
+A rate limit does not help on its own. Without a bound on each payload, a single request occupies a thread for as long as the attacker chooses, and a few requests within any rate exhaust the threads. The limit also has to be set per client and below what the bounded cost allows, and requests from many clients, or from clients that legitimate users share, reach the entry point all the same.
+
 ## References
 
 1. Wouter Coekaerts, *SerialDOS*, 2015: <https://gist.github.com/coekie/a27cc406fc9f3dc7a70d>
@@ -204,3 +210,4 @@ The measures available differ between runtimes. Their details are on the realiza
 3. GWT, `ServerSerializationStreamReader.java` (GWT RPC): <https://github.com/gwtproject/gwt/blob/main/user/src/com/google/gwt/user/server/rpc/impl/ServerSerializationStreamReader.java>
 4. GWT, `Collection_ServerCustomFieldSerializerBase.java` (GWT RPC): <https://github.com/gwtproject/gwt/blob/main/user/src/com/google/gwt/user/server/rpc/core/java/util/Collection_ServerCustomFieldSerializerBase.java>
 5. MDN Web Docs, *Map*, section "Key equality": <https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Map#key_equality>
+6. OWASP API Security Top 10 2023, *API4:2023 Unrestricted Resource Consumption*: <https://github.com/OWASP/API-Security/blob/master/editions/2023/en/0xa4-unrestricted-resource-consumption.md>

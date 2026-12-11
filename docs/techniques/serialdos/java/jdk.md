@@ -174,11 +174,13 @@ An array limit (`maxarray`) adds nothing against SerialDOS. The arrays that the 
 
 Context-specific filters (`jdk.serialFilterFactory`, JEP 415 [[4]](#references)) make per-entry-point limits practical, because they let an application apply different allowlists and limits to different streams. A factory that merges `maxdepth=10;maxrefs=100` into every stream rejected width 8 at depth 9 and admitted depth 8 on Java 17, 21 and 25. Java 11 does not have the factory and ignored the property without a warning, so the same payload completed after 2,261 ms. On Java 8 and 11, a process-wide or per-stream filter is the only option.
 
+The limits bound the work of each stream, not the number of streams. An attacker who stays under them has to send many payloads instead, so the limits are combined with [a limit on the rate of requests](../README.md#limiting-the-rate-of-requests).
+
 ### Limiting the time
 
 Deserializing in a separate process that is killed after a time limit bounds the work of every payload by that limit, on every Java version, whatever classes the filter admits. Where the class allowlist and the graph limits cannot be made tight enough, this bound is what remains. The measure does not depend on `jdk`; [SerialDOS on Java](README.md#limiting-the-time) discusses it together with the in-process alternatives.
 
-Its cost is a process start, or a pool of worker processes, per deserialization, and the objects have to be passed back to the application in another form. A timeout that only interrupts the thread that calls `readObject` does not stop the work on Java 21 and later.
+Its cost is a process start, or a pool of worker processes, per deserialization, and the objects have to be passed back to the application in another form. A timeout that only interrupts the thread that calls `readObject` does not stop the work on Java 21 and later. Like the graph limits, it bounds each payload but not the number of payloads, so the application combines it with [a limit on the rate of requests](../README.md#limiting-the-rate-of-requests).
 
 ### Measures that jdk does not offer
 
