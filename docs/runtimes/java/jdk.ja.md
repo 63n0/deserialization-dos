@@ -1,6 +1,6 @@
 ---
 title: jdk (Java)
-source-commit: f309f9b3ed22
+source-commit: f7d85b325aa9
 ---
 
 `jdk` は、JDK に組み込まれた直列化の機能です。`java.io.ObjectOutputStream` がオブジェクトグラフを書き出し、`java.io.ObjectInputStream` がそれを読み込みます[[4]](#参考文献)。
@@ -150,7 +150,7 @@ JDK の外のクラスはこのメソッドを使えないので、それらが�
 
 | 手法 | 成立 | 備考 |
 |---|---|---|
-| [SerialDOS](../../techniques/serialdos/java/jdk.ja.md)（`java/jdk/serialdos`） | する | |
+| [SerialDOS](../../techniques/serialdos/java/jdk.ja.md)（`java/jdk/serialdos`） | する | - |
 
 ## 参考文献
 
