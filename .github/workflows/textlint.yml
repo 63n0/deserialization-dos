@@ -3,9 +3,9 @@ name: textlint
 on:
   push:
     branches: [main]
-    paths: ["**/*.md", "prh.*.yml", ".textlintrc.*.json", "package.json", "package-lock.json", ".github/workflows/textlint.yml"]
+    paths: ["**/*.md", "prh.*.yml", ".textlintrc.*.json", "textlint-rules/**", "package.json", "package-lock.json", ".github/workflows/textlint.yml"]
   pull_request:
-    paths: ["**/*.md", "prh.*.yml", ".textlintrc.*.json", "package.json", "package-lock.json", ".github/workflows/textlint.yml"]
+    paths: ["**/*.md", "prh.*.yml", ".textlintrc.*.json", "textlint-rules/**", "package.json", "package-lock.json", ".github/workflows/textlint.yml"]
   workflow_dispatch:
 
 permissions:

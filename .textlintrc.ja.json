@@ -28,6 +28,15 @@
       "rulePaths": [
         "./prh.ja.yml"
       ]
+    },
+    "list-size": {
+      "maxItems": 8,
+      "maxItemLength": 170
+    },
+    "table-size": {
+      "maxRows": 12,
+      "maxColumns": 7,
+      "maxCellLength": 100
     }
   }
 }

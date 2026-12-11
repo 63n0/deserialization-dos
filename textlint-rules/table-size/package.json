@@ -1,0 +1,8 @@
+{
+  "name": "textlint-rule-table-size",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Local textlint rule of this repository",
+  "main": "index.js",
+  "license": "MIT"
+}
