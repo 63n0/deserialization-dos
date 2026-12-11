@@ -7,7 +7,7 @@
 # The tool itself is compiled for Java 8, so it runs on all of them.
 ARG JDK_VERSION=21
 
-FROM eclipse-temurin:21-jdk AS build
+FROM eclipse-temurin:24-jdk AS build
 WORKDIR /src
 COPY src/ src/
 RUN mkdir -p /out/classes \
