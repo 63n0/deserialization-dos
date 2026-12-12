@@ -19,7 +19,10 @@ The [requirements](../README.md#requirements) are met as follows:
 
 ### Trampolines
 
-The trampolines are the same as for [SerialDOS with jdk](../../serialdos/java/jdk.md#trampolines). They're the `readObject` methods of the hash-based sets and maps of `java.util`, such as `HashSet`, `HashMap`, and `ConcurrentHashMap`, and the classes that hold one of them in a field. The node and trampoline classes that dsdos offers ([dsdos for Java](../../../../tools/java/README.md#parameters-of-javajdkturtles)) ended in `StackOverflowError` in all 36 pairs on Java 21.
+The trampolines are the same as for [SerialDOS with jdk](../../serialdos/java/jdk.md#trampolines). They're the `readObject` methods of the hash-based sets and maps of `java.util` and of the classes that hold one of them in a field, for example `HashSet`, `HashMap`, and `ConcurrentHashMap`. In a test on Java 21, all 36 pairs of the following six nodes and six trampolines ended in `StackOverflowError`.
+
+- Nodes: `HashSet`, `LinkedHashSet`, `ArrayList`, `LinkedList`, `Vector`, `CopyOnWriteArrayList`
+- Trampolines: `HashSet`, `LinkedHashSet`, `HashMap`, `LinkedHashMap`, `Hashtable`, `ConcurrentHashMap`
 
 The cycle has to lie below the trampoline. `ObjectInputStream` gives each collection of the cycle to the collection above it only when it has been read completely, so every collection of the cycle hashes the next one while the cycle is still open, and that computation ends. The trampoline hashes the first collection last, after the reference that closes the cycle has been read. In a test on Java 21, a `HashSet` that held an `ArrayList` that held the `HashSet` deserialized without an error, and so did a `HashSet` that held itself. In both, the cycle passes through the trampoline, which is still empty when its elements are hashed.
 
@@ -54,16 +57,16 @@ All results are from `test` with the default parameters of the wrapper, in a con
 
 An `ArrayList` or a `HashSet` cycle under a `HashSet` trampoline, on OpenJDK 21.0.13 (Temurin):
 
-| node | depth | payload (bytes) | references | outcome | time (ms) |
+| node | collections in the cycle | payload (bytes) | internal references | outcome | time (ms) |
 |---|---:|---:|---:|---|---:|
 | `ArrayList` | 1 | 112 | 5 | `StackOverflowError` | 23 to 32 |
 | `ArrayList` | 10 | 265 | 14 | `StackOverflowError` | 24 |
 | `ArrayList` | 100 | 1,795 | 104 | `StackOverflowError` | 27 |
 | `HashSet` | 1 | 79 | 4 | `StackOverflowError` | 31 |
 
-The other versions gave the same outcome for `ArrayList` and `HashSet` cycles of depth 1 and 100, in 14 to 51 ms. They were Java 8u514, 11.0.33, 17.0.21, and 25.0.5. Over all 36 pairs of node and trampoline classes on Java 21, the time was between 23 and 41 ms. The payload was largest with a `ConcurrentHashMap` trampoline, at 1,054 to 1,172 bytes. Its serialized form contains segments and locks for compatibility.
+The other versions gave the same outcome for `ArrayList` and `HashSet` cycles of 1 and 100 collections, in 14 to 51 ms. They were Java 8u514, 11.0.33, 17.0.21, and 25.0.5. Over all 36 pairs of node and trampoline classes on Java 21, the time was between 23 and 41 ms. The payload was largest with a `ConcurrentHashMap` trampoline, at 1,054 to 1,172 bytes. Its serialized form contains segments and locks for compatibility [[4]](#references).
 
-With the amplification, an `ArrayList` cycle of depth 1 under a `HashSet` trampoline, on OpenJDK 21.0.13 (Temurin):
+With the amplification, an `ArrayList` that refers to itself under a `HashSet` trampoline, on OpenJDK 21.0.13 (Temurin):
 
 | list length | payload (bytes) | outcome | time (ms) |
 |---:|---:|---|---:|
@@ -89,7 +92,7 @@ A class allowlist with `ObjectInputFilter` stops the payload only if it admits n
 
 ### Limiting the size of the graph
 
-`maxrefs` doesn't stop the payload, and `maxdepth` stops it only at 2. The filter counts the reference that closes the cycle one level below the collection that holds it, so the smallest payload is nested three levels deep and has four references. In tests on Java 21, `maxdepth=3;maxrefs=5` admitted the payloads of depth 1, and `maxrefs=4` admitted the one with a `HashSet` node. `maxdepth=2` rejected every payload of `java/jdk/turtles`, but it also rejects any stream in which a collection inside the root holds another collection, such as a map whose values are lists of numbers.
+`maxrefs` doesn't stop the payload, and `maxdepth` stops it only at 2 or lower. The filter counts the reference that closes the cycle one level below the collection that holds it, so the smallest payload is nested three levels deep and has four internal references with a `HashSet` node and five with an `ArrayList` node. In tests on Java 21, `maxdepth=3;maxrefs=5` admitted the payloads of depth 1, and `maxrefs=4` admitted the one with a `HashSet` node. `maxdepth=2` rejected every payload of `java/jdk/turtles`, but it also rejects any stream in which a collection inside the root holds another collection, such as a map whose values are lists of numbers.
 
 A longer cycle is nested deeper: a cycle of $k$ collections reaches depth $k + 2$. The attacker needs no more than one collection, so a depth limit doesn't stop a cycle that is short enough to fit under it. The smallest payloads have 79 and 112 bytes, so a limit on the size of the stream doesn't stop them either.
 
@@ -123,3 +126,4 @@ Four measures of the technique concern the classes of the runtime or the applica
 1. *Java Object Serialization Specification*, section 6.4, *Grammar for the Stream Format*: <https://docs.oracle.com/en/java/javase/21/docs/specs/serialization/protocol.html>
 2. `java.io.ObjectInputFilter` (Java SE API): <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/io/ObjectInputFilter.html>
 3. Jens Dietrich et al., *Evil Pickles: DoS Attacks Based on Object-Graph Engineering*, ECOOP 2017, section 2.2: <https://doi.org/10.4230/LIPIcs.ECOOP.2017.10>
+4. `java.util.concurrent.ConcurrentHashMap` source (OpenJDK), methods `writeObject` and `readObject`: <https://github.com/openjdk/jdk/blob/master/src/java.base/share/classes/java/util/concurrent/ConcurrentHashMap.java>

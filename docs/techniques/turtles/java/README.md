@@ -14,7 +14,7 @@ On Java, the cycle described in [Turtles all the way down](../README.md#mechanis
 The [requirements](../README.md#requirements) are met as follows:
 
 - **Cycle**: a Java collection may contain itself. The `List` interface permits it but warns that `equals` and `hashCode` are then no longer well defined [[2]](#references).
-- **Child-recursive method**: the `hashCode()` of the node class, which the `Set` and `List` contracts define from the elements (see [Hashing and equality](../../../runtimes/java/README.md#hashing-and-equality)). Per the `Collection` interface, it may fail for a collection that contains itself, and most implementations don't handle that case [[1]](#references).
+- **Child-recursive method**: the `hashCode()` of the node class, which the `Set` and `List` contracts define from the elements (see [Hashing and equality](../../../runtimes/java/README.md#hashing-and-equality)). Per the `Collection` documentation, it may fail for a collection that refers to itself [[1]](#references).
 - **Trampoline**: a collection that the serializer rebuilds by putting every element (or key) into a hash table. Which collections do so depends on the serializer.
 
 ### Nodes
