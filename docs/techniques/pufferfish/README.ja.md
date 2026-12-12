@@ -1,7 +1,7 @@
 ---
 title: Pufferfish
 weight: 20
-source-commit: 46f06c85f509
+source-commit: 5608b67262f0
 ---
 
 ## 概要
@@ -46,7 +46,7 @@ Pufferfish は [SerialDOS](../serialdos/README.ja.md#要件) と同じ3つの性
 
 ## 適用可能性
 
-- **Java、`jdk` (`java.io.ObjectInputStream`)**：成立する。`java.util` のコレクションが `toString()` を通じてノードになり、幾つかのクラスの逆直列化が等価性のテストを通じて `toString()` に達する。[Java の jdk における Pufferfish](java/jdk.ja.md) を参照
+- **Java、`jdk` (`java.io.ObjectInputStream`)**：成立する。`java.util` のコレクションが `toString()` を通じてノードになり、幾つかのクラスの逆直列化が、直接又は等価性のテストを通じて `toString()` に達する。[Java の jdk における Pufferfish](java/jdk.ja.md) を参照
 
 ほかの処理系とシリアライザはまだ記述していません。
 
