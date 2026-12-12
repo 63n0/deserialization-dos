@@ -51,7 +51,7 @@ self.add(self);
 - **`hashCode()` で処理する長い文字列**：増幅されない。`String` はハッシュ値をキャッシュするからである[[9]](#参考文献)。100 万文字の文字列と List 自身とを参照する List は、1～2 ms でスタック上限に達した
 - **`toString()` で処理する長い文字列**：ヒープの使用量が増幅される。各再帰呼び出しは、作った文字列を呼び出しから戻るまで保持し続けるからである。再現では、スタック上限より先にヒープが尽きた
 
-`AbstractCollection.toString()` は、コレクション自身を指す要素には `(this Collection)` と書きます[[10]](#参考文献)。したがって、攻撃者が文字列化で処理量を増幅するには、参照がほかのコレクションを経由して戻るか、自己参照を検査しないクラスを使う必要があります。`CopyOnWriteArrayList` は自己参照を検査しないクラスで、配列を `Arrays.toString` で文字列化します[[11]](#参考文献)。再現では、`CopyOnWriteArrayList` に 100 万文字の文字列と `CopyOnWriteArrayList` 自身とを参照させました。文字列化は、200～300 ms 後に `OutOfMemoryError` で終わりました。2つの `ArrayList` が互いを参照し、最初の `ArrayList` が文字列を参照する場合も、文字列化は 100～200 ms 後に `OutOfMemoryError` で終わりました。
+`AbstractCollection.toString()` は、コレクション自身を指す要素には `(this Collection)` と書きます[[10]](#参考文献)。したがって、攻撃者が文字列化で処理量を増幅するには、参照がほかのコレクションを経由して戻るか、自己参照を検査しないクラスを使う必要があります。`CopyOnWriteArrayList` は自己参照を検査しないクラスで、配列を `Arrays.toString` で文字列化します[[11]](#参考文献)。再現では、`CopyOnWriteArrayList` に 100 万文字の文字列と `CopyOnWriteArrayList` 自身とを参照させました。文字列化は、0.2～0.3 s 後に `OutOfMemoryError` で終わりました。2つの `ArrayList` が互いを参照し、最初の `ArrayList` が文字列を参照する場合も、文字列化は 0.1～0.2 s 後に `OutOfMemoryError` で終わりました。
 
 `toString()` の測定では、`toString()` を直接呼んでいます。シリアライザが文字列化のトランポリンを持つかどうかは、参照の循環ではなく Pufferfish の問題です ([SerialDOS の child-recursive なメソッド](../../serialdos/README.ja.md#child-recursive-なメソッド)を参照)。`jdk` には、コレクションを文字列化するトランポリンはありません ([`jdk` のトランポリン](jdk.ja.md#トランポリン)を参照)。
 
