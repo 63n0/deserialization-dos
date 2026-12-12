@@ -1,10 +1,10 @@
 ---
 title: Java における Turtles all the way down
 linkTitle: Java
-source-commit: 041d6894e06d
+source-commit: a3625d364c49
 ---
 
-このページでは、Java における Turtles all the way down のうち、処理系だけで決まる部分を扱います。ノードになるクラス、循環の組み立て方、`StackOverflowError` の扱いのようにシリアライザに依存しない対策です。トランポリン、ペイロードの形式、測定結果、シリアライザ自身の対策は、シリアライザごとのページで扱います。
+このページでは、Java における Turtles all the way down のうち、処理系だけで決まる部分を扱います。ノードになるクラス、循環の組み立て方、増幅、`StackOverflowError` の扱いのようにシリアライザに依存しない対策です。トランポリン、ペイロードの形式、測定結果、シリアライザ自身の対策は、シリアライザごとのページで扱います。
 
 - [`jdk`](jdk.ja.md) (`java/jdk/turtles`)
 
@@ -37,9 +37,27 @@ self.add(self);
 
 ルートは、`self` が何も保持していないうちに `self` を受け取ります。そのため、グラフを組み立てる間に循環のハッシュ値は計算されません。論文のペイロードも同じ方法で組み立てます。List は Map に入れた後で自分自身に加えられ、そのときハッシュ値は求め直されません[[8]](#参考文献)。$k$ 個のコレクションからなる長い循環も、同じ方法で組み立てます。ルートが最初のコレクションを受け取り、各コレクションは次のコレクションを空のうちに受け取り、最後のコレクションが最初のコレクションを受け取ります。ハッシュに基づくノードでは、循環を閉じるときに連鎖のハッシュ値を1回求めますが、循環はその後に閉じるので、計算は終わります。
 
+### 増幅
+
+`AbstractList.hashCode()` と `AbstractSet.hashCode()` は反復の順に要素をたどります[[3]](#参考文献) [[4]](#参考文献)。そのため、List が自分自身より前に保持する要素は、[増幅](../README.ja.md#増幅)で述べたとおり、再帰の各段でもう一度ハッシュされます。[`examples/java/stack-overflow-handling`](../../../../examples/java/stack-overflow-handling/README.md) では、`HashSet` のルートの下で、同じ `Integer` への参照 100 万個の List を自己参照の前に置きました。Java 8、11、17、21、25 で、1 CPU とヒープ 256 MiB で実行しました。
+
+- 要素 100 万個の List のハッシュ値を1回求めるのに 0.9～1.5 ms 掛かった
+- 5,000,201 バイトのペイロードの逆直列化は、Java 11～25 では 14～17 秒後に、Java 8 では 25 秒後に `StackOverflowError` で終わった。1回の1万倍を超える時間である
+
+増幅の程度は、重い要素とメソッドで決まります。
+
+- **`hashCode()` の下の長い List**：再現のとおり増幅される。ストリームでは大きいので、シリアライザの制限で抑えられる ([`jdk`](jdk.ja.md#グラフの大きさを制限する)を参照)
+- **`hashCode()` の下の SerialDOS のグラフ**：数キロバイトのペイロードで数秒掛かる。[Java における SerialDOS](../../serialdos/java/README.ja.md#循環による増幅) で説明しているとおりである
+- **`hashCode()` の下の長い文字列**：増幅されない。`String` はハッシュ値をキャッシュするからである[[9]](#参考文献)。100 万文字の文字列と自分自身を保持する List は、1～2 ms でスタックの上限に達した
+- **`toString()` の下の長い文字列**：メモリが増幅される。各段は、作った文字列を再帰が戻るまで保持するからである。スタックより先にヒープが尽きる
+
+`AbstractCollection.toString()` は、コレクション自身である要素には `(this Collection)` と書きます[[10]](#参考文献)。そのため、循環はほかのコレクションか、この検査のないクラスを通る必要があります。`CopyOnWriteArrayList` はそのようなクラスで、配列を `Arrays.toString` で変換します[[11]](#参考文献)。再現では、100 万文字の文字列と自分自身を保持する `CopyOnWriteArrayList` は、0.2～0.3 秒後に `OutOfMemoryError` で終わりました。最初の List が文字列を保持する2つの `ArrayList` の循環も、0.1～0.2 秒後に同じく終わりました。
+
+`toString()` の下の測定では、メソッドを直接呼んでいます。シリアライザのどのトランポリンが再構築したコレクションを文字列に変換するかは、循環ではなく [Pufferfish](../../serialdos/README.ja.md#child-recursive-なメソッド) の問題です。このページで扱うクラスには、そのような `jdk` のトランポリンはありません ([`jdk`](jdk.ja.md#トランポリン)を参照)。
+
 ## 対策
 
-Java では、エラーが数ミリ秒で逆直列化を終わらせるので、処理系に関わる対策は時間ではなくエラーを扱います。アプリケーション独自のクラスはハッシュ値の計算を守り、同一性で比較するハッシュテーブルを使えますが、標準のコレクションは変えられません。ほかの対策はシリアライザに依存します。
+Java では、循環だけなら逆直列化は数ミリ秒で終わりますが、[増幅した](#増幅)ペイロードはエラーまでに数秒掛かるか、ヒープを使い切ります。エラーの捕捉で抑えられるのは、前者の副作用だけです。アプリケーション独自のクラスはハッシュ値の計算を守り、同一性で比較するハッシュテーブルを使えますが、標準のコレクションは変えられません。時間とメモリは別のプロセスで制限でき、ほかの対策はシリアライザに依存します。
 
 ### child-recursive なメソッドを循環から守る
 
@@ -53,7 +71,7 @@ Java では、エラーが数ミリ秒で逆直列化を終わらせるので、
 
 ### スタックの上限でのエラーを扱う
 
-シリアライザの呼び出しの周りで `StackOverflowError` を捕捉すると、ペイロードは拒否された入力として終わります。このエラーは `Exception` ではなく `Error` なので[[7]](#参考文献)、アプリケーションが `readObject` の周りに普通書くハンドラを通り抜けます。捕捉すれば、スレッドは動き続けられます ([再帰とスタックの深さ](../../../runtimes/java/README.ja.md#再帰とスタックの深さ)を参照)。[`java/jdk/turtles`](jdk.ja.md) の 112 バイトのペイロードを Java 8～25 の5つの版で試しました ([`examples/java/stack-overflow-handling`](../../../../examples/java/stack-overflow-handling/README.md))。どの版でも結果は同じでした。
+シリアライザの呼び出しの周りで `StackOverflowError` を捕捉すると、循環だけのペイロードは拒否された入力として終わります。このエラーは `Exception` ではなく `Error` なので[[7]](#参考文献)、アプリケーションが `readObject` の周りに普通書くハンドラを通り抜けます。捕捉すれば、スレッドは動き続けられます ([再帰とスタックの深さ](../../../runtimes/java/README.ja.md#再帰とスタックの深さ)を参照)。[`java/jdk/turtles`](jdk.ja.md) の 112 バイトのペイロードを Java 8～25 の5つの版で試しました ([`examples/java/stack-overflow-handling`](../../../../examples/java/stack-overflow-handling/README.md))。どの版でも結果は同じでした。
 
 - `catch (IOException | ClassNotFoundException e)` と `catch (Exception e)` はエラーを捕捉せず、エラーはメソッドの外へ出た
 - `ThreadPoolExecutor` では、`execute()` で渡したタスクごとにワーカスレッドが終わり、プールは新しいスレッドで置き換えた。`submit()` に渡したタスクはエラーを `Future` に保持し、その `get()` は `ExecutionException` を投げた
@@ -62,7 +80,11 @@ Java では、エラーが数ミリ秒で逆直列化を終わらせるので、
 
 プールがワーカを置き換えるのは、タスクが投げたエラーでワーカが異常終了するからです[[6]](#参考文献)。このようなプールに属さないスレッドは、終わったままです。置き換えのたびに新しいスレッドが作られ、トレースを記録するたびにログが増えるので、エラーを通すアプリケーションは、ペイロードごとにスレッド又はログの分の負担を負います。呼び出し箇所で `StackOverflowError` を捕捉し、ログを1行にとどめるハンドラは、その両方を避けます。Dietrich らの *SecureObjectInputStream* は、executor フレームワークのワーカスレッドでこれを行います。`Future` はエラーを `ExecutionException` で包み、SecureObjectInputStream はそれをセキュリティ例外に変えます[[8]](#参考文献)。
 
-このハンドラでは、エラーより前の処理は止まりません。[SerialDOS のグラフを囲む循環](../../serialdos/java/README.ja.md#循環による増幅)では、エラーは数秒の計算の後に起きるので、捕捉しても何も抑えられません。
+このハンドラでは、エラーより前の処理は抑えられません。同じ再現で、ハンドラが[増幅した](#増幅)ペイロードのエラーを捕捉したのは、14～25 秒のハッシュ値の計算の後でした。[SerialDOS のグラフを囲む循環](../../serialdos/java/README.ja.md#循環による増幅)でも同じです。`toString()` の下ではスタックより先にヒープが尽き、`OutOfMemoryError` は逆直列化しているスレッドに限らず、メモリを割り当てるどのスレッドでも投げられ得ます。このハンドラは、エラーでスレッドが終わることとログが増えることを防ぎます。コストを抑えるには、フィルタか[時間の制限](#時間を制限する)も必要です ([スタックの上限でのエラーを扱う](../README.ja.md#スタックの上限でのエラーを扱う)を参照)。
+
+### 時間を制限する
+
+循環だけなら数ミリ秒で終わるので、時間の制限が関係するのは[増幅した](#増幅)ペイロードだけです。Java で使える方法は [Java における SerialDOS](../../serialdos/java/README.ja.md#時間を制限する) と同じです。`hashCode()` は割り込みを確かめないので、逆直列化しているスレッドに割り込むだけのタイムアウトでは止まらず、制限時間の後に終了させる別のプロセスなら止まります。そのプロセスのヒープの制限は、`toString()` の下の増幅も閉じ込めます。
 
 ### シリアライザによる対策
 
@@ -76,10 +98,6 @@ Java では、エラーが数ミリ秒で逆直列化を終わらせるので、
 
 **[グラフの大きさを制限する](../README.ja.md#グラフの大きさを制限する)** 方法は、シリアライザの複雑さの制限で決まります：[`jdk`](jdk.ja.md#グラフの大きさを制限する)
 
-### 当てはまらない対策
-
-**[時間を制限する](../README.ja.md#時間を制限する)** ことは、Java には当てはまりません。スレッドのスタックの大きさは固定で、再帰は数ミリ秒で終わるからです。SerialDOS のグラフを囲む循環については、[Java における SerialDOS](../../serialdos/java/README.ja.md#時間を制限する) を参照してください。
-
 ## 参考文献
 
 1. `java.util.Collection` (Java SE API): <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collection.html>
@@ -90,3 +108,6 @@ Java では、エラーが数ミリ秒で逆直列化を終わらせるので、
 6. `java.util.concurrent.ThreadPoolExecutor` (Java SE API): <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/ThreadPoolExecutor.html>
 7. `java.lang.StackOverflowError` (Java SE API): <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/StackOverflowError.html>
 8. Jens Dietrich et al., *Evil Pickles: DoS Attacks Based on Object-Graph Engineering*, ECOOP 2017, sections 2.2 and 5.3: <https://doi.org/10.4230/LIPIcs.ECOOP.2017.10>
+9. `java.lang.String` source (OpenJDK), field `hash`: <https://github.com/openjdk/jdk/blob/master/src/java.base/share/classes/java/lang/String.java>
+10. `java.util.AbstractCollection` source (OpenJDK), method `toString`: <https://github.com/openjdk/jdk/blob/master/src/java.base/share/classes/java/util/AbstractCollection.java>
+11. `java.util.concurrent.CopyOnWriteArrayList` source (OpenJDK), method `toString`: <https://github.com/openjdk/jdk/blob/master/src/java.base/share/classes/java/util/concurrent/CopyOnWriteArrayList.java>

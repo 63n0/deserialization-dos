@@ -1,12 +1,12 @@
 ---
 title: Java の jdk における Turtles all the way down
 linkTitle: jdk
-source-commit: 041d6894e06d
+source-commit: a3625d364c49
 ---
 
 識別子：`java/jdk/turtles`
 
-このページでは、Java に組み込まれたシリアライザ `jdk` (`java.io.ObjectInputStream`) で Turtles all the way down を実現します。ノードになるクラス、循環の組み立て方、`StackOverflowError` の扱いは処理系だけで決まるので、[Java における Turtles all the way down](README.ja.md) で説明しています。
+このページでは、Java に組み込まれたシリアライザ `jdk` (`java.io.ObjectInputStream`) で Turtles all the way down を実現します。ノードのクラス、循環の組み立て方、増幅、`StackOverflowError` の扱いは処理系だけで決まるので、[Java における Turtles all the way down](README.ja.md) で説明しています。
 
 ## 実現方法
 
@@ -28,6 +28,8 @@ source-commit: 041d6894e06d
 
 [Java における Turtles all the way down](README.ja.md#循環の組み立て) のグラフは、`new ObjectOutputStream(out).writeObject(root)` で書き出します。自分自身を含むコレクションは1回だけ書き出され、その要素は自身への後方参照になります。`HashSet` の下の `ArrayList` ではストリームは 112 バイト、`HashSet` の下の `HashSet` では 79 バイトです。Dietrich らの論文のペイロードは `HashMap` のキーにした `ArrayList` で[[3]](#参考文献)、144 バイトです。`--param trampoline=hashmap` で生成できます。
 
+[増幅](README.ja.md#増幅)では、循環の最初のコレクションが、次のコレクションより前に、同じ `Integer` への参照 `count` 個からなる List を受け取ります。`Integer` は1回だけ書き出され、その後は後方参照になるので、要素1つでストリームは 5 バイト増えます。[トランポリン](#トランポリン)は要素のハッシュ値を求めるので、このペイロードが増幅するのは `hashCode()` です。`toString()` を呼ぶトランポリンはありません。
+
 ## 再現
 
 dsdos はペイロードを生成し、子プロセスで試します。次のコマンドは最小のペイロードを生成し、そのペイロード、論文のペイロード、ほかのクラス、長い循環を試します。
@@ -38,13 +40,14 @@ dsdos はペイロードを生成し、子プロセスで試します。次の�
 ./dsdos java test java/jdk/turtles --param trampoline=hashmap
 ./dsdos java test java/jdk/turtles --param node=linkedlist --param trampoline=hashtable
 ./dsdos java test java/jdk/turtles --param depth=100
+./dsdos java test java/jdk/turtles --param count=100000
 ```
 
-dsdos のパラメータは [dsdos for Java](../../../../tools/java/README.md#parameters-of-javajdkturtles) で説明しています。`node` と `trampoline` は[実現方法](#実現方法)で述べたクラスを選び、`depth` は循環のコレクションの数です。[`examples/java/stack-overflow-handling`](../../../../examples/java/stack-overflow-handling/README.md) は、アプリケーションがよく使う方法で `readObject` を呼び、同じペイロードを逆直列化します。
+dsdos のパラメータは [dsdos for Java](../../../../tools/java/README.md#parameters-of-javajdkturtles) で説明しています。`node` と `trampoline` は[実現方法](#実現方法)で述べたクラスを選び、`depth` は循環のコレクションの数、`count` は[増幅](#ペイロードの書き出し)のために循環の前に置く List の長さです。[`examples/java/stack-overflow-handling`](../../../../examples/java/stack-overflow-handling/README.md) は、アプリケーションがよく使う方法で `readObject` を呼び、同じペイロードを逆直列化します。
 
 ## 影響
 
-ペイロードを逆直列化すると、`readObject` は数ミリ秒のうちに `StackOverflowError` を投げます。時間とメモリはペイロードとともに増えず、結果はアプリケーションのエラーの扱いで決まります ([スタックの上限でのエラーを扱う](README.ja.md#スタックの上限でのエラーを扱う)を参照)。
+増幅しなければ、ペイロードを逆直列化すると、`readObject` は数ミリ秒のうちに `StackOverflowError` を投げます。循環を長くしても時間とメモリは増えず、結果はアプリケーションのエラーの扱いで決まります ([スタックの上限でのエラーを扱う](README.ja.md#スタックの上限でのエラーを扱う)を参照)。`count` を指定すると、時間は List の長さと再帰の段数の積に比例して延び、エラーは数秒後に起きます。
 
 ### 観測結果
 
@@ -61,9 +64,21 @@ OpenJDK 21.0.13 (Temurin) で、`HashSet` のトランポリンの下に `ArrayL
 
 ほかの版でも、深さ 1 と 100 の `ArrayList` と `HashSet` の循環は同じ結果になり、14～51 ms 掛かりました。試した版は Java 8u514、11.0.33、17.0.21、25.0.5 です。Java 21 でノードとトランポリンのクラスの 36 通りの組み合わせを試したところ、時間は 23～41 ms でした。ペイロードが最も大きいのは `ConcurrentHashMap` のトランポリンで、1,054～1,172 バイトでした。その直列化形式は、互換性のためにセグメントとロックを含みます。
 
+増幅した場合の結果です。OpenJDK 21.0.13 (Temurin) で、`HashSet` のトランポリンの下に深さ 1 の `ArrayList` の循環を置きました。
+
+| count | ペイロード (バイト) | 結果 | 時間 (ms) |
+|---:|---:|---|---:|
+| 0 | 112 | `StackOverflowError` | 24 |
+| 1,000 | 5,201 | `StackOverflowError` | 44～45 |
+| 10,000 | 50,201 | `StackOverflowError` | 134～139 |
+| 100,000 | 500,201 | `StackOverflowError` | 980～982 |
+| 1,000,000 | 5,000,201 | `StackOverflowError` | 13,638～13,675 |
+
+List が時間の大半を占めるようになると、時間は `count` に比例して延びました。同じ処理系で、要素 100 万個の List のハッシュ値を1回求める時間は約 0.9 ms だったので、循環はそれを約 15,000 倍にしました。
+
 ## 対策
 
-`jdk` では、信頼できないデータを逆直列化しなければこの手法は止まり、クラスの許可リストもノード又はトランポリンを受け付けなければ止めます。深さの制限で止めるには、普通の入れ子のデータも拒否する値にする必要があります。フィルタは循環を拒否できません。処理系に関わる対策、特に `StackOverflowError` の扱いは、[Java における Turtles all the way down](README.ja.md#対策) で検討します。
+`jdk` では、信頼できないデータを逆直列化しなければこの手法は止まり、クラスの許可リストもノード又はトランポリンを受け付けなければ止めます。深さの制限で止めるには、普通の入れ子のデータも拒否する値にする必要があります。フィルタは循環を拒否できません。参照数と配列の制限は長い List による増幅を抑えますが、SerialDOS のグラフによる増幅は抑えず、`StackOverflowError` の捕捉はどちらも抑えません。処理系に関わる対策、特に `StackOverflowError` の扱いは、[Java における Turtles all the way down](README.ja.md#対策) で検討します。
 
 ### 信頼できないデータを逆直列化しない
 
@@ -79,6 +94,13 @@ OpenJDK 21.0.13 (Temurin) で、`HashSet` のトランポリンの下に `ArrayL
 
 長い循環ほど入れ子は深くなり、$k$ 個のコレクションの循環は深さ $k + 2$ に達します。攻撃者にはコレクション1つで足りるので、制限の下に収まる短い循環は、深さの制限では止まりません。最小のペイロードは 79 バイトと 112 バイトなので、ストリームの大きさの制限でも止まりません。
 
+長い List による[増幅](#ペイロードの書き出し)は、`maxrefs` と `maxarray` で抑えられます。各要素が参照であり、`ArrayList` は配列の長さをフィルタで検査するからです。Java 21 で `count=10000` を試しました。
+
+- `maxrefs=1000` と `maxarray=1000` は、それぞれ 30 ms 以内にペイロードを拒否した
+- `maxrefs=100000` はペイロードを通し、逆直列化は 138 ms 後に `StackOverflowError` で終わった
+
+重い要素が SerialDOS のグラフなら、このような制限の下に収まります。循環については [jdk における SerialDOS](../../serialdos/java/jdk.ja.md#グラフの大きさを制限する) で示しています。
+
 ### jdk では使えない対策
 
 手法の対策のうち1つは、`jdk` では適用できません。
@@ -93,9 +115,9 @@ OpenJDK 21.0.13 (Temurin) で、`HashSet` のトランポリンの下に `ArrayL
 
 **[同一性で比較するハッシュテーブルを使う](README.ja.md#同一性で比較するハッシュテーブルを使う)** と、`IdentityHashMap` を使ったアプリケーション独自のフィールドはトランポリンにならなくなります。ただし、`java.util` のハッシュに基づくコレクションは変わりません。
 
-**[スタックの上限でのエラーを扱う](README.ja.md#スタックの上限でのエラーを扱う)** 対策では、`readObject` の周りで `StackOverflowError` を捕捉し、スレッドを終わらせずに、ペイロードを拒否された入力として終わらせます。
+**[スタックの上限でのエラーを扱う](README.ja.md#スタックの上限でのエラーを扱う)** 対策では、`readObject` の周りで `StackOverflowError` を捕捉し、循環だけのペイロードを、スレッドを終わらせない拒否された入力にします。増幅したペイロードの処理はエラーより前にあるので、抑えられません。
 
-**[時間を制限する](../README.ja.md#時間を制限する)** ことは当てはまりません。逆直列化は数ミリ秒で終わるからです ([当てはまらない対策](README.ja.md#当てはまらない対策)を参照)。
+**[時間を制限する](README.ja.md#時間を制限する)** 対策では、別のプロセスで増幅したペイロードを抑えます。循環だけなら数ミリ秒で終わります。
 
 ## 参考文献
 
