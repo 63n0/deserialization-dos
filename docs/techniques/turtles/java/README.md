@@ -56,7 +56,7 @@ The measurements under `toString()` call the method directly. Which trampolines 
 
 ## Mitigation
 
-On Java, the cycle on its own ends the deserialization within tens of milliseconds, while an [amplified](#amplification) payload takes 4.7 to 25 seconds in the tests above or exhausts the heap before the error. Catching the error limits the side effects of the former only. The application's own classes can guard their hash codes and use hash tables keyed by identity, but the standard collections can't be changed. A separate process limits the time and the memory, and the other measures depend on the serializer.
+On Java, the cycle on its own ends the deserialization in about 50 milliseconds, while an [amplified](#amplification) payload takes 4.7 to 25 seconds in the tests above or exhausts the heap before the error. Catching the error limits the side effects of the former only. The application's own classes can guard their hash codes and use hash tables keyed by identity, but the standard collections can't be changed. A separate process limits the time and the memory, and the other measures depend on the serializer.
 
 ### Guarding child-recursive methods against cycles
 
@@ -83,7 +83,7 @@ The handler doesn't bound the work before the error. In the same reproduction, t
 
 ### Limiting the time
 
-The cycle on its own ends within tens of milliseconds, so a time limit matters only for an [amplified](#amplification) payload. Java offers the same means as for [SerialDOS on Java](../../serialdos/java/README.md#limiting-the-time): `hashCode()` doesn't check for interruption, so a timeout that only interrupts the deserializing thread doesn't stop it, and a separate process that is killed after the limit does. A heap limit on that process also contains the amplification under `toString()`.
+The cycle on its own ends in about 50 milliseconds, so a time limit matters only for an [amplified](#amplification) payload. Java offers the same means as for [SerialDOS on Java](../../serialdos/java/README.md#limiting-the-time): `hashCode()` doesn't check for interruption, so a timeout that only interrupts the deserializing thread doesn't stop it, and a separate process that is killed after the limit does. A heap limit on that process also contains the amplification under `toString()`.
 
 ### Measures of the serializers
 
