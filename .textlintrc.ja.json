@@ -311,6 +311,16 @@
     "joyo-kanji": true,
     "@textlint-ja/no-synonyms": true,
     "dearu-style": true,
+    "undefined-compound": {
+      "severity": "warning",
+      "paths": [
+        "docs/techniques/turtles/"
+      ],
+      "allow": [
+        "データ交換形式",
+        "再帰処理一般"
+      ]
+    },
     "tool-in-reproduction": {
       "params": [
         "depth",

@@ -191,7 +191,9 @@ A word used in a meaning of the page's own (ノード, 増幅対象の部分グ�
 |---|---|
 | …は、自分自身を参照するノードを逆直列化させ、…攻撃手法です。ノードは、…オブジェクトで、… | …は、自分自身を参照するオブジェクトを逆直列化させ、…攻撃手法です。このページでは、…オブジェクトを *ノード* と呼びます。 |
 
-Left to review.
+A word that is neither in the term tables nor in an official document counts as page-specific. The number of words in a compound doesn't decide whether it needs a definition: 循環経路上のノード数 is long but defined, and 重い要素 was short but vague.
+
+The local rule `undefined-compound` warns, without failing the lint, about a run of three or more nouns that the page doesn't define with *…* と呼びます and that isn't in its `allow` option or in `prh.ja.yml`. The warning is a prompt for the review: define the word, rewrite it, or add an ordinary compound to `allow`.
 
 ### Say whose point of view a sentence takes
 
@@ -237,6 +239,8 @@ Left to review. The figure rules are in [Figures and symbols](#figures-and-symbo
 
 A figure doesn't use the same label for two nodes, even in two separate graphs: a reader who sees `r` twice can't tell which one the text means. A sentence doesn't repeat one symbol in two roles (`n` のハッシュ計算は `n` で同じ計算を呼び); name the role of the second occurrence instead (要素として自分自身のハッシュ計算を呼び出す). Arrows mean 参照する, and the text says so; where the order of processing matters, the arrows carry numbers in that order. A cycle through other nodes is described by the nodes it passes (`n₂` と `n₃` を仲介して自分自身を参照する).
 
+Each figure's text states what its arrows, numbers, and dashed arrows mean, even when an earlier figure used the same key: readers often reach a section through a link and haven't read the earlier figure. The numbers in a figure stand for one order only, such as the order in which the serializer restores the references. When the text uses them for another order, such as the order in which a method follows the references, it says that the two orders coincide in that figure.
+
 Left to review.
 
 ### Write units as symbols
@@ -244,6 +248,8 @@ Left to review.
 Write units as symbols, separated from the number by a space: B, KB, MB (powers of 1,000), KiB, MiB (powers of 1,024), ms, s. Use KB or KiB according to how the value was counted. Don't spell units out in katakana or kanji (バイト, キロバイト, ミリ秒, 秒), because 数 and a spelled-out unit invite an estimate without a basis, and the symbol form can't be estimated that way.
 
 Separate a unit symbol by a space from the Japanese text after it too, but not from 、, 。, ), or ：. Write 112 B、 and 約 1 ms 掛かる, not 112 B 、 or 約 1 ms掛かる.
+
+Don't write s 後 or s followed by a verb other than 掛かる (14 s 占有された), where the lone letter reads like a typo: state the time as a value (エラーまでの時間は 14 s), or with 掛かる (エラーまでに 14 s 掛かった).
 
 Keep the precision of the measurement when choosing the unit: 0.2～0.3 s and 200～300 ms claim different precision, so don't convert one into the other only for the look.
 
@@ -276,6 +282,7 @@ These terms apply to the Japanese documents in addition to the table in [Japanes
 | 長い List、長いコレクション | 要素数の多い List | A collection has a number of elements, not a length; 長い文字列 stays |
 | ため込む、溜め込む | 保持し続ける, 解放せずに確保する | Colloquial |
 | 中身 | 要素, フィールド | Vague |
+| (再帰呼び出しのたびにヒープが減っていく話で) 確保する | 解放せずに確保する, 保持し続ける | Memory that is freed again doesn't accumulate across the recursive calls. A single allocation larger than the free heap is another case: it fails at once (for example, an array allocated from a length declared in the stream) |
 | (ヒープの意味で) メモリが尽きる | ヒープが尽きる | The stack is memory too; name which one runs out |
 | 要素に持つ | 参照する; 要素として参照する where it matters that it's an element | A graph is made of references, whatever the runtime |
 | (再帰について) 段, 1段目, 各段 | 再帰呼び出しのたびに, 1回目 | 段 is used for the levels of a graph |

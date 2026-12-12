@@ -35,6 +35,7 @@
     "textlint-rule-table-size": "file:textlint-rules/table-size",
     "textlint-rule-terminology": "^5.2.16",
     "textlint-rule-tool-in-reproduction": "file:textlint-rules/tool-in-reproduction",
+    "textlint-rule-undefined-compound": "file:textlint-rules/undefined-compound",
     "textlint-rule-write-good": "^2.0.0"
   }
 }
