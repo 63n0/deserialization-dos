@@ -68,7 +68,8 @@ How the generator builds the graph:
 | `depth` | integer | `40` | 1 to 10000 | Number of levels of the graph |
 | `width` | integer | `2` | 2 to 64 | Collections per level; each contains every collection of the next level |
 | `node` | choice | `arraydeque` | see below | Class of the collections in the levels |
-| `trampoline` | choice | `jcomponent` | see below | Class of the root, whose deserialization reaches the first level's `toString()` |
+| `trampoline` | choice | `jcomponent` | see below | Deserialization callback that starts the comparison, or converts directly |
+| `stringifier` | choice | `xstring` | see below | Class through which the comparison reaches `toString()` (ignored by `badattribute`) |
 | `marker` | choice | `all` | `all`, `needed` | Which collections get a string that makes them unequal to their siblings |
 
 Choices for `node`:
@@ -83,22 +84,29 @@ Choices for `node`:
 | `hashset` | `java.util.HashSet` |
 | `linkedhashset` | `java.util.LinkedHashSet` |
 
-Choices for `trampoline`:
+Choices for `trampoline` (the deserialization callback):
+
+| Value | Class | Starts the computation through |
+|---|---|---|
+| `jcomponent` | `javax.swing.JComponent` (a `JPanel`) | `ArrayTable.equals`, without hashing |
+| `hashmap` | `java.util.HashMap` | two colliding maps compared by `AbstractMap.equals`; hashes the node |
+| `hashtable` | `java.util.Hashtable` | two colliding maps compared by `AbstractMap.equals`; hashes the node |
+| `concurrenthashmap` | `java.util.concurrent.ConcurrentHashMap` | two colliding maps compared by `AbstractMap.equals`; hashes the node |
+| `badattribute` | `javax.management.BadAttributeValueExpException` | `readObject` calling `val.toString()` directly (no stringifier) |
+
+Choices for `stringifier` (how the comparison reaches `toString()`; `badattribute` ignores it):
 
 | Value | Class | Reaches `toString()` through |
 |---|---|---|
-| `jcomponent` | `javax.swing.JComponent` (a `JPanel`) | `ArrayTable.equals`, without hashing |
-| `hashmap` | `java.util.HashMap` | colliding keys compared by `AbstractMap.equals` |
-| `hashtable` | `java.util.Hashtable` | colliding keys compared by `AbstractMap.equals` |
-| `concurrenthashmap` | `java.util.concurrent.ConcurrentHashMap` | colliding keys compared by `AbstractMap.equals` |
-| `badattribute` | `javax.management.BadAttributeValueExpException` | `readObject` calling `val.toString()` directly |
-| `uidefaults` | `javax.swing.UIDefaults$TextAndMnemonicHashMap` | `get()` on an absent key, through colliding maps |
+| `xstring` | `com.sun.org.apache.xpath.internal.objects.XString` | `XString.equals(node)` returns `str().equals(node.toString())` |
+| `xstringforfsb` | `com.sun.org.apache.xpath.internal.objects.XStringForFSB` | same `equals()` (subclass of `XString`) |
+| `uidefaults` | `javax.swing.UIDefaults$TextAndMnemonicHashMap` | `get(node)` on an absent key calls `node.toString()`; hashes the node |
 
-The default node is `arraydeque` because its `hashCode()` is the identity hash code of `Object`. The hashing trampolines (`hashmap`, `hashtable`, `concurrenthashmap`, and `uidefaults`) hash the top node before they reach `toString()`, so a node whose `hashCode()` is child-recursive (such as `hashset`) runs [SerialDOS](../../docs/techniques/serialdos/java/jdk.md) first. `arraydeque` avoids that. `jcomponent` and `badattribute` reach `toString()` without hashing at all, so they work with any node:
+The default node is `arraydeque` because its `hashCode()` is the identity hash code of `Object`. A trampoline or stringifier that hashes the node (the maps, and the `uidefaults` stringifier) runs [SerialDOS](../../docs/techniques/serialdos/java/jdk.md) first when the node's `hashCode()` is child-recursive (such as `hashset`), so `arraydeque` is used to avoid that. `jcomponent` with `xstring` or `xstringforfsb`, and `badattribute`, reach `toString()` without hashing, so they work with any node:
 
 ```bash
 ./dsdos java test java/jdk/pufferfish --param trampoline=jcomponent --param node=hashset --param depth=24
-./dsdos java test java/jdk/pufferfish --param node=arraydeque --param trampoline=hashmap --param depth=28
+./dsdos java test java/jdk/pufferfish --param node=arraydeque --param trampoline=hashmap --param stringifier=uidefaults --param depth=28
 ```
 
 `badattribute` reaches `toString()` directly, but only on a runtime before the JDK-8019292 fix, where `BadAttributeValueExpException.val` is declared as `Object`: in testing, Java 8 and 11. On Java 17 and later `val` is a `String`, so the tool reports a usage error (exit 2) for this trampoline. Build the image with `JDK_VERSION=8` or `11` to use it.
@@ -106,12 +114,11 @@ The default node is `arraydeque` because its `hashCode()` is the identity hash c
 How the generator builds the graph:
 
 - The same way as `java/jdk/serialdos`, from the root down through the public methods of the collections. The `marker` parameter has the same meaning.
-- Each trampoline is a `Pufferfish.Trampoline` that builds its own chain to the top node's `toString()`.
-- The equality-based trampolines (`jcomponent`, the maps, `uidefaults`) hold the top node with an object whose comparison stringifies it: an `XString`, or a `UIDefaults$TextAndMnemonicHashMap` that stringifies an absent key.
-- `badattribute` sets the top node into the `val` field so that `readObject` stringifies it directly.
+- A `Pufferfish.Stringifier` returns the pair of objects to compare so that the comparison calls the node's `toString()`: an `XString` or `XStringForFSB` paired with the node, or a map keyed by the node paired with a `UIDefaults$TextAndMnemonicHashMap`.
+- A `Pufferfish.Trampoline` places that pair where deserialization compares it: `jcomponent` as two client properties, the maps as the values of two colliding maps. `badattribute` ignores the stringifier and sets the node into the `val` field so that `readObject` converts it directly.
 - With `trampoline=jcomponent`, the generator writes a placeholder in place of the top node and substitutes it with `ObjectOutputStream.replaceObject`, so that serializing the `JPanel` doesn't convert the graph.
 
-The tool's jar sets `Add-Exports` for the `java.xml` internal package so that it can construct the `XString`, and `Add-Opens` for `java.management` and `java.desktop` so that it can set the `val` field and construct the `TextAndMnemonicHashMap`.
+The tool's jar sets `Add-Exports` for the `java.xml` internal package so that it can construct the `XString`. It also sets `Add-Opens` for `java.xml`, `java.management`, and `java.desktop`, so that it can set the `XStringForFSB` string cache and the `val` field and construct the `TextAndMnemonicHashMap`.
 
 ## Build and JDK versions
 

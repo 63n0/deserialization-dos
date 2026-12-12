@@ -41,18 +41,28 @@ size() { "$dsdos" java generate java/jdk/serialdos "$@" --out - | wc -c; }
   && echo "ok: marker=needed keeps every marker under sets" || { echo "FAIL: marker=needed with hashset" >&2; exit 1; }
 [ "$(size --param node=arraylist --param marker=needed)" -lt "$(size --param node=arraylist)" ] \
   && echo "ok: marker=needed drops markers under lists" || { echo "FAIL: marker=needed with arraylist" >&2; exit 1; }
+# Every node works with the default stringifier under each trampoline.
 for node in arraydeque arraylist linkedlist vector copyonwritearraylist hashset linkedhashset; do
-  for trampoline in jcomponent hashmap hashtable concurrenthashmap uidefaults; do
+  for trampoline in jcomponent hashmap hashtable concurrenthashmap; do
     "$dsdos" java test java/jdk/pufferfish --param node=$node --param trampoline=$trampoline --param width=3 --param depth=4 --timeout 30 \
       | check "test pufferfish node=$node trampoline=$trampoline" 'd["outcome"] == "completed"'
   done
 done
+# Every stringifier works under each trampoline.
+for trampoline in jcomponent hashmap hashtable concurrenthashmap; do
+  for stringifier in xstring xstringforfsb uidefaults; do
+    "$dsdos" java test java/jdk/pufferfish --param trampoline=$trampoline --param stringifier=$stringifier --param node=arraydeque --param width=3 --param depth=4 --timeout 30 \
+      | check "test pufferfish trampoline=$trampoline stringifier=$stringifier" 'd["outcome"] == "completed"'
+  done
+done
 "$dsdos" java test java/jdk/pufferfish --param node=arraydeque --param marker=needed --param width=3 --param depth=4 --timeout 30 \
   | check "test pufferfish marker=needed" 'd["outcome"] == "completed"'
-for trampoline in jcomponent uidefaults; do
-  "$dsdos" java test java/jdk/pufferfish --param node=arraydeque --param trampoline=$trampoline --param depth=30 --memory 256m --timeout 60 \
-    | check "test pufferfish $trampoline exhausts memory" 'd["outcome"] in ("exception", "oom-killed") and (d["exception"] is None or "OutOfMemoryError" in d["exception"])'
+for stringifier in xstring xstringforfsb uidefaults; do
+  "$dsdos" java test java/jdk/pufferfish --param node=arraydeque --param trampoline=jcomponent --param stringifier=$stringifier --param depth=30 --memory 256m --timeout 60 \
+    | check "test pufferfish stringifier=$stringifier exhausts memory" 'd["outcome"] in ("exception", "oom-killed") and (d["exception"] is None or "OutOfMemoryError" in d["exception"])'
 done
+"$dsdos" java test java/jdk/pufferfish --param node=arraydeque --param trampoline=hashmap --param depth=28 --memory 256m --timeout 60 \
+  | check "test pufferfish hashmap exhausts memory" 'd["outcome"] in ("exception", "oom-killed") and (d["exception"] is None or "OutOfMemoryError" in d["exception"])'
 # badattribute reaches toString() directly, so it exhausts memory on a runtime before the
 # JDK-8019292 fix (Java 8, 11) and is a usage error afterwards.
 jdk_major=$("$dsdos" java test java/jdk/pufferfish --param depth=4 --timeout 30 \

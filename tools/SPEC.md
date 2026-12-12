@@ -151,6 +151,7 @@ Parameters differ from technique to technique, but a parameter that means one of
 | `size` | Actual size in bytes |
 | `node` | Class of the objects that make up the repeated part of the graph (a choice) |
 | `trampoline` | Class whose deserialization callback starts the expensive computation (a choice) |
+| `stringifier` | Class or chain through which the trampoline reaches a string conversion (a choice) |
 | `cycle` | Whether and how the payload adds a cycle to the graph (a choice, such as `none` or `self`) |
 | `marker` | Which nodes carry a value that makes them unequal to their siblings (a choice, such as `all`) |
 
