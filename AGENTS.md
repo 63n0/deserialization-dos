@@ -155,6 +155,7 @@ Follow [`labs/README.md`](labs/README.md). In short:
 
 - Write commit messages in English, in the imperative mood.
 - Keep a change focused: one technique, one dsdos feature or one lab at a time.
+- Before opening or updating a pull request that changes documents, run `npm run lint` and fix every finding, then review the changed text against the rules that textlint can't check: the Writing style section above (in particular, concepts before the tool) and [`templates/style-guide.md`](templates/style-guide.md). CI runs the same lint on every pull request, but a check that passed isn't run again when `main` changes; run it again before merging after the rules change.
 
 ## Licenses
 
