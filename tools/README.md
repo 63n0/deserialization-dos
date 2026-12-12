@@ -10,7 +10,7 @@ dsdos is implemented for the following runtimes:
 
 | Runtime | Image | Techniques | Notes |
 |---|---|---|---|
-| Java | `dsdos-java` | `java/jdk/serialdos` | [dsdos for Java](java/README.md) |
+| Java | `dsdos-java` | `java/jdk/serialdos`, `java/jdk/pufferfish` | [dsdos for Java](java/README.md) |
 
 ## Quick start
 

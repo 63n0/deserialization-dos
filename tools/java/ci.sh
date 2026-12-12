@@ -18,7 +18,7 @@ import json, sys
 for t in json.load(sys.stdin)["techniques"]:
     print(t["id"])' | while read -r id; do
   "$dsdos" java describe "$id" --json | check "describe $id" 'd["id"] == "'"$id"'" and isinstance(d["params"], list)'
-  "$dsdos" java describe "$id" --json | check "describe $id parameter types" 'all(p["type"] in ("integer", "choice") and (p["type"] != "choice" or p["default"] in p["choices"]) for p in d["params"])'
+  "$dsdos" java describe "$id" --json | check "describe $id parameter types" 'all(p["type"] in ("integer", "choice", "string") and (p["type"] != "choice" or p["default"] in p["choices"]) for p in d["params"])'
   "$dsdos" java test "$id" --param depth=8 --timeout 30 | check "test $id (small)" 'd["outcome"] == "completed"'
 done
 
@@ -41,6 +41,39 @@ size() { "$dsdos" java generate java/jdk/serialdos "$@" --out - | wc -c; }
   && echo "ok: marker=needed keeps every marker under sets" || { echo "FAIL: marker=needed with hashset" >&2; exit 1; }
 [ "$(size --param node=arraylist --param marker=needed)" -lt "$(size --param node=arraylist)" ] \
   && echo "ok: marker=needed drops markers under lists" || { echo "FAIL: marker=needed with arraylist" >&2; exit 1; }
+# The loose trampoline (just the tostring method) works with every node.
+for node in arraydeque arraylist linkedlist vector copyonwritearraylist hashset linkedhashset; do
+  "$dsdos" java test java/jdk/pufferfish --param node=$node --param trampoline=tostring --param width=3 --param depth=4 --timeout 30 \
+    | check "test pufferfish node=$node trampoline=tostring" 'd["outcome"] == "completed"'
+done
+# Every tostring gadget works under every equals trigger (the detailed chain, both axes covered).
+for terminal in xstring xstringforfsb uidefaults; do
+  for trigger in jcomponent hashmap hashtable concurrenthashmap; do
+    "$dsdos" java test java/jdk/pufferfish --param trampoline=tostring:$terminal,equals:$trigger --param node=arraydeque --param width=3 --param depth=4 --timeout 30 \
+      | check "test pufferfish trampoline=tostring:$terminal,equals:$trigger" 'd["outcome"] == "completed"'
+  done
+done
+"$dsdos" java test java/jdk/pufferfish --param node=arraydeque --param marker=needed --param width=3 --param depth=4 --timeout 30 \
+  | check "test pufferfish marker=needed" 'd["outcome"] == "completed"'
+for terminal in xstring xstringforfsb uidefaults; do
+  "$dsdos" java test java/jdk/pufferfish --param node=arraydeque --param trampoline=tostring:$terminal,equals:jcomponent --param depth=30 --memory 256m --timeout 60 \
+    | check "test pufferfish tostring:$terminal exhausts memory" 'd["outcome"] in ("exception", "oom-killed") and (d["exception"] is None or "OutOfMemoryError" in d["exception"])'
+done
+"$dsdos" java test java/jdk/pufferfish --param node=arraydeque --param trampoline=tostring:xstring,equals:hashmap --param depth=28 --memory 256m --timeout 60 \
+  | check "test pufferfish equals:hashmap exhausts memory" 'd["outcome"] in ("exception", "oom-killed") and (d["exception"] is None or "OutOfMemoryError" in d["exception"])'
+# badattribute reaches toString() directly, so it exhausts memory on a runtime before the
+# JDK-8019292 fix (Java 8, 11) and is a usage error afterwards.
+jdk_major=$("$dsdos" java test java/jdk/pufferfish --param depth=4 --timeout 30 \
+  | python3 -c 'import json,sys; v=json.load(sys.stdin)["runtime"]["version"]; print(v.split(".")[1] if v.startswith("1.") else v.split(".")[0])')
+if [ "$jdk_major" -le 11 ]; then
+  "$dsdos" java test java/jdk/pufferfish --param trampoline=tostring:badattribute --param node=hashset --param depth=28 --memory 256m --timeout 60 \
+    | check "test pufferfish tostring:badattribute exhausts memory (JDK $jdk_major)" 'd["outcome"] in ("exception", "oom-killed") and (d["exception"] is None or "OutOfMemoryError" in d["exception"])'
+else
+  ( set +e; "$dsdos" java generate java/jdk/pufferfish --param trampoline=tostring:badattribute --out - >/dev/null 2>&1; [ $? -eq 2 ] ) \
+    && echo "ok: tostring:badattribute is a usage error on JDK $jdk_major" || { echo "FAIL: badattribute should exit 2 on JDK $jdk_major" >&2; exit 1; }
+fi
+"$dsdos" java generate java/jdk/pufferfish --param depth=10 --out pf.bin
+"$dsdos" java test java/jdk/pufferfish --in pf.bin | check "test pufferfish --in" 'd["outcome"] == "completed" and d["payload_bytes"] == '"$(wc -c < pf.bin)"
 "$dsdos" java test java/jdk/serialdos --param depth=60 --timeout 3 | check "test timeout" 'd["outcome"] == "timeout"'
 "$dsdos" java generate java/jdk/serialdos --param depth=10 --out p.bin
 "$dsdos" java test java/jdk/serialdos --in p.bin | check "test --in" 'd["outcome"] == "completed" and d["payload_bytes"] == '"$(wc -c < p.bin)"
@@ -51,3 +84,8 @@ set +e
 "$dsdos" java generate java/jdk/serialdos --param depth=x --out - >/dev/null 2>&1; [ $? -eq 2 ] && echo "ok: bad parameter exits 2" || { echo "FAIL: bad parameter" >&2; exit 1; }
 "$dsdos" java generate java/jdk/serialdos --param node=treeset --out - >/dev/null 2>&1; [ $? -eq 2 ] && echo "ok: bad choice exits 2" || { echo "FAIL: bad choice" >&2; exit 1; }
 "$dsdos" java generate java/jdk/serialdos --param width=1 --out - >/dev/null 2>&1; [ $? -eq 2 ] && echo "ok: out-of-range parameter exits 2" || { echo "FAIL: out-of-range parameter" >&2; exit 1; }
+# The trampoline chain must begin with a tostring link, and the links must be well-formed.
+"$dsdos" java generate java/jdk/pufferfish --param trampoline=equals:hashmap --out - >/dev/null 2>&1; [ $? -eq 2 ] && echo "ok: trampoline without a tostring link exits 2" || { echo "FAIL: trampoline needs a tostring link" >&2; exit 1; }
+"$dsdos" java generate java/jdk/pufferfish --param trampoline=tostring:badattribute,equals:hashmap --out - >/dev/null 2>&1; [ $? -eq 2 ] && echo "ok: badattribute with a trigger exits 2" || { echo "FAIL: badattribute takes no trigger" >&2; exit 1; }
+"$dsdos" java generate java/jdk/pufferfish --param trampoline=tostring:nosuch --out - >/dev/null 2>&1; [ $? -eq 2 ] && echo "ok: unknown tostring gadget exits 2" || { echo "FAIL: unknown tostring gadget" >&2; exit 1; }
+"$dsdos" java generate java/jdk/pufferfish --param trampoline=tostring:xstring,compareto:treemap --out - >/dev/null 2>&1; [ $? -eq 2 ] && echo "ok: non-equals trigger method exits 2" || { echo "FAIL: trigger method must be equals" >&2; exit 1; }

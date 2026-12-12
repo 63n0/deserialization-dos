@@ -9,6 +9,7 @@ dsdos for Java implements the following techniques:
 | Identifier | Document | Exhausts |
 |---|---|---|
 | `java/jdk/serialdos` | [SerialDOS on Java with jdk](../../docs/techniques/serialdos/java/jdk.md) | CPU time |
+| `java/jdk/pufferfish` | [Pufferfish on Java with jdk](../../docs/techniques/pufferfish/java/jdk.md) | Memory and CPU time |
 
 ## Parameters of `java/jdk/serialdos`
 
@@ -57,6 +58,74 @@ How the generator builds the graph:
 - With `marker=all`, every collection but the first of a level holds a string (`"1"`, `"2"`, ...), because a set or a map keeps one of several equal elements and the collections of a level are equal while they are built.
 - With `marker=needed`, only collections whose parent is a set or a map hold the strings. This removes them below list nodes and lowers the number of objects a filter counts.
 - With `cycle=self`, the root holds one collection of the `node` class, which receives the first level and then itself, so that a list or a `LinkedHashSet` iterates the graph before itself (see [Amplification with a cycle](../../docs/techniques/serialdos/java/README.md#amplification-with-a-cycle)).
+
+## Parameters of `java/jdk/pufferfish`
+
+`java/jdk/pufferfish` builds the same graph as `java/jdk/serialdos`, but the root reaches the nodes' `toString()` instead of their `hashCode()`, so it takes the following parameters:
+
+| Parameter | Type | Default | Values | Meaning |
+|---|---|---|---|---|
+| `depth` | integer | `40` | 1 to 10000 | Number of levels of the graph |
+| `width` | integer | `2` | 2 to 64 | Collections per level; each contains every collection of the next level |
+| `node` | choice | `arraydeque` | see below | Class of the collections in the levels |
+| `trampoline` | string | `tostring` | chain, see below | Chain of `method:gadget` links that reaches the nodes' `toString()`, primary first |
+| `marker` | choice | `all` | `all`, `needed` | Which collections get a string that makes them unequal to their siblings |
+
+Choices for `node`:
+
+| Value | Class |
+|---|---|
+| `arraydeque` | `java.util.ArrayDeque` |
+| `arraylist` | `java.util.ArrayList` |
+| `linkedlist` | `java.util.LinkedList` |
+| `vector` | `java.util.Vector` |
+| `copyonwritearraylist` | `java.util.concurrent.CopyOnWriteArrayList` |
+| `hashset` | `java.util.HashSet` |
+| `linkedhashset` | `java.util.LinkedHashSet` |
+
+The `trampoline` is a chain of `method:gadget` links separated by commas, written primary first. The first link is the required `tostring` gadget, whose reached method is the node's `toString()`. Every `tostring` gadget but `badattribute` is reached by one `equals` trigger link. Omit a gadget to use its default, so the loose `tostring` resolves to `tostring:xstring,equals:jcomponent`:
+
+- Required `tostring` link: `tostring` or `tostring:<gadget>` (default gadget `xstring`).
+- Optional `equals` trigger link: `equals` or `equals:<gadget>` (default gadget `jcomponent`), and forbidden after `tostring:badattribute`.
+
+The chain must begin with a `tostring` link. A chain that names only a trigger (such as `equals:hashmap`), an unknown gadget, a trigger method other than `equals`, more than one trigger, or a trigger after `badattribute`, is a usage error (exit 2). `./dsdos java describe java/jdk/pufferfish` prints the grammar.
+
+Gadgets for the `tostring` link (the class whose reached method is the node's `toString()`):
+
+| Value | Class | Reaches `toString()` through |
+|---|---|---|
+| `xstring` | `com.sun.org.apache.xpath.internal.objects.XString` | `XString.equals(node)` returns `str().equals(node.toString())` |
+| `xstringforfsb` | `com.sun.org.apache.xpath.internal.objects.XStringForFSB` | same `equals()` (subclass of `XString`) |
+| `uidefaults` | `javax.swing.UIDefaults$TextAndMnemonicHashMap` | `get(node)` on an absent key calls `node.toString()`; hashes the node |
+| `badattribute` | `javax.management.BadAttributeValueExpException` | `readObject` calling `val.toString()` directly; takes no trigger |
+
+Gadgets for the `equals` trigger link (the class that calls the `tostring` gadget):
+
+| Value | Class | Calls the gadget through |
+|---|---|---|
+| `jcomponent` | `javax.swing.JComponent` (a `JPanel`) | `ArrayTable.equals`, without hashing |
+| `hashmap` | `java.util.HashMap` | two colliding maps compared by `AbstractMap.equals`; hashes the node |
+| `hashtable` | `java.util.Hashtable` | two colliding maps compared by `AbstractMap.equals`; hashes the node |
+| `concurrenthashmap` | `java.util.concurrent.ConcurrentHashMap` | two colliding maps compared by `AbstractMap.equals`; hashes the node |
+
+The default node is `arraydeque` because its `hashCode()` is the identity hash code of `Object`. A trigger or `tostring` gadget that hashes the node (the maps, and the `uidefaults` gadget) runs [SerialDOS](../../docs/techniques/serialdos/java/jdk.md) first when the node's `hashCode()` is child-recursive (such as `hashset`), so `arraydeque` is used to avoid that. The `jcomponent` trigger with `xstring` or `xstringforfsb`, and `badattribute`, reach `toString()` without hashing, so they work with any node:
+
+```bash
+./dsdos java test java/jdk/pufferfish --param trampoline=tostring --param node=hashset --param depth=24
+./dsdos java test java/jdk/pufferfish --param node=arraydeque --param trampoline=tostring:uidefaults,equals:hashmap --param depth=28
+```
+
+`badattribute` reaches `toString()` directly, but only on a runtime before the JDK-8019292 fix, where `BadAttributeValueExpException.val` is declared as `Object`: in testing, Java 8 and 11. On Java 17 and later `val` is a `String`, so the tool reports a usage error (exit 2) for the `tostring:badattribute` chain. Build the image with `JDK_VERSION=8` or `11` to use it.
+
+How the generator builds the graph:
+
+- The same way as `java/jdk/serialdos`, from the root down through the public methods of the collections. The `marker` parameter has the same meaning.
+- A `Pufferfish.Terminal` (the `tostring` gadget) returns the pair of objects to compare, so that the comparison calls the node's `toString()`. `xstring` and `xstringforfsb` pair the object with the node; `uidefaults` pairs a map keyed by the node with a `UIDefaults$TextAndMnemonicHashMap`.
+- `badattribute` instead sets the node into the `val` field, so that `readObject` converts it directly, and takes no trigger.
+- A `Pufferfish.Trigger` (the `equals` gadget) places that pair where deserialization compares it: `jcomponent` as two client properties, the maps as the values of two colliding maps.
+- With the `jcomponent` trigger, the generator writes a placeholder in place of the top node and substitutes it with `ObjectOutputStream.replaceObject`, so that serializing the `JPanel` doesn't convert the graph.
+
+The tool's jar sets `Add-Exports` for the `java.xml` internal package so that it can construct the `XString`. It also sets `Add-Opens` for `java.xml`, `java.management`, and `java.desktop`, so that it can set the `XStringForFSB` string cache and the `val` field and construct the `TextAndMnemonicHashMap`.
 
 ## Build and JDK versions
 
@@ -111,4 +180,6 @@ The implementation consists of the following files:
 | `src/dsdos/Technique.java`, `Param.java` | The interface of a technique and its parameters |
 | `src/dsdos/Json.java` | JSON output |
 | `src/dsdos/SerialDos.java` | `java/jdk/serialdos` |
+| `src/dsdos/Pufferfish.java` | `java/jdk/pufferfish` |
+| `MANIFEST.MF` | Jar manifest: main class, with `Add-Exports`/`Add-Opens` for the JDK-internal packages |
 | `ci.sh` | Checks run in CI |

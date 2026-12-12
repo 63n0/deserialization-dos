@@ -1,0 +1,109 @@
+---
+title: Pufferfish
+weight: 20
+---
+
+## Summary
+
+Pufferfish is a technique that makes a deserializer rebuild an object graph with shared references and then traverse every path of that graph with a child-recursive method that accumulates memory along each path, such as a string conversion. The result holds a copy of the text of every path, so its size, and with it the memory and the CPU time, grows exponentially with the depth of the graph, while the graph itself grows only polynomially. It shares the object graph of [SerialDOS](../serialdos/README.md) and differs in the method: SerialDOS uses a method that holds no memory after it returns, Pufferfish one that does. On Java, a payload of a few kilobytes builds a string that exhausts the heap.
+
+Dietrich et al. described Pufferfish as the memory-exhausting member of the same family as SerialDOS and named the distinguishing property of its method *resource-monotonic* [[1]](#references). This page follows their abstraction.
+
+## Mechanism
+
+The cost comes from converting a graph that has few nodes but exponentially many paths with a method that builds a result for every path and keeps it. This page uses string conversion as the example. The payload is the graph of [SerialDOS](../serialdos/README.md#mechanism): a stack of levels of collections, where every level holds $w$ collections (the *width*) and every collection of a level contains all $w$ collections of the next level. The following graph has width 2 and depth 3; each arrow means "contains."
+
+![Object graph of Pufferfish with width 2 and depth 3](graph.svg)
+
+Where the string conversion of a collection is defined from the string conversions of its elements, converting the root visits every path and writes the text of each one into the result. A graph of depth $n$ and width $w$ has $w^n$ paths, so the result is about $w^n$ times the text of one path, while the graph itself has only $n w$ collections and about $n w^2$ references. The conversion holds the whole result in memory at once, so the payload exhausts memory as well as time, and a smaller depth than SerialDOS needs already fills the heap. For width 2 and one-character markers, Dietrich et al. give the length of the result as $2^{n+3}-5$ characters, about $10^{31}$ at depth 100, or roughly $10^{22}$ GB, so the conversion can't complete [[1]](#references).
+
+The difference from SerialDOS is the resource the method consumes, not the graph. SerialDOS uses a method, such as a hash code computation, whose cost is the number of paths but that holds no more memory after it returns than before. Pufferfish uses a method whose result grows with the number of paths and stays in memory until the conversion ends. Dietrich et al. call a child-recursive method that accumulates a resource *resource-monotonic* [[1]](#references). A payload that converts the graph to a string thus consumes both the CPU time of the traversal and the memory of the result.
+
+The width and the depth determine the load, and they trade against each other as in [SerialDOS](../serialdos/README.md#mechanism): the work and the result grow as $w^n$ and the payload as $n w^2$, so width 2 gives the smallest payload for a given result. A larger width reaches the same size with fewer levels.
+
+## Requirements
+
+Pufferfish combines the same three features as [SerialDOS](../serialdos/README.md#requirements), with one difference in the method: a many-to-many pattern in the object graph, a child-recursive method that is *resource-monotonic*, and a trampoline. It works only when every one of them is present.
+
+### Many-to-many pattern
+
+Objects of the same type are each referenced by more than one object and refer to more than one object, as in [SerialDOS](../serialdos/README.md#many-to-many-pattern). This needs a serializer that preserves shared references, and the graph itself must be acyclic, or the child-recursive method reaches the limit of the stack instead of building a large result.
+
+> **Note:** A cycle changes the outcome rather than only ending the conversion at the limit of the stack. Because the resource-monotonic method accumulates memory at each level of the recursion, a result built before the reference that continues the cycle can exhaust the memory before the recursion reaches that limit. This is the amplification that [Turtles all the way down](../serialdos/README.md#amplification-with-a-cycle) builds on. It can be derived from the observation that the work of each level of a recursion adds up before the limit of the stack, and that an allocation at each level can exhaust the memory first [[2]](#references).
+
+### Resource-monotonic child-recursive method
+
+Invoking the method on an object invokes it on the objects that the object refers to, and the program holds more memory after the method returns than before, by the size of the result. String conversion is the example: the conversion of a collection is built from the conversions of its elements, without caching and without a guard against repeated visits. The result repeats the text of a shared node once per path that leads to it, so any class whose string conversion is defined from its contents can serve as a node.
+
+This is the feature that separates Pufferfish from SerialDOS. A method that holds no memory after it returns, such as a hash code computation, makes [SerialDOS](../serialdos/README.md) instead, which exhausts time alone. One payload can have the features of both. Where the trampoline reaches a resource-monotonic method through a method that isn't, such as a string comparison that first asks for a hash code, the computation that runs first depends on the order in which the trampoline calls them. [Choosing the trampoline](#choosing-the-trampoline) describes the choice.
+
+### Trampoline
+
+Deserialization itself must invoke the resource-monotonic method on the rebuilt objects. A trampoline that converts an element to a string directly, from its own `readObject`, is the simplest, but a runtime need not have one. Where it doesn't, the trampoline reaches the string conversion through another method, such as an equality test that compares one element with the string conversion of another. Only the root of the graph needs to be a trampoline, and the node class and the trampoline class need not be the same.
+
+### Choosing the trampoline
+
+Where the trampoline reaches the string conversion through a method that also visits the graph, the choice of trampoline and node decides whether Pufferfish runs at all. A trampoline that asks for the hash code of a node before converting it to a string runs the hash code computation first. When that hash code is child-recursive too, the computation of [SerialDOS](../serialdos/README.md) exhausts the time before the string conversion exhausts the memory, and the payload acts as SerialDOS. Dietrich et al. note the same interaction: with hashed nodes the long-running SerialDOS scenario takes place before the memory runs out [[1]](#references). Two choices avoid this: a trampoline that reaches the string conversion without hashing, and a node whose hash code isn't child-recursive. The realization pages describe the classes that offer each.
+
+## Applicability
+
+- **Java, `jdk` (`java.io.ObjectInputStream`)**: applicable. The collections of `java.util` serve as nodes through their `toString()`, and the deserialization of several classes reaches `toString()`, directly or through an equality test. See [Pufferfish on Java with jdk](java/jdk.md).
+
+Other runtimes and serializers aren't documented yet.
+
+## Impact
+
+The payload exhausts the memory of the process and the CPU time of the thread that deserializes it, at a size the attacker chooses. With width 2, each level doubles the size of the result and adds a constant number of references to the payload. The conversion holds the whole result at once, so once the result exceeds the free heap the allocation fails, and on many runtimes the deserialization ends with an out-of-memory error.
+
+Because the heap is shared, the failure isn't confined to the deserializing thread: while the heap is full, an allocation on any thread can fail, so threads that serve other requests fail as well. A payload whose result barely fits in the heap keeps the memory occupied while the conversion runs.
+
+## Detection
+
+Pufferfish is detected like [SerialDOS](../serialdos/README.md#detection), with the memory of the process watched alongside the response time, because the result grows in the heap before it grows the response time.
+
+### Black-box testing
+
+A black-box test confirms that an entry point deserializes, then sends payloads that differ only in depth and compares their effect, as for [SerialDOS](../serialdos/README.md#black-box-testing). The difference is that a small increase in depth multiplies the memory, so the step between depths is smaller: a payload that completes at one depth can exhaust the heap one or two levels deeper. The test raises the depth in single steps and stops as soon as the process shows memory pressure or fails, rather than driving every payload to completion.
+
+### White-box review
+
+A white-box review starts from the places where untrusted data reaches a deserializer that rebuilds collections, and checks which classes it admits, following [SerialDOS](../serialdos/README.md#white-box-review). For Pufferfish it looks for a node whose string conversion is defined from its contents, and a trampoline that reaches string conversion during deserialization, whether directly or through another method such as an equality test.
+
+## Mitigation
+
+The measures that stop Pufferfish are those of [SerialDOS](../serialdos/README.md#mitigation), applied to string conversion in place of hashing, with one measure that bounds this technique in particular. Of the shared measures, two work regardless of the details of the payload: not deserializing untrusted data, and running the deserialization in a separate process that is terminated at a limit. Where a measure stops Pufferfish but not a related technique, a note says so.
+
+### Limiting the memory
+
+A limit on the heap of the process bounds the size of the result that a payload can build, and makes the deserialization fail at the limit instead of taking the whole memory of the machine. The deserializing thread fails with an out-of-memory error once the result exceeds the free heap, and the objects allocated so far become collectable, so the process continues.
+
+The limit doesn't confine the failure to the deserializing thread. While the heap is full, an allocation on another thread can fail first, so a request that carries the payload can make an unrelated request fail. A heap small enough to reject the payload quickly is also small enough to constrain the legitimate work of the application. Running the deserialization in a separate process with its own heap limits the memory without affecting the threads that serve other requests (see [Limiting the time and memory in a separate process](#limiting-the-time-and-memory-in-a-separate-process)).
+
+### Limiting the time and memory in a separate process
+
+Deserializing in a separate process that is terminated at a time and memory limit bounds both resources that Pufferfish consumes, on any runtime, whatever classes the deserializer admits. This is the measure that [limiting the time](../serialdos/README.md#limiting-the-time) describes for SerialDOS, and the only shared measure that bounds the memory as well. A time limit inside the process doesn't, because the result can fill the heap before the limit fires. Its cost is a process per call and a way to pass the result back.
+
+### Measures shared with SerialDOS
+
+The remaining measures are those of [SerialDOS](../serialdos/README.md#mitigation), and each applies to string conversion as it does to hashing, because both are child-recursive methods over the same graph.
+
+**[Not deserializing untrusted data](../serialdos/README.md#not-deserializing-untrusted-data)** removes the problem together with the rest of insecure deserialization, and is the only measure besides a separate process that doesn't depend on the shape of the payload.
+
+**[Avoiding child-recursive methods](../serialdos/README.md#avoiding-child-recursive-methods)** stops the technique where it keeps the string conversion from visiting a shared node more than once, for example by leaving the fields that hold collections out of the conversion. The standard collections define their string conversion from their contents, so an application can't apply it to them.
+
+**[Rejecting shared references](../serialdos/README.md#rejecting-shared-references)** makes the many-to-many pattern impossible, so the result grows only as fast as the payload.
+
+**[Counting the paths](../serialdos/README.md#counting-the-paths)** rejects a graph whose number of paths exceeds a threshold, before anything is converted.
+
+**[Restricting the classes](../serialdos/README.md#restricting-the-classes)** stops the technique where it leaves the attacker without a node whose string conversion depends on its contents, or without a trampoline that reaches string conversion.
+
+**[Limiting the size of the graph](../serialdos/README.md#limiting-the-size-of-the-graph)** bounds the result through the depth and the number of references, and the limits that keep the result small are lower than for SerialDOS, because a shallower graph already fills the heap.
+
+**[Limiting the rate of requests](../serialdos/README.md#limiting-the-rate-of-requests)** bounds the total work and memory that one client can cause, and complements the measures that bound each request.
+
+> **Note:** A time limit on its own doesn't bound the memory. A resource-monotonic method can fill the heap before the time limit fires, so a measure that stops SerialDOS by stopping the thread after a timeout leaves Pufferfish to exhaust the memory first. Only a separate process, or a heap limit that makes the allocation fail, bounds the memory.
+
+## References
+
+1. Jens Dietrich, Kamil Jezek, Shawn Rasheed, Amjed Tahir, Alex Potanin, *Evil Pickles: DoS Attacks Based on Object-Graph Engineering*, ECOOP 2017, LIPIcs vol. 74, 10:1–10:32, sections 2 and 5: <https://doi.org/10.4230/LIPIcs.ECOOP.2017.10>
+2. Trail of Bits, *Input-Driven Recursion: Ongoing Security Risks*, white paper, 2024: <https://github.com/trailofbits/publications/blob/master/papers/trailofbits-20241218-recursion-whitepaper.pdf>

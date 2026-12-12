@@ -167,6 +167,7 @@ The table below lists the techniques of this repository and whether they apply t
 | Technique | Applies | Notes |
 |---|---|---|
 | [SerialDOS](../../techniques/serialdos/java/jdk.md) (`java/jdk/serialdos`) | Yes | - |
+| [Pufferfish](../../techniques/pufferfish/java/jdk.md) (`java/jdk/pufferfish`) | Yes | - |
 
 ## References
 

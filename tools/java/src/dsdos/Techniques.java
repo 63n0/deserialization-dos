@@ -8,7 +8,8 @@ final class Techniques {
     private Techniques() {}
 
     static final List<Technique> ALL = Arrays.<Technique>asList(
-            new SerialDos());
+            new SerialDos(),
+            new Pufferfish());
 
     static Technique find(String id) {
         for (Technique t : ALL) {
