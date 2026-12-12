@@ -41,7 +41,7 @@ The root receives `self` while `self` holds nothing, so that building the graph 
 `AbstractList.hashCode()` and `AbstractSet.hashCode()` visit the elements in the order of iteration [[3]](#references) [[4]](#references), so an element that a list holds before itself is hashed again at every level of the recursion, as [Amplification](../README.md#amplification) describes. The reproduction [`examples/java/stack-overflow-handling`](../../../../examples/java/stack-overflow-handling/README.md) put a list of a million references to the same `Integer` before the self-reference, under a `HashSet` root. It ran on Java 8, 11, 17, 21, and 25 with one CPU and a heap of 256 MiB:
 
 - Hashing the list of a million elements once took 0.9 to 1.5 ms.
-- Deserializing the payload of 5,000,201 bytes ended in `StackOverflowError` after 14 to 17 s on Java 11 to 25 and after 25 s on Java 8, more than ten thousand times longer.
+- Deserializing the payload of about 5 MB (5,000,201 bytes) ended in `StackOverflowError` after 14 to 17 s on Java 11 to 25 and after 25 s on Java 8, more than ten thousand times longer.
 
 How much the cycle amplifies depends on the amplified subgraph and on the method:
 
@@ -56,7 +56,7 @@ The measurements under `toString()` call the method directly. Which trampolines 
 
 ## Mitigation
 
-On Java, the cycle on its own ends the deserialization in about 50 milliseconds, while an [amplified](#amplification) payload takes 4.7 to 25 seconds in the tests above or exhausts the heap before the error. Catching the error limits the side effects of the former only. The application's own classes can guard their hash codes and use hash tables keyed by identity, but the standard collections can't be changed. A separate process limits the time and the memory, and the other measures depend on the serializer.
+On Java, the cycle on its own ends the deserialization within 51 milliseconds (see [the observations for `jdk`](jdk.md#observed-results)), while an [amplified](#amplification) payload takes 4.7 to 25 seconds in the tests above or exhausts the heap before the error. Catching the error limits the side effects of the former only. The application's own classes can guard their hash codes and use hash tables keyed by identity, but the standard collections can't be changed. A separate process limits the time and the memory, and the other measures depend on the serializer.
 
 ### Guarding child-recursive methods against cycles
 
@@ -83,7 +83,7 @@ The handler doesn't bound the work before the error. In the same reproduction, t
 
 ### Limiting the time
 
-The cycle on its own ends in about 50 milliseconds, so a time limit matters only for an [amplified](#amplification) payload. Java offers the same means as for [SerialDOS on Java](../../serialdos/java/README.md#limiting-the-time): `hashCode()` doesn't check for interruption, so a timeout that only interrupts the deserializing thread doesn't stop it, and a separate process that is killed after the limit does. A heap limit on that process also contains the amplification under `toString()`.
+The cycle on its own ends within 51 milliseconds, so a time limit matters only for an [amplified](#amplification) payload. Java offers the same means as for [SerialDOS on Java](../../serialdos/java/README.md#limiting-the-time): `hashCode()` doesn't check for interruption, so a timeout that only interrupts the deserializing thread doesn't stop it, and a separate process that is killed after the limit does. A heap limit on that process also contains the amplification under `toString()`.
 
 ### Measures of the serializers
 
