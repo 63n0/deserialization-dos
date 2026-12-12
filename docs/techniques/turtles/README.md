@@ -146,7 +146,7 @@ Catching the error is a measure against its side effects, such as ended threads 
 
 A limit on the depth of the graph stops a cycle of references only at a value that rejects the nesting of a trampoline, a node, and the reference that closes the cycle (three levels) [[1]](#references). As the [note under SerialDOS](../serialdos/README.md#limiting-the-size-of-the-graph) says, a node that refers to itself adds one level of nesting and one reference to the object graph, whatever the depth of the recursive calls it causes. One node under the trampoline is enough to form a cycle, so a depth limit that rejects these three levels also rejects ordinary nested data.
 
-Most [amplified subgraphs](#amplification) make the object graph larger. A collection with many elements adds a reference per element, and a long string or a large array adds to the length of the stream, so limits on the references or on the length of the stream can bound the amplification. The exception is a SerialDOS graph, which makes the object graph barely larger (see [SerialDOS](../serialdos/README.md#limiting-the-size-of-the-graph)).
+Most [amplified subgraphs](#amplification) make the object graph larger. A collection with many elements adds a reference per element, and a long string or an array with many elements adds to the length of the stream, so limits on the references or on the length of the stream can bound the amplification. The exception is a SerialDOS graph, which makes the object graph barely larger (see [SerialDOS](../serialdos/README.md#limiting-the-size-of-the-graph)).
 
 ### Limiting the time
 
