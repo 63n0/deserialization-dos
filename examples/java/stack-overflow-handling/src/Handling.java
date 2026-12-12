@@ -129,7 +129,7 @@ public class Handling {
         System.out.println("catch (StackOverflowError) x" + n + ": " + (ns / n / 1000) + " us per payload,"
                 + " then control: " + catchingCheckedExceptions(control()));
 
-        // 5. An amplifier: a amplified subgraph before the self-reference is processed again at every
+        // 5. An amplifier: an amplified subgraph before the self-reference is processed again at every
         // level of the recursion, so the error comes only after that work.
         List<Object> heavy = new ArrayList<Object>();
         Integer one = Integer.valueOf(1);

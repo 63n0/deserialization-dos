@@ -65,7 +65,7 @@ How the generator builds the graph:
 
 | Parameter | Type | Default | Values | Meaning |
 |---|---|---|---|---|
-| `depth` | integer | `1` | 1 to 100 | Number of collections in the cycle; `1` is a collection that contains itself |
+| `depth` | integer | `1` | 1 to 100 | Number of nodes in the cycle; `1` is a collection that refers to itself |
 | `count` | integer | `0` | 0 to 10,000,000 | Length of a list before the next collection of the cycle; each level of the recursion hashes it |
 | `node` | choice | `arraylist` | as for `java/jdk/serialdos` | Class of the collections in the cycle |
 | `trampoline` | choice | `hashset` | as for `java/jdk/serialdos` | Class of the root, whose `readObject` hashes the first collection of the cycle |

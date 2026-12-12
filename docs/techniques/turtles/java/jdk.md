@@ -45,7 +45,7 @@ dsdos generates the payload and tests it in a child process. The following comma
 ./dsdos java test java/jdk/turtles --param count=100000
 ```
 
-The parameters of dsdos are described in [dsdos for Java](../../../../tools/java/README.md#parameters-of-javajdkturtles): `node` and `trampoline` choose the classes described in [Realization](#realization), `depth` is the number of collections in the cycle, and `count` is the length of the list that the [amplification](#writing-the-payload) puts before it. [`examples/java/stack-overflow-handling`](../../../../examples/java/stack-overflow-handling/README.md) deserializes the same payload in the ways an application commonly calls `readObject`.
+The parameters of dsdos are described in [dsdos for Java](../../../../tools/java/README.md#parameters-of-javajdkturtles): `node` and `trampoline` choose the classes described in [Realization](#realization), `depth` is the number of nodes in the cycle, and `count` is the length of the list that the [amplification](#writing-the-payload) puts before it. [`examples/java/stack-overflow-handling`](../../../../examples/java/stack-overflow-handling/README.md) deserializes the same payload in the ways an application commonly calls `readObject`.
 
 ## Impact
 
@@ -57,14 +57,14 @@ All results are from `test` with the default parameters of the wrapper, in a con
 
 An `ArrayList` or a `HashSet` cycle under a `HashSet` trampoline, on OpenJDK 21.0.13 (Temurin):
 
-| node | collections in the cycle | payload (bytes) | internal references | outcome | time (ms) |
+| node | nodes in the cycle | payload (bytes) | internal references | outcome | time (ms) |
 |---|---:|---:|---:|---|---:|
 | `ArrayList` | 1 | 112 | 5 | `StackOverflowError` | 23 to 32 |
 | `ArrayList` | 10 | 265 | 14 | `StackOverflowError` | 24 |
 | `ArrayList` | 100 | 1,795 | 104 | `StackOverflowError` | 27 |
 | `HashSet` | 1 | 79 | 4 | `StackOverflowError` | 31 |
 
-The other versions gave the same outcome for `ArrayList` and `HashSet` cycles of 1 and 100 collections, in 14 to 51 ms. They were Java 8u514, 11.0.33, 17.0.21, and 25.0.5. Over all 36 pairs of node and trampoline classes on Java 21, the time was between 23 and 41 ms. The payload was largest with a `ConcurrentHashMap` trampoline, at 1,054 to 1,172 bytes. Its serialized form contains segments and locks for compatibility [[4]](#references).
+The other versions gave the same outcome for `ArrayList` and `HashSet` cycles of 1 and 100 nodes, in 14 to 51 ms. They were Java 8u514, 11.0.33, 17.0.21, and 25.0.5. Over all 36 pairs of node and trampoline classes on Java 21, the time was between 23 and 41 ms. The payload was largest with a `ConcurrentHashMap` trampoline, at 1,054 to 1,172 bytes. Its serialized form contains segments and locks for compatibility [[4]](#references).
 
 With the amplification, an `ArrayList` that refers to itself under a `HashSet` trampoline, on OpenJDK 21.0.13 (Temurin):
 
