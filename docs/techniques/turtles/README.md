@@ -8,7 +8,7 @@ weight: 20
 
 *Turtles all the way down* is a technique that makes a deserializer rebuild an object that refers to itself, and then call a recursive method on it during deserialization. This page calls an object a *node* if it has a method that calls the same method on the objects it refers to; the common example of a node is a collection. A node can refer to itself directly or through other nodes. The common example of such a method is hash code computation. A hash code computation that follows a cycle of references has no condition to end on: it calls itself recursively until it reaches the stack limit of the runtime. The attacker uses the recursive calls to multiply the work on other objects by the depth of recursion before the stack limit.
 
-The attacker makes a node on the cycle refer to a part of the object graph that takes time or memory to process, and puts that reference before the reference to the next node on the cycle (the node itself if the cycle has one node). This page calls that part the *amplified subgraph*. It can be part of the graph, such as a list with many elements, or a single object, such as a long string. The hash code computation processes the amplified subgraph again at every recursive call, so the work is the cost of the amplified subgraph times the depth of recursion that the stack limit allows. On some runtimes, the depth of recursion up to the stack limit exceeds ten thousand. Measured on Java with a list of a million elements as the amplified subgraph, the deserialization time was more than ten thousand times that of processing the list once (see [Amplification](#amplification)).
+The attacker makes a node on the cycle refer to a part of the object graph that takes time or memory to process, and puts that reference before the reference to the next node on the cycle (the node itself if the cycle has one node). This page calls that part the *amplified subgraph*. The amplified subgraph can be part of the graph, such as a list with many elements, or a single object, such as a long string. The hash code computation processes the amplified subgraph again at every recursive call, so the work is the cost of the amplified subgraph times the depth of recursion that the stack limit allows. On some runtimes, the depth of recursion up to the stack limit reaches about ten thousand. Measured on Java with a list of a million elements as the amplified subgraph, the deserialization time was about ten thousand times that of processing the list once (see [Java](java/README.md#amplification)).
 
 Even without an amplified subgraph, the payload can deny service, depending on how the application handles the error. On a runtime with a stack limit, the hash code computation ends with an error at the stack limit after little work. A payload as small as about 100 bytes ends the deserialization with an error. Measured on Java, the smallest payloads, of 79 and 112 bytes, made `readObject` throw `StackOverflowError` within 51 milliseconds (see [Impact](#impact)).
 
@@ -36,15 +36,17 @@ In general, a node on the cycle multiplies the work on the subgraph it refers to
 
 The paper doesn't discuss amplified subgraphs, but the amplification can be derived from two published observations. The hash code computation of a collection that refers to itself recurses until it reaches the stack limit [[1]](#references) [[2]](#references). According to Trail of Bits, the work that each level of a recursion does adds up before the stack limit is reached, and if each level allocates memory without freeing it, the heap can run out before the stack [[4]](#references).
 
-An amplified subgraph is a subgraph that the node refers to before the next node on the cycle and whose processing takes more time or memory than one recursive call:
+A subgraph serves as an amplified subgraph if processing it once takes more time or memory than one recursive call. Examples:
 
 - **A collection with many elements**: its hash code computation takes time in proportion to the number of elements, and every recursive call repeats it.
 - **A SerialDOS graph**: its work grows exponentially with its depth, and the reference that closes the cycle multiplies the work by the depth of recursion, as [Amplification with a cycle](../serialdos/README.md#amplification-with-a-cycle) describes. Because the graph shares references, it's the smallest amplified subgraph in serialized form.
-- **A long string or a large array, under string conversion**: a method such as string conversion keeps the partial string of each recursive call until that call returns. The heap usage grows with the depth of recursion times the size of the element, and the heap can run out before the stack limit.
+- **A long string or an array with many elements, under string conversion**: string conversion keeps the partial string of each recursive call until the call returns. The heap usage grows with the depth of recursion times the size of the string or array, and the heap can run out before the stack limit.
 
 The amplification under string conversion is what Dietrich et al. call *resource-monotonic*: the method keeps recursing without releasing the resources it acquires. They base *Pufferfish* on resource-monotonic methods [[1]](#references).
 
-An object that caches its hash code doesn't amplify the work as an amplified subgraph, because every hash code computation after the first returns the stored value. The amplified subgraph has to come before the reference to the next node: if the hash code computation follows that reference first, the recursive calls reach the stack limit without processing the amplified subgraph.
+An object that caches its hash code doesn't serve as an amplified subgraph, because every hash code computation after the first returns the stored value.
+
+The amplified subgraph has to come before the reference to the next node: if the hash code computation follows that reference first, the recursive calls reach the stack limit without processing the amplified subgraph.
 
 ## Requirements
 
@@ -54,13 +56,15 @@ Turtles all the way down needs three things: a child-recursive method, a trampol
 
 The object graph needs a path of references that leads from an object back to the same object. The reference that closes the cycle points to a node that the serializer hasn't finished reading, so the serializer has to restore references to objects under reconstruction. A serializer that writes every occurrence of an object separately can't express a cycle.
 
-A trampoline on the cycle calls the hash code computation of its elements before the reference that closes the cycle is restored, and the computation ends without following the cycle. So the trampoline lies outside the cycle, and the reference that closes the cycle is restored before the trampoline calls the child-recursive method.
+In a serializer that reads the stream from the start, a trampoline on the cycle calls the hash code computation of its elements before the reference that closes the cycle is restored, and the computation ends without following the cycle. So the trampoline lies outside the cycle, and the reference that closes the cycle is restored before the trampoline calls the child-recursive method.
 
 ### Child-recursive method
 
 Invoking the method on a node invokes it on the objects the node refers to, as for [SerialDOS](../serialdos/README.md#child-recursive-method). In Turtles all the way down, the method also doesn't detect that it has reached an object whose processing hasn't finished, so it follows the cycle until it reaches the stack limit. Any class whose hash code is computed from the hash codes of the objects it refers to can serve as a node on the cycle, not only collections such as sets and lists.
 
-Unlike SerialDOS, the technique doesn't need a method that visits every path. Caching the hash code of a node doesn't stop the recursive calls either: when a recursive call comes back to a node on the cycle, the node has no hash code yet.
+Unlike SerialDOS, the method doesn't have to visit every path of the graph; following one cycle is enough.
+
+Caching the hash code of a node doesn't stop the recursive calls either: when a recursive call comes back to a node on the cycle, the node has no hash code yet.
 
 ### Trampoline
 
@@ -75,13 +79,14 @@ Other runtimes and serializers aren't documented yet.
 
 ## Impact
 
-With an amplified subgraph, the work of a payload is the cost of the amplified subgraph times the depth of recursion, and the error comes only after that work. With a single request, the attacker can occupy a thread for a long time, as with SerialDOS, or exhaust the heap of the process, which affects all its threads. In a test on Java, a list whose hash code computation took about a millisecond kept a thread busy for 14 to 25 seconds before the error; [Turtles all the way down on Java](java/README.md#amplification) has the details.
+With an amplified subgraph, the work of a payload is the cost of the amplified subgraph times the depth of recursion, and the error comes only after that work. With a single request, the attacker can occupy a thread for a long time, as with SerialDOS, or exhaust the heap of the process. On some runtimes, the error for an exhausted heap occurs in other threads too (see [Turtles all the way down on Java](java/README.md#handling-the-error-at-the-limit-of-the-stack)). In a test on Java, a list whose hash code computation took about a millisecond kept a thread busy for 14 to 25 seconds before the error; [Turtles all the way down on Java](java/README.md#amplification) has the details.
 
 Without an amplified subgraph, the payload stays small and its work stays low, and it ends the deserialization with an error at the stack limit. Whether that denies service depends on how the application handles the error. On some runtimes, the error at the stack limit is of another kind than the errors that a deserializer reports for a malformed stream (such as `StackOverflowError` on Java). On those runtimes, the following happens:
 
 - Code that catches only the errors of malformed input doesn't catch the error at the stack limit. Whatever runs the deserialization, such as the handling of a request or a worker thread, ends.
 - Where the error at the stack limit carries a stack trace, and the application logs the error for each payload, a large stack trace is added to the log each time.
-- On Java, each payload costs 1 to 2 milliseconds of CPU time when one thread deserializes payloads in a row, and many requests add up.
+
+Even where the error is caught and the thread goes on, each payload costs CPU time. On Java, for example, one thread that deserialized payloads in a row spent 0.8 to 2.1 milliseconds per payload. Many requests add up.
 
 In the case studies of Dietrich et al. on Jenkins and JBoss, payloads without an amplified subgraph had little effect on the response times of other requests. The threads that handled the payloads ended with a stack overflow, and the servers replaced them with new threads [[1]](#references). Dietrich et al. also note that the replacement of threads and the logging of errors could become measurable under a higher load.
 
@@ -95,7 +100,7 @@ A black-box test first confirms that an entry point deserializes, with a well-fo
 
 Where the logs or the threads of the server can be observed, they confirm the result: a stack trace that repeats the hash code method of a node many times, or a worker thread that is replaced after the request, shows that the cycle was rebuilt.
 
-The amplification is tested with two payloads that hold the same amplified subgraph: one in which the cycle is closed, and one in which it isn't. If only the payload with the closed cycle takes much longer, the reference that closes the cycle multiplies the work on the amplified subgraph by the depth of recursion. The added time is the processing time of the amplified subgraph times the depth of recursion, so the first test uses a list with few elements.
+The amplification is tested with two payloads that hold the same amplified subgraph: one in which the cycle is closed, and one in which it isn't. If only the payload with the closed cycle takes much longer, the reference that closes the cycle multiplies the work on the amplified subgraph by the depth of recursion. The added time is the processing time of the amplified subgraph times the depth of recursion, so the first test uses a collection with few elements, so as not to occupy the target for long.
 
 ### White-box review
 
@@ -113,7 +118,7 @@ Not deserializing untrusted data with an object-graph serializer removes Turtles
 
 If a child-recursive method marks the objects whose processing hasn't finished, and treats a marked object as a leaf, the method ends even on a cycle of references. The mark can be a flag in the object, set only during its hash code computation, or a set that holds the objects in progress by identity. Either way, a convention is needed, such as treating the hash code of an object that appears again as a constant, and the contract that equal objects have equal hash codes has to hold under that convention.
 
-Ruby guards its hash computation with such a mark (see [Applicability](#applicability)). The recursive calls end after the first level, so the mark also stops the amplification. Dietrich et al. also suggest stopping uncontrolled recursive calls by querying the depth of the stack, where the language offers an API for it [[1]](#references).
+Ruby guards its hash computation with such a mark (see [Applicability](#applicability)). The recursive calls end when they reach the node again, so the mark also stops the amplification. Where the runtime offers an API to query the depth of the stack, Dietrich et al. also suggest stopping uncontrolled recursive calls by that depth [[1]](#references).
 
 The mark stops the recursive calls only in the methods that set it. A collection library whose collections don't guard their methods leaves every one of them as a node. Reusing hash codes, which stops SerialDOS, doesn't stop Turtles all the way down (see [Avoiding child-recursive methods](../serialdos/README.md#avoiding-child-recursive-methods)).
 
@@ -133,23 +138,23 @@ A class allowlist stops Turtles all the way down if it leaves the attacker witho
 
 Catching the error at the call to the deserializer limits what a payload without an amplified subgraph does to the application, but not the work of a payload. Dietrich et al. deserialize in a worker thread and turn the error that ends the worker thread into a security exception for the application [[1]](#references). Where the runtime unwinds the stack and lets the thread continue, the application can answer the request as for any other malformed input, without losing a thread. Handlers for the errors of malformed input don't catch the error at the stack limit, so the handler has to catch it explicitly, and it should log the event without the full trace.
 
-Catching the error doesn't bound the work before the error. With a [amplified subgraph](#amplification), the error comes only after the amplified subgraph has been processed at every recursive call, so catching it bounds neither the CPU time nor the heap usage. Trail of Bits note the same for recursion in general: by the time the stack overflows, the resources have already been used, and catching the error isn't enough [[4]](#references). Under a method that keeps its partial results, the heap can also run out before the stack limit, and the error for an exhausted heap can occur in any thread of the process.
+With an [amplified subgraph](#amplification), the error comes only after the amplified subgraph has been processed at every recursive call, so catching it reduces neither the CPU time nor the heap usage. Trail of Bits note the same for recursion in general: by the time the stack overflows, the resources have already been used, and catching the error isn't enough [[4]](#references). Under a method that keeps its partial results, the heap can also run out before the stack limit, and the error for an exhausted heap can occur in any thread of the process.
 
 Catching the error is a measure against its side effects, such as ended threads and large volumes of logs, not against the work of Turtles all the way down. It has to be combined with a measure that stops the cycle of references or bounds the work, such as [rejecting cycles](#rejecting-cycles), [restricting the classes](#restricting-the-classes), or [limiting the time](#limiting-the-time).
 
 ### Limiting the size of the graph
 
-A limit on the depth of the graph stops a cycle of references only when the limit is lower than a few levels [[1]](#references). As the [note under SerialDOS](../serialdos/README.md#limiting-the-size-of-the-graph) says, a node that refers to itself adds one level of nesting and one reference to the object graph, whatever the depth of the recursive calls it causes. One node under the trampoline is enough to form a cycle, so a depth limit stops it only when the limit is lower than these few levels, which also rejects ordinary nested data.
+A limit on the depth of the graph stops a cycle of references only at a value that rejects the nesting of a trampoline, a node, and the reference that closes the cycle (three levels) [[1]](#references). As the [note under SerialDOS](../serialdos/README.md#limiting-the-size-of-the-graph) says, a node that refers to itself adds one level of nesting and one reference to the object graph, whatever the depth of the recursive calls it causes. One node under the trampoline is enough to form a cycle, so a depth limit that rejects these three levels also rejects ordinary nested data.
 
 Most [amplified subgraphs](#amplification) make the object graph larger. A collection with many elements adds a reference per element, and a long string or a large array adds to the length of the stream, so limits on the references or on the length of the stream can bound the amplification. The exception is a SerialDOS graph, which makes the object graph barely larger (see [SerialDOS](../serialdos/README.md#limiting-the-size-of-the-graph)).
 
 ### Limiting the time
 
-On a runtime with a stack limit, the recursive calls without an amplified subgraph end at the stack limit before any reasonable timeout, so a time limit doesn't matter. For an [amplified](#amplification) payload, the work lies before the error, and a time limit bounds its CPU time under the same conditions as for [SerialDOS](../serialdos/README.md#limiting-the-time). A time limit doesn't bound heap that is allocated faster than the time runs out; deserializing in a separate process with a memory limit does.
+For a payload with an [amplified subgraph](#amplification), the work lies before the error, and a time limit bounds its CPU time under the same conditions as for [SerialDOS](../serialdos/README.md#limiting-the-time). Without an amplified subgraph, on a runtime with a stack limit, the recursive calls end at the stack limit before any reasonable timeout. A time limit doesn't bound heap that is allocated faster than the time runs out; deserializing in a separate process with a memory limit does.
 
 ### Limiting the rate of requests
 
-A limit on how often a client may send requests bounds the total work and the number of errors that one client can cause [[3]](#references). Without an amplified subgraph, each payload costs little, so the limit concerns the volume of requests and logs; an amplified payload costs as much as a SerialDOS one. The limits of the measure are the same as for [SerialDOS](../serialdos/README.md#limiting-the-rate-of-requests).
+A limit on how often a client may send requests bounds the total work and the number of errors that one client can cause [[3]](#references). Without an amplified subgraph, each payload costs little, so the limit concerns the volume of requests and logs; a payload with an amplified subgraph occupies a thread for a long time with a single request, as a SerialDOS one does. The limits of the measure are the same as for [SerialDOS](../serialdos/README.md#limiting-the-rate-of-requests).
 
 ## References
 

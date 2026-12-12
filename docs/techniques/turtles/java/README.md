@@ -15,7 +15,7 @@ The [requirements](../README.md#requirements) are met as follows:
 
 - **Cycle**: a Java collection may contain itself. The `List` interface permits it but warns that `equals` and `hashCode` are then no longer well defined [[2]](#references).
 - **Child-recursive method**: the `hashCode()` of the node class, which the `Set` and `List` contracts define from the elements (see [Hashing and equality](../../../runtimes/java/README.md#hashing-and-equality)). Per the `Collection` documentation, it may fail for a collection that refers to itself [[1]](#references).
-- **Trampoline**: a collection that the serializer rebuilds by putting every element (or key) into a hash table. Which collections do so depends on the serializer.
+- **Trampoline**: a collection that the serializer rebuilds by putting every element (or key) into a hash table. The pages of each serializer name these collections.
 
 ### Nodes
 
@@ -41,7 +41,7 @@ The root receives `self` while `self` holds nothing, so that building the graph 
 `AbstractList.hashCode()` and `AbstractSet.hashCode()` visit the elements in the order of iteration [[3]](#references) [[4]](#references), so an element that a list holds before itself is hashed again at every level of the recursion, as [Amplification](../README.md#amplification) describes. The reproduction [`examples/java/stack-overflow-handling`](../../../../examples/java/stack-overflow-handling/README.md) put a list of a million references to the same `Integer` before the self-reference, under a `HashSet` root. It ran on Java 8, 11, 17, 21, and 25 with one CPU and a heap of 256 MiB:
 
 - Hashing the list of a million elements once took 0.9 to 1.5 ms.
-- Deserializing the payload of about 5 MB (5,000,201 bytes) ended in `StackOverflowError` after 14 to 17 s on Java 11 to 25 and after 25 s on Java 8, more than ten thousand times longer.
+- Deserializing the payload of about 5 MB (5,000,201 bytes) ended in `StackOverflowError` after 14 to 17 s on Java 11 to 25 and after 25 s on Java 8, about ten thousand times as long as hashing the list once.
 
 How much the cycle amplifies depends on the amplified subgraph and on the method:
 
@@ -50,9 +50,9 @@ How much the cycle amplifies depends on the amplified subgraph and on the method
 - **A long string, under `hashCode()`**: doesn't amplify, because `String` caches its hash code [[9]](#references). A list that held a string of a million characters and then itself reached the limit of the stack after 1 to 2 ms.
 - **A long string, under `toString()`**: amplifies memory, because each level keeps the text it has built until the recursion returns. The heap runs out before the stack.
 
-`AbstractCollection.toString()` writes `(this Collection)` for an element that is the collection itself [[10]](#references). The cycle has to pass through another collection, or through a class without that check. `CopyOnWriteArrayList` is such a class, because it converts its array with `Arrays.toString` [[11]](#references). In the reproduction, a `CopyOnWriteArrayList` that held a string of a million characters and then itself ended in `OutOfMemoryError` after 0.2 to 0.3 s. So did a cycle of two `ArrayList`s with the string in the first one, after 0.1 to 0.2 s.
+`AbstractCollection.toString()` writes `(this Collection)` for an element that is the collection itself [[10]](#references). To amplify the heap usage by string conversion, the attacker closes the cycle through another collection, or uses a class without that check. `CopyOnWriteArrayList` is such a class, because it converts its array with `Arrays.toString` [[11]](#references). In the reproduction, a `CopyOnWriteArrayList` that held a string of a million characters and then itself ended in `OutOfMemoryError` after 0.2 to 0.3 s. So did a cycle of two `ArrayList`s with the string in the first one, after 0.1 to 0.2 s.
 
-The measurements under `toString()` call the method directly. Which trampolines of a serializer convert a rebuilt collection to a string is a question of [Pufferfish](../../serialdos/README.md#child-recursive-method), not of the cycle; `jdk` has none in the classes covered here (see [`jdk`](jdk.md#trampolines)).
+The measurements under `toString()` call the method directly. A trampoline that converts a rebuilt collection to a string belongs to [Pufferfish](../../serialdos/README.md#child-recursive-method), not of Turtles all the way down; `jdk` has none in the classes covered here (see [`jdk`](jdk.md#trampolines)).
 
 ## Mitigation
 
@@ -62,7 +62,7 @@ On Java, the cycle on its own ends the deserialization within 51 milliseconds (s
 
 The application's own classes stop serving as nodes when their hash codes mark the object that is being hashed, as `Hashtable` does, or leave out the fields that hold collections. The recursion then ends at such an object, whatever it contains.
 
-The standard collections other than `Hashtable` don't guard their hash codes and can't be changed [[1]](#references). The measure protects only if the serializer also rejects them as nodes.
+The standard collections other than `Hashtable` don't guard their hash codes and can't be changed [[1]](#references). Nodes made of standard collections are stopped only if the serializer restricts the classes.
 
 ### Keying hash tables by identity
 
