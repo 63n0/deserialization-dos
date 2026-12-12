@@ -179,6 +179,18 @@ Once something is called by the name of a kind (ペイロード, ルート, 循�
 |---|---|
 | 2つのペイロードを送ります。1つは…コレクションを参照するルート、もう1つは… | 2つのペイロードを送ります。1つはルートの下に…コレクションを置いたペイロード、もう1つは… |
 
+A table and the text around it call the same quantity by the same name: a column 循環経路上のノード数 and a sentence 循環経路上のコレクションを 100 個 make the reader look for a second quantity. Across the sections of a page, two names for related things can be right when each section's context makes clear what it means, for example ノード in a general explanation and コレクション in a section about Java collections; the reviewer judges from the text.
+
+Left to review.
+
+### Define a page-specific term before its first use
+
+A word used in a meaning of the page's own (ノード, 増幅対象の部分グラフ) is defined in the sentence where it first appears or in an earlier one. A reader who meets the word before its definition fills in a meaning of their own.
+
+| Avoid | Write |
+|---|---|
+| …は、自分自身を参照するノードを逆直列化させ、…攻撃手法です。ノードは、…オブジェクトで、… | …は、自分自身を参照するオブジェクトを逆直列化させ、…攻撃手法です。このページでは、…オブジェクトを *ノード* と呼びます。 |
+
 Left to review.
 
 ### Say whose point of view a sentence takes
@@ -269,12 +281,14 @@ These terms apply to the Japanese documents in addition to the table in [Japanes
 | スタックのフレーム | スタックフレーム | The standard term |
 | スタックの大きさが固定の処理系 | スタック上限のある処理系 | One term for one condition |
 | 言語 (for what decides the behavior) | 処理系 | The implementation decides the behavior, not the language specification |
+| 増幅したペイロード | 増幅対象の部分グラフのあるペイロード | The payload doesn't amplify anything; the node on the cycle multiplies the work on the subgraph |
+| (グラフについて) 深さの制限 | グラフの深さの制限, 入れ子の深さの制限 | Says which depth is limited |
 | 重い (処理が重い, 重い要素) | 高負荷, 処理量が多い, 時間が掛かる; 増幅対象の部分グラフ | 重い is colloquial; see the note below the table |
 | (片方だけを挙げて) 区別する | 検出する (X かどうかを検出する) | 区別する names two alternatives (X か Y かを区別する); with one alone it implies the other |
 
 Replace any everyday word with several meanings, such as 重い, 軽い, 長い, or 深い, with a term that has one meaning in the text. An everyday word lets each reader fill in a different meaning.
 
-Checked by `banned-words`, including 重い, except 再帰, 段数, 深さ, 記憶, 言語, and 区別 in other senses, which are left to review.
+Checked by `banned-words`, including 重い, 増幅したペイロード, and 深さの制限, except 再帰, 段数, 深さ, 記憶, 言語, and 区別 in other senses, which are left to review.
 
 ## Technical content
 
