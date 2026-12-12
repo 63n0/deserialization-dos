@@ -1,7 +1,7 @@
 ---
 title: Java の jdk における Turtles all the way down
 linkTitle: jdk
-source-commit: 534480a92dfb
+source-commit: 9572a6648855
 ---
 
 識別子：`java/jdk/turtles`
@@ -32,7 +32,7 @@ source-commit: 534480a92dfb
 
 ## 再現
 
-dsdos はペイロードを生成し、子プロセスで試します。次のコマンドの1行目は最小のペイロードを生成します。2行目以降は順に、最小のペイロード、論文のペイロード、別のノードとトランポリン、循環上のコレクションが 100 個のペイロード、増幅対象の部分グラフのあるペイロードを試します。
+dsdos はペイロードを生成し、子プロセスで試します。次のコマンドの1行目は最小のペイロードを生成します。2行目以降は順に、最小のペイロード、論文のペイロード、別のノードとトランポリン、循環上のノードが 100 個のペイロード、増幅対象の部分グラフのあるペイロードを試します。
 
 ```bash
 ./dsdos java generate java/jdk/turtles --out turtles.bin
@@ -43,11 +43,11 @@ dsdos はペイロードを生成し、子プロセスで試します。次の�
 ./dsdos java test java/jdk/turtles --param count=100000
 ```
 
-dsdos のパラメータは [dsdos for Java](../../../../tools/java/README.md#parameters-of-javajdkturtles) で説明しています。`node` と `trampoline` は[実現方法](#実現方法)で述べたクラスを選びます。`depth` は循環上のコレクションの数、`count` は増幅対象の部分グラフにする List の要素数です ([ペイロードの書き出し](#ペイロードの書き出し)を参照)。[`examples/java/stack-overflow-handling`](../../../../examples/java/stack-overflow-handling/README.md) は、最小のペイロードを逆直列化します。`readObject` は、`try`–`catch` やスレッドプールなど、アプリケーションが一般的に使う方法で呼びます。
+dsdos のパラメータは [dsdos for Java](../../../../tools/java/README.md#parameters-of-javajdkturtles) で説明しています。`node` と `trampoline` は[実現方法](#実現方法)で述べたクラスを選びます。`depth` は循環上のノード数、`count` は増幅対象の部分グラフにする List の要素数です ([ペイロードの書き出し](#ペイロードの書き出し)を参照)。[`examples/java/stack-overflow-handling`](../../../../examples/java/stack-overflow-handling/README.md) は、最小のペイロードを逆直列化します。`readObject` は、`try`–`catch` やスレッドプールなど、アプリケーションが一般的に使う方法で呼びます。
 
 ## 影響
 
-増幅対象の部分グラフがなければ、`readObject` は数十ミリ秒以内に `StackOverflowError` を投げ、循環上のコレクションを 100 個にしても時間はほぼ変わりません。サービス拒否になるかどうかは、アプリケーションのエラーの扱いで決まります ([スタック上限でのエラーを扱う](README.ja.md#スタック上限でのエラーを扱う)を参照)。増幅対象の部分グラフがあると、時間は List の要素数と再帰の深さの積に比例して延び、要素数 100 万の List ではエラーは約 14 秒後に起きます。
+増幅対象の部分グラフがなければ、`readObject` は数十ミリ秒以内に `StackOverflowError` を投げ、循環上のノードを 100 個にしても時間はほぼ変わりません。サービス拒否になるかどうかは、アプリケーションのエラーの扱いで決まります ([スタック上限でのエラーを扱う](README.ja.md#スタック上限でのエラーを扱う)を参照)。増幅対象の部分グラフがあると、時間は List の要素数と再帰の深さの積に比例して延び、要素数 100 万の List ではエラーは約 14 秒後に起きます。
 
 ### 観測結果
 
@@ -55,14 +55,14 @@ dsdos のパラメータは [dsdos for Java](../../../../tools/java/README.md#pa
 
 OpenJDK 21.0.13 (Temurin) で、`HashSet` のトランポリンの下に `ArrayList` 又は `HashSet` の循環を置いた結果です。
 
-| ノード | 循環上のコレクション数 | ペイロード (バイト) | 参照数 | 結果 | 時間 (ms) |
+| ノード | 循環上のノード数 | ペイロード (バイト) | 参照数 | 結果 | 時間 (ms) |
 |---|---:|---:|---:|---|---:|
 | `ArrayList` | 1 | 112 | 5 | `StackOverflowError` | 23～32 |
 | `ArrayList` | 10 | 265 | 14 | `StackOverflowError` | 24 |
 | `ArrayList` | 100 | 1,795 | 104 | `StackOverflowError` | 27 |
 | `HashSet` | 1 | 79 | 4 | `StackOverflowError` | 31 |
 
-ほかの版でも、循環上のコレクション数が 1 と 100 の `ArrayList` と `HashSet` の循環で同じ結果になり、14～51 ms 掛かりました。試した版は Java 8u514、11.0.33、17.0.21、25.0.5 です。Java 21 でノードとトランポリンのクラスの 36 通りの組み合わせを試したところ、時間は 23～41 ms でした。ペイロードが最も大きいのは `ConcurrentHashMap` のトランポリンで、1,054～1,172 バイトでした。`ConcurrentHashMap` の直列化形式は、互換性のためにセグメントとロックを持ちます[[4]](#参考文献)。
+ほかの版でも、`ArrayList` と `HashSet` のどちらでも、循環上のノード数が 1 と 100 のペイロードは `StackOverflowError` で終わり、14～51 ms 掛かりました。試した版は Java 8u514、11.0.33、17.0.21、25.0.5 です。Java 21 でノードとトランポリンのクラスの 36 通りの組み合わせを試したところ、時間は 23～41 ms でした。ペイロードが最も大きいのは `ConcurrentHashMap` のトランポリンで、1,054～1,172 バイトでした。`ConcurrentHashMap` の直列化形式は、互換性のためにセグメントとロックを持ちます[[4]](#参考文献)。
 
 増幅対象の部分グラフがある場合の結果です。OpenJDK 21.0.13 (Temurin) で、`HashSet` のトランポリンの下に、自分自身を参照する `ArrayList` を置きました。
 
