@@ -129,6 +129,27 @@ Don't refer to something in an earlier sentence or clause with a demonstrative (
 
 Checked by `banned-words`. それぞれ isn't matched.
 
+〜と同じです, 同じ点, 同じ再現で, 前者, and 後者 point back the same way: they leave the reader to look up what is the same, or which one is meant. Say what is the same, or name the thing. 〜と同じく followed by the statement itself in the same sentence is fine.
+
+| Avoid | Write |
+|---|---|
+| SerialDOS と同じです。Turtles all the way down では更に… | SerialDOS と同じく、コレクションのメソッドは要素の同じメソッドを呼びます。Turtles all the way down では更に… |
+| 同じ再現で、ハンドラが… | `examples/java/stack-overflow-handling` の再現で、ハンドラが… |
+
+Checked by `banned-words`.
+
+Don't use 自分自身 or 自身 away from its subject, or in a sentence with more than one candidate subject. Name whose self it is (コレクション自身, List 自身). 自分自身を参照するコレクション, where the subject is next to it, is fine.
+
+| Avoid | Write |
+|---|---|
+| 100 万文字の文字列と自分自身を参照する List | 100 万文字の文字列と List 自身とを参照する List |
+
+Left to review.
+
+A count that a reader can't take at face value is defined where it first appears: write what is counted and who counts it (フィルタが `maxrefs` と比べる参照数), then use the short name. Add a qualifier such as 内部 only when the page uses two counts of the same name; a bare 内部参照数 doesn't tell the reader what 内部 means.
+
+Left to review.
+
 ### Make a process or an actor the subject, not an abstract noun
 
 Don't make an abstract noun such as 再帰, 循環, or 計算 the bare subject of a sentence. Write the process (再帰処理, 再帰呼び出し, ハッシュ計算), or the actor that does something (メソッド, 処理系, シリアライザ, 攻撃者). A bare abstract noun hides who does what, and the reader can't tell which computation or which structure is meant.
@@ -139,7 +160,26 @@ Don't make an abstract noun such as 再帰, 循環, or 計算 the bare subject o
 | 循環は、ほかのペイロードの増幅器にもなります。 | 自分自身を参照するコレクションは、ほかのペイロードの処理量も増幅します。 |
 | 計算はエラーで終わります。 | ハッシュ計算はエラーで終わります。 |
 
-Checked by `banned-words` for 再帰, 循環, and 計算 followed by は, が, or も.
+The same holds for nouns such as 増幅, 逆直列化, 文法, and 入力点. After writing a sentence, read its subject and predicate alone (X が Y する) and check that X really does Y. Use a causative (〜させる) only when the subject makes another actor do something.
+
+| Avoid | Write |
+|---|---|
+| 逆直列化は参照を深さ優先で復元するので | ストリームを先頭から読むシリアライザは参照を深さ優先で復元するので |
+| 増幅は、同じ重い要素を持つ2つのペイロードで確かめます。 | 増幅を確かめるには、同じ重い要素を持つ2つのペイロードを送ります。 |
+| 攻撃者は、…重い要素を格納させます。 | 攻撃者は、…重い要素を置きます。 (the attacker builds the payload, so nothing is made to act) |
+| ペイロードが増幅するのは `hashCode()` です。 | ペイロードで増幅できるのは `hashCode()` の処理量です。 |
+
+Checked by `banned-words` for 再帰, 循環, and 計算 followed by は, が, or も, and for 増幅 followed by は or が at the start of a sentence or clause. The other nouns, the subject–predicate check, and causatives are left to review.
+
+### Call one thing by one name
+
+Once something is called by the name of a kind (ペイロード, ルート, 循環, コレクション), keep that name in the paragraph. Switching to another kind's name makes the reader think a second thing was introduced.
+
+| Avoid | Write |
+|---|---|
+| 2つのペイロードを送ります。1つは…コレクションを参照するルート、もう1つは… | 2つのペイロードを送ります。1つはルートの下に…コレクションを置いたペイロード、もう1つは… |
+
+Left to review.
 
 ### Say whose point of view a sentence takes
 
@@ -189,11 +229,44 @@ Left to review.
 
 ### Keep runtime-specific behavior out of general statements
 
-A technique page describes the technique for every runtime. Don't state a property that depends on the runtime, such as how deep a recursion goes, what happens at the limit of the stack, or how long a payload takes, as if it held everywhere. Name the runtime (Java では), or the condition (スタックの大きさが固定の処理系では), and move the details to the runtime page.
+A technique page describes the technique for every runtime. Don't state a property that depends on the runtime, such as how deep a recursion goes, what happens at the limit of the stack, or how long a payload takes, as if it held everywhere. Name the runtime (Java では), or the condition (スタック上限のある処理系では), and move the details to the runtime page.
+
+Use one of these forms, and link to the page that has the details:
+
+- 処理系によっては〜場合があります (link to the runtime page)
+- シリアライザによっては〜ことがあります (link to the serializer page)
+- 例えば Java では〜です, 例えば `jdk` では〜です
+
+Check these claims in particular, because they are the ones that were stated generally in reviewed drafts: the kind of error at the limit of the stack, whether the thread ends, whether there is a stack trace and how large it is, which thread an exhausted heap affects, sizes in bytes and times in milliseconds, and the order in which a serializer restores references.
+
+| Avoid | Write |
+|---|---|
+| スタック上限でのエラーは、不正な形式のストリームに対してシリアライザが報告するエラーとは別の種類なので、次のことが起きます。 | 処理系によっては、スタック上限でのエラーは、…エラーとは別の種類です (Java の `StackOverflowError` など)。 |
 
 | Avoid | Write |
 |---|---|
 | 再帰は数ミリ秒でスタックの上限に達して止まり、循環を長くしても深くはなりません。 | スタック上限までの再帰の深さと、上限に達したときの動作は処理系で決まります。Java では、逆直列化は数ミリ秒で `StackOverflowError` で終わります。 |
+
+Left to review.
+
+### Give a quantity its measurement and its baseline
+
+Don't write a quantity without a basis (数バイト, 数秒), or modifiers that cancel each other (小さい重い要素). Give the measured value with its unit, and the baseline that makes it large or small: 1,003 バイトのペイロードで 16.8 秒 (循環のない同じグラフでは 88 ms). A relative phrase with its basis stated (要素数 1,000 程度の小さい List) is fine.
+
+| Avoid | Write |
+|---|---|
+| ペイロードは少ない処理量と数バイトの入力で… | 逆直列化は、スタック上限までの再帰呼び出しだけを行ってエラーで終わります。 (with the measured size on the runtime page) |
+| 最初は小さい重い要素で試します。 | 最初は要素数の少ない重い要素で試します。 |
+
+Checked by `banned-words` for 数バイト, 数キロバイト, and 数メガバイト. The rest is left to review.
+
+### Don't repeat a verb in adjacent sentences
+
+Don't end two adjacent sentences or clauses in a paragraph with the same verb. Merge them, or vary the structure. Keep the terms of the tables below even if they repeat: one name for one notion matters more than variety.
+
+| Avoid | Write |
+|---|---|
+| 矢印は参照を表し、番号は…順序を表します。 | 矢印は参照を、番号は…順序を表します。 |
 
 Left to review.
 
@@ -223,8 +296,30 @@ These terms apply to the Japanese documents in addition to the table in [Japanes
 | ため込む、溜め込む | 保持し続ける, 解放せずに確保する | Colloquial |
 | 中身 | 要素, フィールド | Vague |
 | (ヒープの意味で) メモリが尽きる | ヒープが尽きる | The stack is memory too; name which one runs out |
+| 要素に持つ | 参照する; 要素として参照する where it matters that it's an element | A graph is made of references, whatever the runtime |
+| (再帰について) 段, 1段目, 各段 | 再帰呼び出しのたびに, 1回目 | 段 is used for the levels of a graph |
+| (循環上のコレクションの数として) 深さ | 循環上のコレクション数 | 深さ alone is the depth of a recursion or a graph; qualify 深さ wherever it appears (再帰の深さ, グラフの深さ, 入れ子の深さ) |
+| 記憶する, 再利用する (a hash code) | キャッシュする | One term for one mechanism |
+| スタックのフレーム | スタックフレーム | The standard term |
+| スタックの大きさが固定の処理系 | スタック上限のある処理系 | One term for one condition |
+| 言語 (for what decides the behavior) | 処理系 | The implementation decides the behavior, not the language specification |
+| (片方だけを挙げて) 区別する | 検出する (X かどうかを検出する) | 区別する names two alternatives (X か Y かを区別する); with one alone it implies the other |
 
-Checked by `banned-words`, except 再帰 and 段数 in other senses, which are left to review.
+Checked by `banned-words`, except 再帰, 段数, 深さ, 記憶, 言語, and 区別 in other senses, which are left to review.
+
+## Technical content
+
+These rules are about what a page claims rather than how it is written. They are kept here so that a reviewer without context sees them; they may move to a separate technical review later.
+
+### Base a detection on a comparison that changes one thing
+
+When a black-box test draws a conclusion, compare payloads that differ only in the property being tested. A comparison that changes two things at once has another explanation.
+
+| Avoid | Write |
+|---|---|
+| 重い要素を大きくすると応答時間が延びる場合、自分自身への参照が重い要素の処理を再帰の深さ倍にしています。 | 同じ重い要素を持つ2つのペイロードを送ります。1つは循環を閉じたペイロード、もう1つは循環を閉じないペイロードです。循環を閉じたペイロードの応答時間だけが大きく延びる場合、… |
+
+Left to review.
 
 ## Concepts before the tool
 

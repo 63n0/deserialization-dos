@@ -157,7 +157,7 @@
           ]
         },
         {
-          "pattern": "(?:再帰|循環)[はがも](?![らつ])|(?<!ハッシュ)計算[はがも]",
+          "pattern": "(?:再帰|循環)[はがも](?![らつ])|(?<=^|[。、])増幅[はが]|(?<!ハッシュ)計算[はがも]",
           "message": "抽象名詞を単体で主語にせず、再帰呼び出し、ハッシュ計算のような処理か、メソッドや処理系のような主体を主語にしてください (スタイルガイドの Japanese writing を参照)。",
           "paths": [
             "docs/techniques/turtles/"
@@ -229,6 +229,41 @@
         {
           "pattern": "メモリ(?:が尽き|を使い切)",
           "message": "スタックもメモリなので、「ヒープが尽きる」のように、どのメモリかを書いてください (スタイルガイドの Japanese writing を参照)。",
+          "paths": [
+            "docs/techniques/turtles/"
+          ]
+        },
+        {
+          "pattern": "と同じです|同じ点|同じ再現|前者|後者",
+          "message": "「同じです」「前者／後者」も前の内容を指す指示語です。何と同じか、何を指すかを名前で書いてください (スタイルガイドの Japanese writing を参照)。",
+          "paths": [
+            "docs/techniques/turtles/"
+          ]
+        },
+        {
+          "pattern": "[1１]段目|各段|段ごと",
+          "message": "再帰呼び出しには「段」を使わず、「1回目」「再帰呼び出しのたびに」と書いてください。段はグラフの入れ子に使います (スタイルガイドの Japanese writing を参照)。",
+          "paths": [
+            "docs/techniques/turtles/"
+          ]
+        },
+        {
+          "pattern": "要素に持",
+          "message": "「要素に持つ」ではなく「参照する」、要素であることを示す場合は「要素として参照する」と書いてください (スタイルガイドの Japanese writing を参照)。",
+          "paths": [
+            "docs/techniques/turtles/"
+          ]
+        },
+        {
+          "pattern": "スタックのフレーム|スタックの大きさが固定",
+          "message": "「スタックフレーム」「スタック上限のある処理系」と書いてください (スタイルガイドの Japanese writing を参照)。",
+          "paths": [
+            "docs/techniques/turtles/"
+          ]
+        },
+        {
+          "pattern": "数(?:バイト|キロバイト|メガバイト)",
+          "message": "根拠のない量を書かず、測った値と比較の基準を書いてください (スタイルガイドの Japanese writing を参照)。",
           "paths": [
             "docs/techniques/turtles/"
           ]
