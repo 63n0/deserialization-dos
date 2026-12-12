@@ -259,7 +259,7 @@ A general statement doesn't carry the numbers of one measurement, because they r
 |---|---|
 | ペイロードは少ない処理量と数バイトの入力で… | 逆直列化は、スタック上限までの再帰呼び出しだけを行ってエラーで終わります。 (with the measured size on the runtime page) |
 | 最初は小さい重い要素で試します。 | 最初は要素数の少ない List で試します。 |
-| Java では、約 100 バイトのペイロードで、逆直列化は 14～51 ms でエラーで終わります。 | 100 B 程度の小さいペイロードでも、逆直列化をエラーで終わらせられます。実際、Java で 79 B と 112 B の最小のペイロードを計測した結果、逆直列化は 51 ms 以内にエラーで終わりました。 |
+| Java では、約 100 バイトのペイロードで、逆直列化は 14～51 ms でエラーで終わります。 | 攻撃者は、100 B 程度の小さいペイロードでも、逆直列化をエラーで終わらせられます。実際、Java で 79 B と 112 B の最小のペイロードを計測した結果、`readObject` は 51 ms 以内に `StackOverflowError` を投げました。 |
 
 Write units as symbols, separated from the number by a space: B, KB, MB (powers of 1,000), KiB, MiB (powers of 1,024), ms, s. Use KB or KiB according to how the value was counted. Don't spell units out in katakana or kanji (バイト, キロバイト, ミリ秒, 秒), because 数 and a spelled-out unit invite an estimate without a basis, and the symbol form can't be estimated that way.
 
