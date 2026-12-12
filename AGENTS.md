@@ -156,7 +156,16 @@ Follow [`labs/README.md`](labs/README.md). In short:
 
 - Write commit messages in English, in the imperative mood.
 - Keep a change focused: one technique, one dsdos feature or one lab at a time.
-- Before opening or updating a pull request that changes documents, run `npm run lint` and fix every finding, then review the changed text against the rules that textlint can't check: the Writing style section above (in particular, concepts before the tool) and [`templates/style-guide.md`](templates/style-guide.md). CI runs the same lint on every pull request, but a check that passed isn't run again when `main` changes; run it again before merging after the rules change.
+- Before opening or updating a pull request that changes documents, run `npm run lint` and fix every finding, then review the changed text as described in [Reviewing documents](#reviewing-documents). CI runs the same lint on every pull request, but a check that passed isn't run again when `main` changes; run it again before merging after the rules change.
+
+### Reviewing documents
+
+The writer of a document reads it with the context it was written in, and misses what a reader without that context stumbles on. So every changed document gets an independent review before it goes to the maintainer:
+
+1. **Start a fresh reviewer.** An agent starts a new subagent that doesn't inherit the conversation (for example, a general-purpose agent, not a fork), and passes it only [`templates/style-guide.md`](templates/style-guide.md), this file's Writing style section, and the paths of the documents to review. It doesn't pass the history of the change, the review comments that led to it, or its own explanation of what the text means. A human reviewer does the same by reading the documents cold.
+2. **Ask for three lists.** The reviewer reports (a) every place that breaks a rule of the style guide, with the rule, (b) every expression that reads unnaturally, is ambiguous, or is logically unclear, even when no rule covers it, and (c) proposals for permanent changes to the style guide or the lint rules that would have caught those findings. Each finding of (a) and (b) names the file, the line, the text, the problem, and a rewrite.
+3. **Apply the findings, not the proposals.** Fix the findings of (a) and (b) in the documents, or note why a finding is wrong. Don't change the style guide, the lint rules, or this file on the strength of (c): list the proposals for the maintainer, who decides which become rules.
+4. **Hand the result to the maintainer as a document they can comment on**, not as quotations in a chat or a pull request comment. Where the maintainer works with Claude, write the reviewed Japanese text into a Claude Docs document and give the link; the maintainer comments there.
 
 ## Licenses
 

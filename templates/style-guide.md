@@ -112,7 +112,7 @@ The documents describe what a runtime or a payload does, not how the writer feel
 
 ## Japanese writing
 
-The rules below come from reviews of the Japanese documents. Each rule says what to do, why, and gives an example from a reviewed draft. Check every rule before a Japanese document is opened for review: the reviewer reads the Japanese text first, and a finding that a rule covers shouldn't have to be made again. The rules apply to the English documents too where the language allows it, for example in naming the subject and in the order of an explanation.
+The rules below come from reviews of the Japanese documents. Each rule says what to do, why, and gives an example from a reviewed draft. Check every rule before a Japanese document is opened for review: the reviewer reads the Japanese text first, and a finding that a rule covers shouldn't have to be made again. The check is done by a reviewer without the context of the change, as [Reviewing documents](../AGENTS.md#reviewing-documents) in AGENTS.md describes; new rules come from that reviewer's proposals once the maintainer accepts them. The rules apply to the English documents too where the language allows it, for example in naming the subject and in the order of an explanation.
 
 The rules that a pattern can check are enforced by `banned-words` in [`.textlintrc.ja.json`](../.textlintrc.ja.json), for the paths listed in each entry's `paths` option. The documents written before these rules don't follow them yet; when a document is revised, add its path to the `paths` of every entry, and fix what the rules report. The other rules are left to review.
 
