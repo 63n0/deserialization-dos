@@ -111,6 +111,7 @@ Use the terms in [`templates/style-guide.md`](templates/style-guide.md). It list
 - State specified behavior in the present tense, with a source. Write a result of an experiment so that it reads as one ("In a test on Java 21, ...", 「Java 21 で試したところ…」), not as a statement of how the runtime behaves; in runtime and serializer documents, use such a result only to support a statement, and link to the example or lab that reproduces it where that helps.
 - Mention runtime or library versions only where behavior differs, and only next to the behavior in question.
 - **Explain the concept, not the tool.** Describe the mechanism in terms of the graph, the classes, and the methods that deserialization reaches. Don't explain it through dsdos parameters, their values, or their syntax (such as `trampoline`, `cycle=self`, or `method:gadget` chains): those belong in Reproduction, which maps them to the concepts already explained. Elsewhere, mentioning that dsdos offers a choice is a separate, secondary sentence with a link. The local rule `tool-in-reproduction` checks the syntax; [`templates/style-guide.md`](templates/style-guide.md#concepts-before-the-tool) has examples.
+- **Follow the Japanese writing rules** in [`templates/style-guide.md`](templates/style-guide.md#japanese-writing) and check every one of them before a Japanese document goes to review. In short: name the thing instead of pointing back with その, この, それ, or これ; make a process or an actor the subject, not a bare 再帰, 循環, or 計算; say whose point of view a sentence takes and what follows from a difference; explain toward the conclusion and name an order with standard terms such as 深さ優先; give figures unique labels and numbered arrows where the order matters; keep runtime-specific behavior out of general statements; and lead a summary with what makes the technique a denial of service. `banned-words` checks the patterns of these rules for the documents listed in its `paths` options; add a document there when it is revised.
 - Reproduction steps are short: the `generate` / `test` commands and which lab to use. Do not write step-by-step tutorials.
 - Where a measurement or a mitigation needs code beyond dsdos (for example, a woven runtime), put that code in `examples/<runtime>/<example>/` and link to it from the section that reports the result.
 
@@ -155,7 +156,16 @@ Follow [`labs/README.md`](labs/README.md). In short:
 
 - Write commit messages in English, in the imperative mood.
 - Keep a change focused: one technique, one dsdos feature or one lab at a time.
-- Before opening or updating a pull request that changes documents, run `npm run lint` and fix every finding, then review the changed text against the rules that textlint can't check: the Writing style section above (in particular, concepts before the tool) and [`templates/style-guide.md`](templates/style-guide.md). CI runs the same lint on every pull request, but a check that passed isn't run again when `main` changes; run it again before merging after the rules change.
+- Before opening or updating a pull request that changes documents, run `npm run lint` and fix every finding, then review the changed text as described in [Reviewing documents](#reviewing-documents). CI runs the same lint on every pull request, but a check that passed isn't run again when `main` changes; run it again before merging after the rules change.
+
+### Reviewing documents
+
+The writer of a document reads it with the context it was written in, and misses what a reader without that context stumbles on. So every changed document gets an independent review before it goes to the maintainer:
+
+1. **Start a fresh reviewer.** An agent starts a new subagent that doesn't inherit the conversation (for example, a general-purpose agent, not a fork), and passes it only [`templates/style-guide.md`](templates/style-guide.md), this file's Writing style section, and the paths of the documents to review. It doesn't pass the history of the change, the review comments that led to it, or its own explanation of what the text means. A human reviewer does the same by reading the documents cold.
+2. **Ask for three lists.** The reviewer reports (a) every place that breaks a rule of the style guide, with the rule, (b) every expression that reads unnaturally, is ambiguous, or is logically unclear, even when no rule covers it, and (c) proposals for permanent changes to the style guide or the lint rules that would have caught those findings. Each finding of (a) and (b) names the file, the line, the text, the problem, and a rewrite.
+3. **Apply the findings, not the proposals.** Fix the findings of (a) and (b) in the documents, or note why a finding is wrong. Don't change the style guide, the lint rules, or this file on the strength of (c): list the proposals for the maintainer, who decides which become rules.
+4. **Hand the result to the maintainer as a document they can comment on**, not as quotations in a chat or a pull request comment. Where the maintainer works with Claude, write the reviewed Japanese text into a Claude Docs document and give the link; the maintainer comments there.
 
 ## Licenses
 
