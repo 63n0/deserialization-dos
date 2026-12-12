@@ -298,7 +298,8 @@ These terms apply to the Japanese documents in addition to the table in [Japanes
 | (ヒープの意味で) メモリが尽きる | ヒープが尽きる | The stack is memory too; name which one runs out |
 | 要素に持つ | 参照する; 要素として参照する where it matters that it's an element | A graph is made of references, whatever the runtime |
 | (再帰について) 段, 1段目, 各段 | 再帰呼び出しのたびに, 1回目 | 段 is used for the levels of a graph |
-| (循環上のコレクションの数として) 深さ | 循環上のコレクション数 | 深さ alone is the depth of a recursion or a graph; qualify 深さ wherever it appears (再帰の深さ, グラフの深さ, 入れ子の深さ) |
+| (循環上のノードの数として) 深さ | 循環上のノード数 | 深さ alone is the depth of a recursion or a graph; qualify 深さ wherever it appears (再帰の深さ, グラフの深さ, 入れ子の深さ) |
+| (手法のページで、循環上のオブジェクトを) コレクション | ノード | A technique page needs only an object with a child-recursive method, which isn't always a collection. Keep コレクション for trampolines, which rebuild hash tables, for concrete examples, and on runtime pages where the nodes are collections |
 | 記憶する, 再利用する (a hash code) | キャッシュする | One term for one mechanism |
 | スタックのフレーム | スタックフレーム | The standard term |
 | スタックの大きさが固定の処理系 | スタック上限のある処理系 | One term for one condition |
