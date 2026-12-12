@@ -148,6 +148,90 @@
         {
           "pattern": "問題[はに](?:あり|なり)ません",
           "message": "評価を含む言い方なので、何に影響しないのかを書いてください (スタイルガイドの Neutral wording を参照)。"
+        },
+        {
+          "pattern": "それ(?!ぞれ)|これ|その|この(?!ページ|リポジトリ)|そう(?=[しいすなで])|こう(?=[しいすな])|ここ|そこ",
+          "message": "指示語で前の内容を受けず、指すものの名詞を繰り返してください。このページ、このリポジトリは使えます (スタイルガイドの Japanese writing を参照)。",
+          "paths": [
+            "docs/techniques/turtles/"
+          ]
+        },
+        {
+          "pattern": "(?:再帰|循環)[はがも](?![らつ])|(?<!ハッシュ)計算[はがも]",
+          "message": "抽象名詞を単体で主語にせず、再帰呼び出し、ハッシュ計算のような処理か、メソッドや処理系のような主体を主語にしてください (スタイルガイドの Japanese writing を参照)。",
+          "paths": [
+            "docs/techniques/turtles/"
+          ]
+        },
+        {
+          "pattern": "(?:自分)?自身を含|を含む(?:コレクション|List|Set|Map)|が含む",
+          "message": "グラフでは「含む」ではなく「参照する」と書いてください (スタイルガイドの Japanese writing を参照)。",
+          "paths": [
+            "docs/techniques/turtles/"
+          ]
+        },
+        {
+          "pattern": "循環のコレクション",
+          "message": "「循環上のコレクション」か「循環を作るコレクション」と書いてください (スタイルガイドの Japanese writing を参照)。",
+          "paths": [
+            "docs/techniques/turtles/"
+          ]
+        },
+        {
+          "pattern": "ハッシュ値の計算",
+          "message": "「ハッシュ計算」と書いてください (スタイルガイドの Japanese writing を参照)。",
+          "paths": [
+            "docs/techniques/turtles/"
+          ]
+        },
+        {
+          "pattern": "文字列への変換|文字列に変換",
+          "message": "「文字列化」と書いてください (スタイルガイドの Japanese writing を参照)。",
+          "paths": [
+            "docs/techniques/turtles/"
+          ]
+        },
+        {
+          "pattern": "(?<!発生|[資電起根財水語光震音])源",
+          "message": "「発生源」のように書いてください (スタイルガイドの Japanese writing を参照)。",
+          "paths": [
+            "docs/techniques/turtles/"
+          ]
+        },
+        {
+          "pattern": "スタックの上限|段数",
+          "message": "「スタック上限」「再帰の深さ」と書いてください (スタイルガイドの Japanese writing を参照)。",
+          "paths": [
+            "docs/techniques/turtles/"
+          ]
+        },
+        {
+          "pattern": "長い\\s?(?:List|Set|Map|コレクション|リスト)",
+          "message": "コレクションは「要素数の多い」で書いてください (スタイルガイドの Japanese writing を参照)。",
+          "paths": [
+            "docs/techniques/turtles/"
+          ]
+        },
+        {
+          "pattern": "[た溜]め込",
+          "message": "「保持し続ける」「解放せずに確保する」と書いてください (スタイルガイドの Japanese writing を参照)。",
+          "paths": [
+            "docs/techniques/turtles/"
+          ]
+        },
+        {
+          "pattern": "中身",
+          "message": "「要素」「フィールド」のように具体的に書いてください (スタイルガイドの Japanese writing を参照)。",
+          "paths": [
+            "docs/techniques/turtles/"
+          ]
+        },
+        {
+          "pattern": "メモリ(?:が尽き|を使い切)",
+          "message": "スタックもメモリなので、「ヒープが尽きる」のように、どのメモリかを書いてください (スタイルガイドの Japanese writing を参照)。",
+          "paths": [
+            "docs/techniques/turtles/"
+          ]
         }
       ]
     },

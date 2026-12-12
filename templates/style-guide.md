@@ -110,6 +110,122 @@ The documents describe what a runtime or a payload does, not how the writer feel
 | far fewer, far smaller, far below | Drop far, or give the numbers | |
 | help, harm | What the measure stops, bounds, or affects | |
 
+## Japanese writing
+
+The rules below come from reviews of the Japanese documents. Each rule says what to do, why, and gives an example from a reviewed draft. Check every rule before a Japanese document is opened for review: the reviewer reads the Japanese text first, and a finding that a rule covers shouldn't have to be made again. The rules apply to the English documents too where the language allows it, for example in naming the subject and in the order of an explanation.
+
+The rules that a pattern can check are enforced by `banned-words` in [`.textlintrc.ja.json`](../.textlintrc.ja.json), for the paths listed in each entry's `paths` option. The documents written before these rules don't follow them yet; when a document is revised, add its path to the `paths` of every entry, and fix what the rules report. The other rules are left to review.
+
+### Name the thing instead of pointing back to it
+
+Don't refer to something in an earlier sentence or clause with a demonstrative (その, この, それ, これ, そのような, そうした, こうした, ここ, そこ, そう). Repeat the noun, or a shorter noun for the same thing. A demonstrative makes the reader search for what it points to, and in technical text the nearest candidate is often the wrong one. The exceptions are このページ and このリポジトリ, which point to nothing earlier.
+
+| Avoid | Write |
+|---|---|
+| そのペイロードは、自分自身を含む List を Map のキーにしたものです。 | 論文のペイロードは、自分自身を参照する List を `HashMap` のキーにしたものです。 |
+| そのような計算を呼び出すシリアライザでは | ハッシュ計算を呼び出すシリアライザでは |
+| その場合に影響を左右するのは、アプリケーションがそのエラーをどう扱うかです。 | サービス拒否になるかどうかは、アプリケーションが `StackOverflowError` をどう扱うかで決まります。 |
+| そのため、 | したがって、 or restructure into one sentence with ので |
+
+Checked by `banned-words`. それぞれ isn't matched.
+
+### Make a process or an actor the subject, not an abstract noun
+
+Don't make an abstract noun such as 再帰, 循環, or 計算 the bare subject of a sentence. Write the process (再帰処理, 再帰呼び出し, ハッシュ計算), or the actor that does something (メソッド, 処理系, シリアライザ, 攻撃者). A bare abstract noun hides who does what, and the reader can't tell which computation or which structure is meant.
+
+| Avoid | Write |
+|---|---|
+| 再帰は数ミリ秒でスタックの上限に達して止まります。 | 再帰呼び出しはスタック上限に達して止まります。 |
+| 循環は、ほかのペイロードの増幅器にもなります。 | 自分自身を参照するコレクションは、ほかのペイロードの処理量も増幅します。 |
+| 計算はエラーで終わります。 | ハッシュ計算はエラーで終わります。 |
+
+Checked by `banned-words` for 再帰, 循環, and 計算 followed by は, が, or も.
+
+### Say whose point of view a sentence takes
+
+Write each sentence so that the reader can tell who needs, does, or observes what it says. A sentence that only states a condition and an outcome (〜だけなら〜済みます) leaves the reader guessing whether it describes the attacker, the application, or the runtime.
+
+| Avoid | Write |
+|---|---|
+| 循環だけなら共有参照は要らず、処理も少なく済みます。 | 攻撃者は、共有参照のないペイロードで循環を作れます。重い要素がなければ、ハッシュ計算の処理量はスタック上限までの再帰呼び出しの分だけです。 |
+
+Left to review.
+
+### State the consequence, not only a difference
+
+Don't end a point with 異なる, 左右する, or 影響する alone. Say what follows from the difference for the reader. Otherwise the reader knows that something differs but not why it matters.
+
+| Avoid | Write |
+|---|---|
+| このエラーは、不正な形式のストリームに対してシリアライザが報告するエラーとは異なります。 | 不正な形式のストリームのエラーだけを捕捉するハンドラは、`StackOverflowError` を捕捉しません。 |
+
+Left to review.
+
+### Explain toward the conclusion
+
+Explain a mechanism in the order that leads to the point the section makes. Don't start from what doesn't change or from a negation when the point is what does happen.
+
+| Avoid | Write |
+|---|---|
+| 循環を長くしても、再帰が通るコレクションの数が変わるだけです。 | 循環を作るにはコレクションが1つあれば足り、オブジェクトグラフは浅いままです。それでも再帰呼び出しは、スタック上限に達するまで続きます。 |
+
+Left to review.
+
+### Explain an order with the standard terms and the figure
+
+Where the order of processing matters, name it with the standard term (深さ優先, 先に格納された要素から) and show it in the figure, for example with numbered arrows. Don't describe the order only in prose such as 書かれたとおりに再構築される.
+
+| Avoid | Write |
+|---|---|
+| 循環の最後のコレクションから最初のコレクションへの参照は書かれたとおりに再構築されるので、`r` がハッシュ値を求める時点では循環は閉じています。 | 逆直列化は参照を深さ優先で復元します。`r₂` が要素 `n₁` のハッシュ計算を呼ぶのは、`n₁` より下の参照を全て復元した後で、図の番号 4 の後方参照も復元済みです。 |
+
+Left to review. The figure rules are in [Figures and symbols](#figures-and-symbols).
+
+### Figures and symbols
+
+A figure doesn't use the same label for two nodes, even in two separate graphs: a reader who sees `r` twice can't tell which one the text means. A sentence doesn't repeat one symbol in two roles (`n` のハッシュ計算は `n` で同じ計算を呼び); name the role of the second occurrence instead (要素として自分自身のハッシュ計算を呼び出す). Arrows mean 参照する, and the text says so; where the order of processing matters, the arrows carry numbers in that order. A cycle through other nodes is described by the nodes it passes (`n₂` と `n₃` を仲介して自分自身を参照する).
+
+Left to review.
+
+### Keep runtime-specific behavior out of general statements
+
+A technique page describes the technique for every runtime. Don't state a property that depends on the runtime, such as how deep a recursion goes, what happens at the limit of the stack, or how long a payload takes, as if it held everywhere. Name the runtime (Java では), or the condition (スタックの大きさが固定の処理系では), and move the details to the runtime page.
+
+| Avoid | Write |
+|---|---|
+| 再帰は数ミリ秒でスタックの上限に達して止まり、循環を長くしても深くはなりません。 | スタック上限までの再帰の深さと、上限に達したときの動作は処理系で決まります。Java では、逆直列化は数ミリ秒で `StackOverflowError` で終わります。 |
+
+Left to review.
+
+### Lead the summary with what makes the technique a denial of service
+
+The summary opens with the effect that justifies the page: what the attacker makes the deserializer consume, and how much. A harmless baseline, such as a payload that only ends in an error, comes after it and is labeled as the baseline. A summary that presents the harmless case as the essence makes the reader ask why the technique is documented at all.
+
+The summary cites the source that defines the technique. A source that supports a derived claim is cited where the claim is made, not in the summary, because an indirect source in the summary reads as if it were about the technique.
+
+Left to review.
+
+### Terms for graphs and recursion
+
+These terms apply to the Japanese documents in addition to the table in [Japanese](#japanese).
+
+| Avoid | Use | Why |
+|---|---|---|
+| (グラフについて) 含む | 参照する | A collection refers to its elements; 含む reads as containment, which a cycle can't have. A Java collection holding an element is still 参照する in a graph |
+| 循環のコレクション | 循環上のコレクション, 循環を作るコレクション | 循環の reads as a part of an abstract notion |
+| ハッシュ値の計算 | ハッシュ計算 | Shorter, and keeps ハッシュ値 for the value |
+| 文字列への変換、文字列に変換 | 文字列化 | Shorter, and the established term |
+| (コストの) 源 | 発生源 | 源 alone is literary |
+| 再帰 (as a bare noun) | 再帰処理, 再帰呼び出し, 再帰的に | See [Make a process or an actor the subject](#make-a-process-or-an-actor-the-subject-not-an-abstract-noun) |
+| スタックの上限、スタックが許す段数 | スタック上限, スタック上限までの再帰の深さ | One term for one notion |
+| 段数 (of a recursion) | 再帰の深さ | 段 is used for the levels of a graph |
+| 長い List、長いコレクション | 要素数の多い List | A collection has a number of elements, not a length; 長い文字列 stays |
+| ため込む、溜め込む | 保持し続ける, 解放せずに確保する | Colloquial |
+| 中身 | 要素, フィールド | Vague |
+| (ヒープの意味で) メモリが尽きる | ヒープが尽きる | The stack is memory too; name which one runs out |
+
+Checked by `banned-words`, except 再帰 and 段数 in other senses, which are left to review.
+
 ## Concepts before the tool
 
 The documents explain a technique by its concepts: the shape of the object graph, the classes that serve as nodes and trampolines, and the methods that deserialization reaches. dsdos is one way to reproduce it, and its parameters are names for those concepts, not the concepts themselves. A passage that explains a mechanism through a parameter, its values, or its syntax makes the reader learn the tool to follow the technique, and it goes out of date when the tool changes.
