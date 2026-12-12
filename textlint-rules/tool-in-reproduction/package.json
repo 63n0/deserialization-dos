@@ -1,0 +1,8 @@
+{
+  "name": "textlint-rule-tool-in-reproduction",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Local textlint rule of this repository",
+  "main": "index.js",
+  "license": "MIT"
+}

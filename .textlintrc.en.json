@@ -99,6 +99,19 @@
           "message": "Avoid evaluative words; say what the measure stops, bounds or affects (see Neutral wording in the style guide)."
         }
       ]
+    },
+    "tool-in-reproduction": {
+      "params": [
+        "depth",
+        "width",
+        "count",
+        "declared-length",
+        "size",
+        "node",
+        "trampoline",
+        "cycle",
+        "marker"
+      ]
     }
   }
 }
