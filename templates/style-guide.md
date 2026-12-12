@@ -227,43 +227,11 @@ A figure doesn't use the same label for two nodes, even in two separate graphs: 
 
 Left to review.
 
-### Keep runtime-specific behavior out of general statements
-
-A technique page describes the technique for every runtime. Don't state a property that depends on the runtime, such as how deep a recursion goes, what happens at the limit of the stack, or how long a payload takes, as if it held everywhere. Name the runtime (Java では), or the condition (スタック上限のある処理系では), and move the details to the runtime page.
-
-Use one of these forms, and link to the page that has the details:
-
-- 処理系によっては〜場合があります (link to the runtime page)
-- シリアライザによっては〜ことがあります (link to the serializer page)
-- 例えば Java では〜です, 例えば `jdk` では〜です
-
-Check these claims in particular, because they are the ones that were stated generally in reviewed drafts: the kind of error at the limit of the stack, whether the thread ends, whether there is a stack trace and how large it is, which thread an exhausted heap affects, sizes in bytes and times in milliseconds, and the order in which a serializer restores references.
-
-| Avoid | Write |
-|---|---|
-| スタック上限でのエラーは、不正な形式のストリームに対してシリアライザが報告するエラーとは別の種類なので、次のことが起きます。 | 処理系によっては、スタック上限でのエラーは、…エラーとは別の種類です (Java の `StackOverflowError` など)。 |
-
-| Avoid | Write |
-|---|---|
-| 再帰は数ミリ秒でスタックの上限に達して止まり、循環を長くしても深くはなりません。 | スタック上限までの再帰の深さと、上限に達したときの動作は処理系で決まります。Java では、逆直列化は数ミリ秒で `StackOverflowError` で終わります。 |
-
-Left to review.
-
-### Give a quantity its measurement and its baseline
-
-Don't write a quantity without a basis (数 KB, 数秒), or modifiers that cancel each other (小さい重い要素). Give the measured value with its unit, and the baseline that makes it large or small: 1,003 B のペイロードで 16.8 s (循環のない同じグラフでは 88 ms). A relative phrase with its basis stated (要素数 1,000 程度の小さい List) is fine.
-
-A general statement doesn't carry the numbers of one measurement, because they read as if they held everywhere. State the general claim with an approximate magnitude, then give the measurement in the next sentence, introduced as one (実際、Java で計測した結果、…), or in a table.
-
-| Avoid | Write |
-|---|---|
-| ペイロードは少ない処理量と数バイトの入力で… | 逆直列化は、スタック上限までの再帰呼び出しだけを行ってエラーで終わります。 (with the measured size on the runtime page) |
-| 最初は小さい重い要素で試します。 | 最初は要素数の少ない List で試します。 |
-| Java では、約 100 バイトのペイロードで、逆直列化は 14～51 ms でエラーで終わります。 | 攻撃者は、100 B 程度の小さいペイロードでも、逆直列化をエラーで終わらせられます。実際、Java で 79 B と 112 B の最小のペイロードを計測した結果、`readObject` は 51 ms 以内に `StackOverflowError` を投げました。 |
+### Write units as symbols
 
 Write units as symbols, separated from the number by a space: B, KB, MB (powers of 1,000), KiB, MiB (powers of 1,024), ms, s. Use KB or KiB according to how the value was counted. Don't spell units out in katakana or kanji (バイト, キロバイト, ミリ秒, 秒), because 数 and a spelled-out unit invite an estimate without a basis, and the symbol form can't be estimated that way.
 
-Checked by `banned-words` for spelled-out units after a number or 数 (100 バイト, 数キロバイト, 14 秒) and for 数 before a unit symbol (数 KB, 数十 ms). Whether a general statement carries measured numbers is left to review.
+Checked by `banned-words` for spelled-out units after a number or 数 (100 バイト, 数キロバイト, 14 秒).
 
 ### Don't repeat a verb in adjacent sentences
 
@@ -272,14 +240,6 @@ Don't end two adjacent sentences or clauses in a paragraph with the same verb. M
 | Avoid | Write |
 |---|---|
 | 矢印は参照を表し、番号は…順序を表します。 | 矢印は参照を、番号は…順序を表します。 |
-
-Left to review.
-
-### Lead the summary with what makes the technique a denial of service
-
-The summary opens with the effect that justifies the page: what the attacker makes the deserializer consume, and how much. A harmless baseline, such as a payload that only ends in an error, comes after it and is labeled as the baseline. A summary that presents the harmless case as the essence makes the reader ask why the technique is documented at all.
-
-The summary cites the source that defines the technique. A source that supports a derived claim is cited where the claim is made, not in the summary, because an indirect source in the summary reads as if it were about the technique.
 
 Left to review.
 
@@ -318,7 +278,51 @@ Checked by `banned-words`, including 重い, except 再帰, 段数, 深さ, 記�
 
 ## Technical content
 
-These rules are about what a page claims rather than how it is written. They are kept here so that a reviewer without context sees them; they may move to a separate technical review later.
+These rules are about what a page claims and how its content is organized, rather than how its sentences are written. They apply to both languages; the examples come from reviews of the Japanese documents. They are kept in this guide so that a reviewer without context sees them; they may move to a separate technical review later.
+
+### Lead the summary with what makes the technique a denial of service
+
+The summary opens with the effect that justifies the page: what the attacker makes the deserializer consume, and how much. A harmless baseline, such as a payload that only ends in an error, comes after it and is labeled as the baseline. A summary that presents the harmless case as the essence makes the reader ask why the technique is documented at all.
+
+The summary cites the source that defines the technique. A source that supports a derived claim is cited where the claim is made, not in the summary, because an indirect source in the summary reads as if it were about the technique.
+
+Left to review.
+
+### Keep runtime-specific behavior out of general statements
+
+A technique page describes the technique for every runtime. Don't state a property that depends on the runtime, such as how deep a recursion goes, what happens at the limit of the stack, or how long a payload takes, as if it held everywhere. Name the runtime (Java では), or the condition (スタック上限のある処理系では), and move the details to the runtime page.
+
+Use one of these forms, and link to the page that has the details:
+
+- 処理系によっては〜場合があります (link to the runtime page)
+- シリアライザによっては〜ことがあります (link to the serializer page)
+- 例えば Java では〜です, 例えば `jdk` では〜です
+
+Check these claims in particular, because they are the ones that were stated generally in reviewed drafts: the kind of error at the limit of the stack, whether the thread ends, whether there is a stack trace and how large it is, which thread an exhausted heap affects, sizes in bytes and times in milliseconds, and the order in which a serializer restores references.
+
+| Avoid | Write |
+|---|---|
+| スタック上限でのエラーは、不正な形式のストリームに対してシリアライザが報告するエラーとは別の種類なので、次のことが起きます。 | 処理系によっては、スタック上限でのエラーは、…エラーとは別の種類です (Java の `StackOverflowError` など)。 |
+
+| Avoid | Write |
+|---|---|
+| 再帰は数ミリ秒でスタックの上限に達して止まり、循環を長くしても深くはなりません。 | スタック上限までの再帰の深さと、上限に達したときの動作は処理系で決まります。実際、Java で計測した結果、逆直列化は 51 ms 以内に `StackOverflowError` で終わりました。 |
+
+Left to review.
+
+### Give a quantity its measurement and its baseline
+
+Don't write a quantity without a basis (数 KB, 数秒), or modifiers that cancel each other (小さい重い要素). Give the measured value with its unit, and the baseline that makes it large or small: 1,003 B のペイロードで 16.8 s (循環のない同じグラフでは 88 ms). A relative phrase with its basis stated (要素数 1,000 程度の小さい List) is fine.
+
+A general statement doesn't carry the numbers of one measurement, because they read as if they held everywhere. State the general claim with an approximate magnitude, then give the measurement in the next sentence, introduced as one (実際、Java で計測した結果、…), or in a table.
+
+| Avoid | Write |
+|---|---|
+| ペイロードは少ない処理量と数バイトの入力で… | 逆直列化は、スタック上限までの再帰呼び出しだけを行ってエラーで終わります。 (with the measured size on the runtime page) |
+| 最初は小さい重い要素で試します。 | 最初は要素数の少ない List で試します。 |
+| Java では、約 100 バイトのペイロードで、逆直列化は 14～51 ms でエラーで終わります。 | 攻撃者は、100 B 程度の小さいペイロードでも、逆直列化をエラーで終わらせられます。実際、Java で 79 B と 112 B の最小のペイロードを計測した結果、`readObject` は 51 ms 以内に `StackOverflowError` を投げました。 |
+
+Checked by `banned-words` for 数 before a unit (数キロバイト, 数 KB, 数十 ms), together with the unit rule in [Write units as symbols](#write-units-as-symbols). Whether a general statement carries measured numbers is left to review.
 
 ### Base a detection on a comparison that changes one thing
 
@@ -330,7 +334,7 @@ When a black-box test draws a conclusion, compare payloads that differ only in t
 
 Left to review.
 
-## Concepts before the tool
+### Concepts before the tool
 
 The documents explain a technique by its concepts: the shape of the object graph, the classes that serve as nodes and trampolines, and the methods that deserialization reaches. dsdos is one way to reproduce it, and its parameters are names for those concepts, not the concepts themselves. A passage that explains a mechanism through a parameter, its values, or its syntax makes the reader learn the tool to follow the technique, and it goes out of date when the tool changes.
 
