@@ -172,7 +172,7 @@
         },
         {
           "pattern": "循環のコレクション",
-          "message": "「循環上のコレクション」か「循環を作るコレクション」と書いてください (スタイルガイドの Japanese writing を参照)。",
+          "message": "「循環経路上のコレクション」か「循環を作るコレクション」と書いてください (スタイルガイドの Japanese writing を参照)。",
           "paths": [
             "docs/techniques/turtles/"
           ]
