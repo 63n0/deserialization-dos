@@ -24,7 +24,8 @@ Link to the serializer document, e.g. [jdk](../../../runtimes/java/jdk.md).
 ## Reproduction
 
 <!--
-Keep it short: the dsdos commands and the lab to use.
+Keep it short: the dsdos commands and the lab to use. This is the only section that names
+dsdos parameters; map each to the concept the sections above explain.
 
     ./dsdos <runtime> generate <runtime>/<serializer>/<technique> --param ... --out payload.bin
     ./dsdos <runtime> test <runtime>/<serializer>/<technique> --param ...
@@ -38,7 +39,8 @@ Lab: [<lab>](../../../../labs/<runtime>/<lab>/README.md)
 
 ### Observed results
 
-<!-- Results of `test` for a range of parameters, and the environment they were observed in. -->
+<!-- Results of `test` for a range of graphs, and the environment they were observed in. Describe
+the graph that was measured (classes, width, depth), not the command line that produced it. -->
 
 ## Mitigation
 

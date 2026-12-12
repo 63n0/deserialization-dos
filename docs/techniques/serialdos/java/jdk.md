@@ -36,7 +36,7 @@ java.io.ObjectInputStream.readObject(...)
 
 The trampolines are the sets `HashSet` and `LinkedHashSet` and the maps `HashMap`, `LinkedHashMap`, `Hashtable`, `Properties`, and `ConcurrentHashMap`. From Java 9, `ImmutableCollections$SetN` and `ImmutableCollections$MapN` are trampolines too: they are written as `java.util.CollSer`, whose `readResolve` creates them anew from their elements. With a map, the nodes are its keys. A class that holds one of these in a field is a trampoline as well, because `ObjectInputStream` rebuilds the field, and runs its `readObject`, while it reads that class. The [`jdk` page](../../../runtimes/java/jdk.md#collections) lists which collections hash, compare, or test equality during deserialization.
 
-The node and trampoline classes that dsdos offers ([dsdos for Java](../../../../tools/java/README.md#parameters-of-javajdkserialdos)) deserialize and recurse in every pair on Java 8, 11, 17, 21, and 25. The choice matters mainly for [class allowlists](#restricting-the-classes). It also changes the cost by a constant factor: hash-based nodes hash their own elements while they are rebuilt, and list nodes don't.
+In tests on Java 8, 11, 17, 21, and 25, every pair of the six node classes and the six trampolines in [Observed results](#observed-results) deserialized and recursed. The choice matters mainly for [class allowlists](#restricting-the-classes). It also changes the cost by a constant factor: hash-based nodes hash their own elements while they are rebuilt, and list nodes don't.
 
 ### Writing the payload
 
@@ -106,7 +106,7 @@ Larger widths, with `HashSet` nodes and trampoline:
 | 16 | 7 | 10,067 | 1,659 | completed | 4,418 |
 | 16 | 8 | 11,669 | 1,930 | timeout | > 60,000 |
 
-With a cycle (`cycle=self`), `HashSet` trampoline. Each pair of rows compares the same graph with and without the cycle:
+With the collection that contains itself ([Amplification with a cycle](README.md#amplification-with-a-cycle)) and a `HashSet` trampoline. Each pair of rows compares the same graph with and without the cycle:
 
 | node | width | depth | cycle | payload (bytes) | outcome | time (ms) |
 |---|---:|---:|---|---:|---|---:|

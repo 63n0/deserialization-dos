@@ -163,6 +163,19 @@
     },
     "joyo-kanji": true,
     "@textlint-ja/no-synonyms": true,
-    "dearu-style": true
+    "dearu-style": true,
+    "tool-in-reproduction": {
+      "params": [
+        "depth",
+        "width",
+        "count",
+        "declared-length",
+        "size",
+        "node",
+        "trampoline",
+        "cycle",
+        "marker"
+      ]
+    }
   }
 }
