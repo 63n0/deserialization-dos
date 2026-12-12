@@ -110,6 +110,22 @@ The documents describe what a runtime or a payload does, not how the writer feel
 | far fewer, far smaller, far below | Drop far, or give the numbers | |
 | help, harm | What the measure stops, bounds, or affects | |
 
+## Concepts before the tool
+
+The documents explain a technique by its concepts: the shape of the object graph, the classes that serve as nodes and trampolines, and the methods that deserialization reaches. dsdos is one way to reproduce it, and its parameters are names for those concepts, not the concepts themselves. A passage that explains a mechanism through a parameter, its values, or its syntax makes the reader learn the tool to follow the technique, and it goes out of date when the tool changes.
+
+So a section other than Reproduction names the concept and the classes, and doesn't name a dsdos parameter, a value of one, or the syntax that combines them. Reproduction gives the `generate` and `test` commands and maps the parameters to the concepts that the earlier sections explain, linking to the tool's README for the rest. Elsewhere, a document can say in a separate sentence that dsdos offers a choice, with a link, after the concept has been explained. The same applies to the measurements under Impact: describe the graph that was measured, not the command line that produced it.
+
+| Avoid | Use instead |
+|---|---|
+| The path is the chain given as the `trampoline` parameter: comma-separated `method:gadget` links | The path is a chain of classes: a class whose deserialization calls `toString()` on the node, reached from a class whose deserialization compares two objects |
+| `trampoline` パラメータが与えるクラスの連鎖 | 逆直列化の途中で〜を呼ぶクラスの連鎖 |
+| With a cycle (`cycle=self`) | With the collection that contains itself |
+| a list of `count` references | a list of many references to the same object |
+| The `badattribute` gadget | `BadAttributeValueExpException` |
+
+The local rule `tool-in-reproduction` checks this in `docs/`. Outside a section titled Reproduction (再現), it reports a code span that holds a `--param` option, an assignment to a parameter of the vocabulary in [`tools/SPEC.md`](../tools/SPEC.md#parameter-vocabulary) such as `depth=26`, a chain of `method:gadget` links, or a code span directly followed by parameter (パラメータ). It can't tell when a plain word or the value of a choice, such as `count` or `tostring`, refers to dsdos, so those are left to review. The vocabulary in the rule's options follows the SPEC; add a name to both in the same change.
+
 ## Google developer documentation style guide
 
 The English documents follow the Google developer documentation style guide for spelling, word choice, and punctuation. The table lists the rules that textlint checks and where each is configured.

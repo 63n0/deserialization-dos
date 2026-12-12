@@ -19,27 +19,27 @@ The [requirements](../README.md#requirements) are met as follows:
 
 ### Trampolines
 
-A payload reaches the top node's `toString()` through a chain of classes, given as the `trampoline` parameter: comma-separated `method:gadget` links written primary first, so that the chain can be shaped to the classes a target admits. The first link is the `tostring` gadget, whose reached method is the node's `toString()`; every gadget but `badattribute` is reached by one `equals` trigger link that calls it. A chain must begin with a `tostring` link, because `toString()` is the method the technique needs. The loose form names only the method and fills in the defaults, so `tostring` resolves to `tostring:xstring,equals:jcomponent`; the detailed form pins each gadget, as in `tostring:uidefaults,equals:hashmap`. The gadgets follow the GadgetBuilder catalog of toString and equality trampolines [[5]](#references). The chains differ in whether the computation of [SerialDOS](../../serialdos/README.md) runs first (see [Choosing the trampoline](../README.md#choosing-the-trampoline)): `jcomponent` and `badattribute` never hash the node, while the map triggers hash it, as does the `uidefaults` gadget.
+A payload reaches the top node's `toString()` through a chain of classes. One class reaches `toString()` on the node; unless it reaches it on its own, a second class, whose deserialization compares two objects, calls the first. `BadAttributeValueExpException` reaches the node's `toString()` directly from its own `readObject`; the other classes reach it through an equality test that a comparing class triggers. Which classes the payload combines decides whether the computation of [SerialDOS](../../serialdos/README.md) runs first (see [Choosing the trampoline](../README.md#choosing-the-trampoline)). A `JComponent` and `BadAttributeValueExpException` never hash the node, while a colliding pair of maps hashes it, as does a lookup in `UIDefaults$TextAndMnemonicHashMap`. dsdos builds these chains of classes; [Reproduction](#reproduction) gives its commands. The classes follow the GadgetBuilder catalog of toString and equality trampolines [[5]](#references).
 
-The `tostring` gadgets reach the node's `toString()`: three compare it against another object, and `badattribute` converts it directly.
+The following classes reach the node's `toString()`: three compare it against another object, and `BadAttributeValueExpException` converts it directly.
 
-**`badattribute`** converts the node directly and takes no trigger link. `BadAttributeValueExpException.readObject` calls `val.toString()` on a non-string `val` when no security manager is set, which reaches the top node's `toString()` without an equality test and without hashing the node, so any node works. JDK-8019292 replaced that call with a string built from the identity hash code, so the gadget reaches `toString()` only before the change: in tests on Java 8 and 11, but not on Java 17 and later, where `val` is declared as a `String` [[6]](#references). dsdos builds the payload only where the runtime still declares `val` as `Object`, and reports a usage error otherwise.
+**`BadAttributeValueExpException`** converts the node directly, with no comparing class. Its `readObject` calls `val.toString()` on a non-string `val` when no security manager is set, which reaches the top node's `toString()` without an equality test and without hashing the node, so any node works. JDK-8019292 replaced that call with a string built from the identity hash code, so it reaches `toString()` only before the change: in tests on Java 8 and 11, but not on Java 17 and later, where `val` is declared as a `String` [[6]](#references). dsdos builds the payload only where the runtime still declares `val` as `Object`, and reports a usage error otherwise.
 
-**`xstring`** compares with `XString.equals(Object)` of the `java.xml` module (`com.sun.org.apache.xpath.internal.objects.XString`), which returns `str().equals(obj.toString())` and so calls the other object's `toString()` [[3]](#references).
+**`XString`** of the `java.xml` module (`com.sun.org.apache.xpath.internal.objects.XString`) compares with `XString.equals(Object)`, which returns `str().equals(obj.toString())` and so calls the other object's `toString()` [[3]](#references).
 
-**`xstringforfsb`** uses `XStringForFSB`, a subclass of `XString` in the same package, whose `equals()` is the same [[3]](#references). It has no constructor that takes a string, so dsdos allocates it without a constructor and sets its string-cache field directly.
+**`XStringForFSB`**, a subclass of `XString` in the same package, has the same `equals()` [[3]](#references). It has no constructor that takes a string, so dsdos allocates it without a constructor and sets its string-cache field directly.
 
-**`uidefaults`** makes the top node a key in a plain `HashMap` and compares it with a `UIDefaults$TextAndMnemonicHashMap`, whose `get(Object)` calls `key.toString()` on a key it doesn't hold [[7]](#references). The comparison looks the node up, so this gadget hashes the node, and an `ArrayDeque` node avoids SerialDOS as under the map triggers.
+**`UIDefaults$TextAndMnemonicHashMap`** is a map whose `get(Object)` calls `key.toString()` on a key it doesn't hold [[7]](#references). The payload makes the top node a key in a plain `HashMap` and compares that map with this one, so the lookup reaches the node's `toString()`. The lookup hashes the node, and an `ArrayDeque` node avoids SerialDOS as under a colliding pair of maps.
 
-The `equals` triggers call a `tostring` gadget during deserialization by comparing a pair of objects with `equals()`. A trigger is needed for every gadget but `badattribute`, and the default trigger is `jcomponent`.
+The classes that compare two objects call one of the preceding classes during deserialization by comparing a pair of objects with `equals()`. A comparing class is needed for every class but `BadAttributeValueExpException`.
 
-**`jcomponent`** stores its client properties in a `javax.swing.ArrayTable`. Its `writeObject` and `readObject` put each key-value pair into the table, and `ArrayTable`, while it holds fewer than eight keys, compares a new key with the keys already present by `equals()` alone, without hashing them [[4]](#references). A `JPanel` thus compares its two client properties with `equals()` during deserialization, and the table computes no hash code. Any node works, except that the `uidefaults` gadget hashes the node in its own lookup.
+**`JComponent`** stores its client properties in a `javax.swing.ArrayTable`. Its `writeObject` and `readObject` put each key-value pair into the table, and `ArrayTable`, while it holds fewer than eight keys, compares a new key with the keys already present by `equals()` alone, without hashing them [[4]](#references). A `JPanel` thus compares its two client properties with `equals()` during deserialization, and the table computes no hash code. Any node works, except that `UIDefaults$TextAndMnemonicHashMap` hashes the node in its own lookup.
 
-**`hashmap`, `hashtable`, and `concurrenthashmap`** each hold two inner `HashMap`s whose hash codes collide, so that rebuilding the outer map compares them with `AbstractMap.equals`. Rebuilding the outer map first hashes the two inner maps, and their hash codes include the hash code of the top node, so a node whose `hashCode()` is child-recursive runs SerialDOS first. With an `ArrayDeque` node, whose `hashCode()` is the identity hash code of `Object`, hashing the top node is a single identity hash code and only the string conversion visits the graph.
+**`HashMap`, `Hashtable`, and `ConcurrentHashMap`** each hold two inner `HashMap`s whose hash codes collide, so that rebuilding the outer map compares them with `AbstractMap.equals`. Rebuilding the outer map first hashes the two inner maps, and their hash codes include the hash code of the top node, so a node whose `hashCode()` is child-recursive runs SerialDOS first. With an `ArrayDeque` node, whose `hashCode()` is the identity hash code of `Object`, hashing the top node is a single identity hash code and only the string conversion visits the graph.
 
 ### Writing the payload
 
-The graph from [Pufferfish on Java](README.md#building-the-graph) is written with `new ObjectOutputStream(out).writeObject(root)`, where `root` is the head of the chain. For the `jcomponent` trigger, the payload is written so that the serialization of the panel itself doesn't convert the graph. `ArrayTable.writeArrayTable` looks up each value with `get()`, which calls the same `equals()`, so the generator writes a placeholder in place of the top node and substitutes the top node through `ObjectOutputStream.replaceObject`. The written stream holds the full graph; only the writing avoids the conversion.
+The graph from [Pufferfish on Java](README.md#building-the-graph) is written with `new ObjectOutputStream(out).writeObject(root)`, where `root` is the head of the chain. Where a `JComponent` triggers the comparison, the payload is written so that the serialization of the panel itself doesn't convert the graph. `ArrayTable.writeArrayTable` looks up each value with `get()`, which calls the same `equals()`, so the generator writes a placeholder in place of the top node and substitutes the top node through `ObjectOutputStream.replaceObject`. The written stream holds the full graph; only the writing avoids the conversion.
 
 ## Reproduction
 
@@ -64,7 +64,7 @@ Deserializing the payload builds a string whose size grows as $w^n$ for width $w
 
 All results are from `test` on OpenJDK 21.0.13 (Temurin), in a container limited to one CPU (Intel Xeon @ 2.30 GHz) and 2 GiB of memory, with the default heap limit of `test`, 512 MiB. Times are measured around `readObject`. "Peak memory" is the peak resident set size of the deserializing process.
 
-The default chain, `jcomponent` trigger and `xstring` gadget, with `ArrayDeque` nodes and width 2:
+The default chain, a `JComponent` reaching an `XString`, with `ArrayDeque` nodes and width 2:
 
 | depth | payload (bytes) | outcome | time (ms) | peak memory (MiB) |
 |---:|---:|---|---:|---:|
@@ -76,28 +76,28 @@ The default chain, `jcomponent` trigger and `xstring` gadget, with `ArrayDeque` 
 
 Each level doubles the result, so the memory doubles with it until the allocation fails: depth 24 completed with a peak of 570 MiB, and depth 26 ran out of heap. The payload grows by about 80 bytes per level.
 
-The `equals` triggers with the default `xstring` gadget, with `ArrayDeque` nodes and width 2, at depth 28 (all 512 MiB heap):
+The comparing classes, each reaching an `XString`, with `ArrayDeque` nodes and width 2, at depth 28 (all 512 MiB heap):
 
-| trigger | outcome | time (ms) |
+| comparing class | outcome | time (ms) |
 |---|---|---:|
-| `jcomponent` | `OutOfMemoryError` | 5,240 |
-| `hashmap` | `OutOfMemoryError` | 4,842 |
-| `hashtable` | `OutOfMemoryError` | 4,465 |
-| `concurrenthashmap` | `OutOfMemoryError` | 4,867 |
+| `JComponent` | `OutOfMemoryError` | 5,240 |
+| `HashMap` | `OutOfMemoryError` | 4,842 |
+| `Hashtable` | `OutOfMemoryError` | 4,465 |
+| `ConcurrentHashMap` | `OutOfMemoryError` | 4,867 |
 
-The three `tostring` gadgets that compare against another object, under the `jcomponent` trigger, with the same graph:
+The three classes that reach `toString()` by comparison, each triggered by a `JComponent`, with the same graph:
 
-| gadget | outcome | time (ms) |
+| class | outcome | time (ms) |
 |---|---|---:|
-| `xstring` | `OutOfMemoryError` | 5,240 |
-| `xstringforfsb` | `OutOfMemoryError` | 3,999 |
-| `uidefaults` | `OutOfMemoryError` | 3,955 |
+| `XString` | `OutOfMemoryError` | 5,240 |
+| `XStringForFSB` | `OutOfMemoryError` | 3,999 |
+| `UIDefaults$TextAndMnemonicHashMap` | `OutOfMemoryError` | 3,955 |
 
-With a node whose `hashCode()` is child-recursive, the map triggers run [SerialDOS](../../serialdos/java/jdk.md) first. With `HashSet` nodes and the `hashmap` trigger, depth 30 spent the time hashing: it reached `OutOfMemoryError` after 85 seconds, and depth 34 didn't finish hashing within 120 seconds. With `ArrayDeque` nodes, the same `hashmap` trigger reached `OutOfMemoryError` in 4.8 seconds at depth 30, because the top node's hash code is a single identity hash code. The `jcomponent` trigger computes no hash code, so `HashSet` nodes exhaust the heap there as well, after converting the graph.
+With a node whose `hashCode()` is child-recursive, a colliding pair of maps runs [SerialDOS](../../serialdos/java/jdk.md) first. With `HashSet` nodes and a `HashMap`, depth 30 spent the time hashing: it reached `OutOfMemoryError` after 85 seconds, and depth 34 didn't finish hashing within 120 seconds. With `ArrayDeque` nodes, the same `HashMap` reached `OutOfMemoryError` in 4.8 seconds at depth 30, because the top node's hash code is a single identity hash code. A `JComponent` computes no hash code, so `HashSet` nodes exhaust the heap there as well, after converting the graph.
 
-Java 8u462, 11.0.28, 17.0.16, and 25.0.1 also ended in `OutOfMemoryError` at depth 28 with the `ArrayDeque` node, for both the `jcomponent` and the `concurrenthashmap` trigger. Java 8, 11, and 17 took 2.1 to 2.4 seconds, and Java 25 took 4.6 to 4.7 seconds.
+Java 8u462, 11.0.28, 17.0.16, and 25.0.1 also ended in `OutOfMemoryError` at depth 28 with the `ArrayDeque` node, for both a `JComponent` and a `ConcurrentHashMap`. Java 8, 11, and 17 took 2.1 to 2.4 seconds, and Java 25 took 4.6 to 4.7 seconds.
 
-The `badattribute` gadget reaches `toString()` directly, so it exhausts the heap with any node. The same depth-28 `ArrayDeque` graph reached `OutOfMemoryError` in 2.4 seconds on Java 8 and 2.7 seconds on Java 11. On Java 17 and later, where `BadAttributeValueExpException.val` is a `String`, dsdos reports a usage error for this chain instead.
+`BadAttributeValueExpException` reaches `toString()` directly, so it exhausts the heap with any node. The same depth-28 `ArrayDeque` graph reached `OutOfMemoryError` in 2.4 seconds on Java 8 and 2.7 seconds on Java 11. On Java 17 and later, where `BadAttributeValueExpException.val` is a `String`, dsdos reports a usage error for that chain instead.
 
 ## Mitigation
 
@@ -120,7 +120,7 @@ Deserializing in a separate process that is terminated at a time and memory limi
 A class allowlist with [`ObjectInputFilter`](../../../runtimes/java/jdk.md#type-validation) stops the payload only if it admits no pair of a node and a trampoline, as for [SerialDOS](../../serialdos/java/jdk.md#restricting-the-classes). For Pufferfish the trampoline classes are those of one of the preceding chains:
 
 - `javax.management.BadAttributeValueExpException` on its own;
-- A `tostring` gadget (`com.sun.org.apache.xpath.internal.objects.XString`, its subclass `XStringForFSB`, or `javax.swing.UIDefaults$TextAndMnemonicHashMap`) with a trigger (`javax.swing.JComponent` through `javax.swing.ArrayTable`, or a hash-based map).
+- A string-converting class (`com.sun.org.apache.xpath.internal.objects.XString`, `XStringForFSB`, or `javax.swing.UIDefaults$TextAndMnemonicHashMap`) with a comparing class (`javax.swing.JComponent` through `javax.swing.ArrayTable`, or a hash-based map).
 
 An allowlist that admits one such chain and a node with a content-based `toString()` admits the payload. Blocking one chain, for example by not admitting `XString`, doesn't stop the technique, because another chain to `toString()`, through a different class from the application or a library on the class path, can replace it. As with SerialDOS, the allowlist stops the technique only when it admits no node whose string conversion depends on its contents, or no trampoline that reaches string conversion.
 
