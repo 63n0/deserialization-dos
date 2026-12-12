@@ -54,7 +54,7 @@ self.add(self);
 - **SerialDOS のグラフ (`hashCode()`)**：約 1 KB (870～1,003 B) のペイロードで 4.7～16.8 s 掛かる。循環のない同じグラフは 41～88 ms で終わる ([Java における SerialDOS](../../serialdos/java/README.ja.md#循環による増幅)を参照)
 - **長い文字列 (`toString()`)**：ヒープの使用量が増幅される。各再帰呼び出しは、作った文字列を再帰呼び出しが終了するまで保持し続ける。再現では、ヒープがスタック上限より先に尽きた
 
-`toString()` の実装には、自分自身を指す要素を特別扱いするものが多くあります。例えば `AbstractCollection.toString()` は、自身を指す要素を `(this Collection)` と書きます[[9]](#参考文献)。自身を指す要素を検査しない `CopyOnWriteArrayList`[[10]](#参考文献) や、ほかのコレクションを経由する循環では、自身への参照より前に長い文字列を参照すると、`toString()` は長い文字列を保持したまま再帰呼び出しを続け、ヒープを使い切ります。再現では、どちらも 0.1～0.3 s で `OutOfMemoryError` になりました。
+`toString()` の実装には、自分自身を指す要素を特別扱いするものが多くあります。例えば `AbstractCollection.toString()` は、自身を指す要素を `(this Collection)` と書きます[[9]](#参考文献)。`CopyOnWriteArrayList` は、自身を指す要素を検査しません[[10]](#参考文献)。`CopyOnWriteArrayList` を使うか、ほかのコレクションを経由して自身に戻るグラフで、コレクションが自身への参照より前に長い文字列を参照するとします。`toString()` は、長い文字列を保持したまま再帰呼び出しを続けます。結果として、ヒープが尽きます。再現では、どちらも 0.1～0.3 s で `OutOfMemoryError` になりました。
 
 `toString()` の測定では、`toString()` を直接呼んでいます。逆直列化の途中で `toString()` を呼ぶクラスは、`toString()` のトランポリンになります。
 
