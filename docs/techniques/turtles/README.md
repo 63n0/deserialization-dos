@@ -36,7 +36,7 @@ In the following figure, the node `m` refers to a list `a` with many elements be
 
 In general, the work is the work of processing the amplified subgraph once, times the depth of recursion up to the stack limit. The number of repetitions is set by that depth, so the attacker increases the work without making the payload larger. On some runtimes, the depth of recursion up to the stack limit reaches about ten thousand. Measured on Java with a list of a million elements as the amplified subgraph, the deserialization took about 10,000 to 30,000 times as long as processing the list once (see [Java](java/README.md#amplification)).
 
-The paper doesn't discuss amplified subgraphs. The growth of the work through an amplified subgraph can be derived from two published observations. The first is that the hash code computation of a collection that refers to itself recurses until it reaches the stack limit [[1]](#references) [[2]](#references). The second, as Trail of Bits and others point out, is that the work that each recursive call does adds up until the stack limit is reached. If a method gets heap memory at each recursive call without freeing it, the heap can run out before the stack limit is reached [[4]](#references).
+The paper doesn't discuss amplified subgraphs. The growth of the work through an amplified subgraph can be derived from two published observations. The first is that the hash code computation of a collection that refers to itself recurses until it reaches the stack limit [[1]](#references) [[2]](#references). The second, as Trail of Bits and others point out, is that the work that each recursive call does adds up until the stack limit is reached [[4]](#references). If a method gets heap memory at each recursive call without freeing it, the heap can run out before the stack limit is reached [[4]](#references).
 
 Amplified subgraphs whose processing takes much work include the following:
 
@@ -52,7 +52,7 @@ Turtles all the way down needs three things: a child-recursive method, a trampol
 
 The object graph needs a path of references that leads from an object back to the same object. The reference that leads back to the first node points to a node that the serializer hasn't finished reading. So the serializer has to restore references to objects under reconstruction. A serializer that allows no references and writes out the same object in full at every occurrence can't express a cycle.
 
-The trampoline has to lie outside the cycle. Suppose that the serializer reads the stream from the start and that the trampoline lies on the cycle. When the trampoline calls the hash code computation of its elements, the reference back to the first node hasn't been restored yet. The hash code computation that the trampoline calls ends without coming back to itself. A trampoline outside the cycle calls the hash code computation after the reference back to the first node has been restored.
+The trampoline has to lie outside the cycle. Suppose that the serializer reads the stream from the start and that the trampoline lies on the cycle. When the trampoline calls the hash code computation of an element, that element hasn't been added to the trampoline yet. The hash code computation that the trampoline calls comes back to the trampoline but can't go on to that element, and ends. A trampoline outside the cycle calls the hash code computation after all the references on the cycle have been restored.
 
 ### Child-recursive method
 
@@ -118,7 +118,7 @@ Each measure acts on the following. For the measures shared with SerialDOS, only
 
 ### Not deserializing untrusted data
 
-If untrusted data isn't deserialized with an object-graph serializer, Turtles all the way down can't occur. The other problems of insecure deserialization go away at the same time (see also [SerialDOS](../serialdos/README.md#not-deserializing-untrusted-data)). A data interchange format that the application reads into types it specifies can't express a cycle of references.
+If untrusted data isn't deserialized with an object-graph serializer, Turtles all the way down can't occur. The other problems of insecure deserialization go away at the same time (see also [SerialDOS](../serialdos/README.md#not-deserializing-untrusted-data)). A data interchange format with no means to express references to objects can't express a cycle of references.
 
 ### Guarding child-recursive methods against cycles
 

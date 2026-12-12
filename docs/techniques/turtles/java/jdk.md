@@ -24,7 +24,7 @@ The trampolines are the same as for [SerialDOS with jdk](../../serialdos/java/jd
 - Nodes: `HashSet`, `LinkedHashSet`, `ArrayList`, `LinkedList`, `Vector`, `CopyOnWriteArrayList`
 - Trampolines: `HashSet`, `LinkedHashSet`, `HashMap`, `LinkedHashMap`, `Hashtable`, `ConcurrentHashMap`
 
-The trampoline has to lie outside the cycle of references. `ObjectInputStream` restores references depth-first, and gives each collection on the cycle to the collection that refers to it only after reading it completely. A hash-based collection on the cycle computes the hash code of the collection it refers to before the reference back to the first node has been read. That reference doesn't exist yet, so the hash code computation ends. The trampoline computes the hash code of the first collection after the reference back to the first node has been read. In a test on Java 21, a `HashSet` that held an `ArrayList` that held the `HashSet` deserialized without an error, and so did a `HashSet` that held itself. In both, the cycle passes through the trampoline, which is still empty when its elements are hashed.
+The trampoline has to lie outside the cycle of references. `ObjectInputStream` restores references depth-first, and a hash-based collection puts each element into its hash table as soon as it has read the element. When a hash-based collection on the cycle computes the hash code of an element, the collection that was started first on the cycle has no elements yet, so the hash code computation ends. The trampoline computes the hash code of the first collection after all the references on the cycle have been read. In a test on Java 21, a `HashSet` that held an `ArrayList` that held the `HashSet` deserialized without an error, and so did a `HashSet` that held itself. In both, the cycle passes through the trampoline, which is still empty when its elements are hashed.
 
 ### Writing the payload
 
@@ -64,7 +64,7 @@ An `ArrayList` or a `HashSet` cycle under a `HashSet` trampoline, on OpenJDK 21.
 | `ArrayList` | 100 | 1,795 | 104 | `StackOverflowError` | 27 |
 | `HashSet` | 1 | 79 | 4 | `StackOverflowError` | 31 |
 
-The other versions gave the same outcome for `ArrayList` and `HashSet` cycles of 1 and 100 nodes, in 14 to 51 ms. They were Java 8u514, 11.0.33, 17.0.21, and 25.0.5. Over all 36 pairs of node and trampoline classes on Java 21, the time was between 23 and 41 ms. The payload was largest with a `ConcurrentHashMap` trampoline, at 1,054 to 1,172 bytes. Its serialized form contains segments and locks for compatibility [[4]](#references).
+The other versions gave the same outcome for `ArrayList` and `HashSet` cycles of 1 and 100 nodes, in 14 to 51 ms. They were Java 8u514, 11.0.33, 17.0.21, and 25.0.5. Over all 36 pairs of node and trampoline classes on Java 21, the time was between 23 and 41 ms. The payload was largest with `ConcurrentHashMap` as the trampoline, at 1,054 to 1,172 bytes. Its serialized form contains segments and locks for compatibility [[4]](#references).
 
 With the amplification, an `ArrayList` that refers to itself under a `HashSet` trampoline, on OpenJDK 21.0.13 (Temurin):
 
@@ -92,7 +92,7 @@ A class allowlist with `ObjectInputFilter` stops the payload only if it admits n
 
 ### Limiting the size of the graph
 
-`maxrefs` doesn't stop the payload, and `maxdepth` stops it only at 2 or lower. The filter counts the reference back to the first node one level below the collection that holds it, so the smallest payload is nested three levels deep and has four internal references with a `HashSet` node and five with an `ArrayList` node. In tests on Java 21, `maxdepth=3;maxrefs=5` admitted the payloads of depth 1, and `maxrefs=4` admitted the one with a `HashSet` node. `maxdepth=2` rejected every payload of `java/jdk/turtles`, but it also rejects any stream in which a collection inside the root holds another collection, such as a map whose values are lists of numbers.
+A value of `maxrefs` that admits ordinary data doesn't stop the payload, and `maxdepth` stops it only at 2 or lower. The filter counts the reference back to the first node one level below the collection that holds it, so the smallest payload is nested three levels deep and has four internal references with a `HashSet` node and five with an `ArrayList` node. In tests on Java 21, `maxdepth=3;maxrefs=5` admitted the payloads of depth 1, and `maxrefs=4` admitted the one with a `HashSet` node. `maxdepth=2` rejected every payload of `java/jdk/turtles`, but it also rejects any stream in which a collection inside the root holds another collection, such as a map whose values are lists of numbers.
 
 Each collection added to the cycle makes the nesting one level deeper. The attacker needs no more than one collection, so the cycle is nested three levels deep, and a limit on the depth of the graph of three or more lets the payload through. The smallest payloads have 79 and 112 bytes, so a limit on the size of the stream doesn't stop them either.
 
@@ -111,7 +111,7 @@ One measure of the technique can't be applied with `jdk`.
 
 ### Measures that depend on the runtime
 
-Four measures of the technique concern the classes of the runtime or the application rather than `jdk`, and are discussed in [Turtles all the way down on Java](README.md#mitigation).
+Five measures of the technique concern the classes of the runtime or the application rather than `jdk`, and are discussed in [Turtles all the way down on Java](README.md#mitigation).
 
 **[Guarding child-recursive methods against cycles](README.md#guarding-child-recursive-methods-against-cycles)** makes the application's own classes unusable as nodes. It can't be applied to the standard collections, so nodes made of standard collections are stopped only if the filter restricts the classes.
 
@@ -120,6 +120,8 @@ Four measures of the technique concern the classes of the runtime or the applica
 **[Handling the error at the stack limit](README.md#handling-the-error-at-the-stack-limit)** catches `StackOverflowError` around `readObject`. A payload that is only a cycle can then be handled as a failed deserialization without ending a thread. For a payload that uses amplification, most of the work comes before the error, so catching it doesn't limit the load that occurs before the error.
 
 **[Limiting the time](README.md#limiting-the-time)** stops a payload that uses amplification without waiting for the error. A payload that is only a cycle ends with an error within 51 milliseconds, so a time limit doesn't apply to it.
+
+**[Isolating the deserialization](README.md#isolating-the-deserialization)** deserializes in a separate process with a limited heap. If the amplified heap usage of `toString()` causes `OutOfMemoryError`, the error doesn't reach the threads of the application.
 
 ## References
 
