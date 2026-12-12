@@ -29,6 +29,8 @@ Pufferfish combines the same three features as [SerialDOS](../serialdos/README.m
 
 Objects of the same type are each referenced by more than one object and refer to more than one object, as in [SerialDOS](../serialdos/README.md#many-to-many-pattern). This needs a serializer that preserves shared references, and the graph itself must be acyclic, or the child-recursive method reaches the limit of the stack instead of building a large result.
 
+> **Note:** A cycle changes the outcome rather than only ending the conversion at the limit of the stack. Because the resource-monotonic method accumulates memory at each level of the recursion, a result built before the reference that continues the cycle can exhaust the memory before the recursion reaches that limit. This is the amplification that [Turtles all the way down](../serialdos/README.md#amplification-with-a-cycle) builds on. It can be derived from the observation that the work of each level of a recursion adds up before the limit of the stack, and that an allocation at each level can exhaust the memory first [[2]](#references).
+
 ### Resource-monotonic child-recursive method
 
 Invoking the method on an object invokes it on the objects that the object refers to, and the program holds more memory after the method returns than before, by the size of the result. String conversion is the example: the conversion of a collection is built from the conversions of its elements, without caching and without a guard against repeated visits. The result repeats the text of a shared node once per path that leads to it, so any class whose string conversion is defined from its contents can serve as a node.
@@ -104,3 +106,4 @@ The remaining measures are those of [SerialDOS](../serialdos/README.md#mitigatio
 ## References
 
 1. Jens Dietrich, Kamil Jezek, Shawn Rasheed, Amjed Tahir, Alex Potanin, *Evil Pickles: DoS Attacks Based on Object-Graph Engineering*, ECOOP 2017, LIPIcs vol. 74, 10:1–10:32, sections 2 and 5: <https://doi.org/10.4230/LIPIcs.ECOOP.2017.10>
+2. Trail of Bits, *Input-Driven Recursion: Ongoing Security Risks*, white paper, 2024: <https://github.com/trailofbits/publications/blob/master/papers/trailofbits-20241218-recursion-whitepaper.pdf>

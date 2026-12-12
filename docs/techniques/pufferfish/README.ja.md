@@ -30,6 +30,8 @@ Pufferfish は [SerialDOS](../serialdos/README.ja.md#要件) と同じ3つの性
 
 同じ型のオブジェクトのそれぞれが、複数のオブジェクトから参照され、かつ複数のオブジェクトを参照することで、[SerialDOS](../serialdos/README.ja.md#多対多パターン) と同じです。これには共有参照を保つシリアライザが必要です。グラフそのものは非循環である必要があります。循環があると、child-recursive なメソッドは大きな結果を作る代わりにスタックの上限に達するからです。
 
+> **注記：** 循環は、変換を単にスタックの上限で終わらせるのではなく、結果を変えます。resource-monotonic なメソッドは、再帰の各段でメモリを蓄積します。循環を続ける参照より前に作られる結果は、再帰がスタックの上限に達する前にメモリを使い切る場合があります。これは [Turtles all the way down](../serialdos/README.ja.md#循環による増幅) が増幅として用いるものです。再帰の各段の処理はスタックの上限に達する前に積み上がり、各段の割り当てがメモリを先に使い切る場合があるという観測から導けます[[2]](#参考文献)。
+
 ### resource-monotonic な child-recursive なメソッド
 
 このメソッドをあるオブジェクトへ呼び出すと、そのオブジェクトが参照するオブジェクトについても呼び出します。かつ、戻った後はプログラムに残るメモリが、結果の大きさの分だけ呼び出す前より増えます。文字列への変換がその例です。コレクションの変換は要素の変換から作られ、キャッシュせず、共有要素への対策もありません。そのため、結果は共有ノードの文字列を、そこへ至る経路ごとに繰り返します。内容から文字列への変換が定義されるクラスなら、どれでもノードになれます。
@@ -105,3 +107,4 @@ Pufferfish を止める対策は、ハッシュの代わりに文字列への変
 ## 参考文献
 
 1. Jens Dietrich, Kamil Jezek, Shawn Rasheed, Amjed Tahir, Alex Potanin, *Evil Pickles: DoS Attacks Based on Object-Graph Engineering*, ECOOP 2017, LIPIcs vol. 74, 10:1–10:32, sections 2 and 5: <https://doi.org/10.4230/LIPIcs.ECOOP.2017.10>
+2. Trail of Bits, *Input-Driven Recursion: Ongoing Security Risks*, white paper, 2024: <https://github.com/trailofbits/publications/blob/master/papers/trailofbits-20241218-recursion-whitepaper.pdf>
