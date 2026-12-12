@@ -28,14 +28,18 @@ A serializer that calls a hash code computation during deserialization lets the 
 
 ### Amplification
 
-A node on the cycle amplifies the work on the objects it refers to before the next node on the cycle. The hash code computation visits them depth-first, so each recursive call processes the objects referred to before the next node and then recurses. The recursive calls still end at the stack limit, but by then they have processed those objects as many times as the depth of recursion. The number of times is set by the stack limit, not by the payload.
+In the following figure, the node `m` refers to a list `a` with many elements before it refers to `m` itself. Each arrow means "refers to," and its number gives the order in which the serializer restores the references; the dashed arrow numbered 3 is the back-reference to `m` itself. In this example, the hash code computation follows the references in the same order. When the trampoline `r₃` calls the hash code computation of `m`, the computation first computes the hash code of `a` and then calls the hash code computation of `m` itself. Every recursive call computes the hash code of `a` again, so `a` is processed as many times as the depth of recursion up to the stack limit.
 
-The paper doesn't discuss amplified subgraphs, but the amplification can be derived from two published observations. The hash code computation of a collection that refers to itself recurses until it reaches the stack limit [[1]](#references) [[2]](#references). According to Trail of Bits, the work that each level of a recursion does adds up before the stack limit is reached, and if each level allocates memory, the heap can run out before the stack [[4]](#references).
+![A graph in which r3 refers to m, m refers to a, and m refers back to itself. The numbers on the arrows give the order in which the references are restored](amplification.svg)
+
+In general, a node on the cycle multiplies the work on the subgraph it refers to before the next node on the cycle by the depth of recursion up to the stack limit. The number of times is set by that depth, so the attacker increases the work without making the payload larger.
+
+The paper doesn't discuss amplified subgraphs, but the amplification can be derived from two published observations. The hash code computation of a collection that refers to itself recurses until it reaches the stack limit [[1]](#references) [[2]](#references). According to Trail of Bits, the work that each level of a recursion does adds up before the stack limit is reached, and if each level allocates memory without freeing it, the heap can run out before the stack [[4]](#references).
 
 An amplified subgraph is a subgraph that the node refers to before the next node on the cycle and whose processing takes more time or memory than one recursive call:
 
 - **A collection with many elements**: its hash code computation takes time in proportion to the number of elements, and every recursive call repeats it.
-- **A SerialDOS graph**: its work grows exponentially with its depth, and the reference to itself multiplies the work by the depth of recursion, as [Amplification with a cycle](../serialdos/README.md#amplification-with-a-cycle) describes. Because the graph shares references, it's the smallest amplified subgraph in serialized form.
+- **A SerialDOS graph**: its work grows exponentially with its depth, and the reference that closes the cycle multiplies the work by the depth of recursion, as [Amplification with a cycle](../serialdos/README.md#amplification-with-a-cycle) describes. Because the graph shares references, it's the smallest amplified subgraph in serialized form.
 - **A long string or a large array, under string conversion**: a method such as string conversion keeps the partial string of each recursive call until that call returns. The heap usage grows with the depth of recursion times the size of the element, and the heap can run out before the stack limit.
 
 The amplification under string conversion is what Dietrich et al. call *resource-monotonic*: the method keeps recursing without releasing the resources it acquires. They base *Pufferfish* on resource-monotonic methods [[1]](#references).
