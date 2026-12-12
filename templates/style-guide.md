@@ -243,7 +243,11 @@ Left to review.
 
 Write units as symbols, separated from the number by a space: B, KB, MB (powers of 1,000), KiB, MiB (powers of 1,024), ms, s. Use KB or KiB according to how the value was counted. Don't spell units out in katakana or kanji (バイト, キロバイト, ミリ秒, 秒), because 数 and a spelled-out unit invite an estimate without a basis, and the symbol form can't be estimated that way.
 
-Checked by `banned-words` for spelled-out units after a number or 数 (100 バイト, 数キロバイト, 14 秒).
+Separate a unit symbol by a space from the Japanese text after it too, but not from 、, 。, ), or ：. Write 112 B、 and 約 1 ms 掛かる, not 112 B 、 or 約 1 ms掛かる.
+
+Keep the precision of the measurement when choosing the unit: 0.2～0.3 s and 200～300 ms claim different precision, so don't convert one into the other only for the look.
+
+Checked by `banned-words` for spelled-out units after a number or 数 (100 バイト, 数キロバイト, 14 秒), and for a unit symbol directly followed by Japanese text or by a space and 、 or 。.
 
 ### Don't repeat a verb in adjacent sentences
 
@@ -335,6 +339,8 @@ A general statement doesn't carry the numbers of one measurement, because they r
 | ペイロードは少ない処理量と数バイトの入力で… | 逆直列化は、スタック上限までの再帰呼び出しだけを行ってエラーで終わります。 (with the measured size on the runtime page) |
 | 最初は小さい重い要素で試します。 | 最初は要素数の少ない List で試します。 |
 | Java では、約 100 バイトのペイロードで、逆直列化は 14～51 ms でエラーで終わります。 | 攻撃者は、100 B 程度の小さいペイロードでも、逆直列化をエラーで終わらせられます。実際、Java で 79 B と 112 B の最小のペイロードを計測した結果、`readObject` は 51 ms 以内に `StackOverflowError` を投げました。 |
+
+When pages state the same measured quantity, they use the same bound and the same expression (51 ms 以内). Don't round a value into 程度 on the page that holds the measurement, where the estimate would contradict the data next to it.
 
 Checked by `banned-words` for 数 before a unit (数キロバイト, 数 KB, 数十 ms), together with the unit rule in [Write units as symbols](#write-units-as-symbols). Whether a general statement carries measured numbers is left to review.
 
