@@ -27,7 +27,7 @@ The width and the depth determine the load, and they trade against each other. T
 
 Where the depth is limited, a cycle amplifies the cost. It multiplies the cost of a SerialDOS graph by the number of recursion levels that the stack allows. A collection that contains itself recurses until it reaches the limit of the stack when hashed. When that collection also contains a SerialDOS graph and visits it first, every level of the recursion hashes the whole graph before recursing again.
 
-The amplification can be derived from two published observations: a collection that contains itself recurses until it reaches the limit of the stack [[2]](#references), and the work that each level of a recursion does adds up before that limit is reached [[7]](#references).
+The amplification can be derived from two published observations: a collection that contains itself recurses until it reaches the limit of the stack [[2]](#references), and the work that each level of a recursion does adds up before that limit is reached [[7]](#references). The cycle amplifies other work that each level visits in the same way, as [Turtles all the way down](../turtles/README.md#amplification) describes.
 
 ![A collection s, drawn as its slots of references, that holds the first level of a SerialDOS graph and then itself](cycle.svg)
 

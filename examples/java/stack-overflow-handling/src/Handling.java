@@ -128,5 +128,75 @@ public class Handling {
         long ns = System.nanoTime() - start;
         System.out.println("catch (StackOverflowError) x" + n + ": " + (ns / n / 1000) + " us per payload,"
                 + " then control: " + catchingCheckedExceptions(control()));
+
+        // 5. An amplifier: a heavy element before the self-reference is processed again at every
+        // level of the recursion, so the error comes only after that work.
+        List<Object> heavy = new ArrayList<Object>();
+        Integer one = Integer.valueOf(1);
+        for (int i = 0; i < 1000000; i++) heavy.add(one);
+        for (int i = 0; i < 20; i++) heavy.hashCode();
+        start = System.nanoTime();
+        for (int i = 0; i < 100; i++) heavy.hashCode();
+        long once = (System.nanoTime() - start) / 100;
+        List<Object> amplifier = new ArrayList<Object>();
+        Set<Object> amplifierRoot = new HashSet<Object>();
+        amplifierRoot.add(amplifier);
+        amplifier.add(heavy);
+        amplifier.add(amplifier);
+        byte[] amplified = serialize(amplifierRoot);
+        start = System.nanoTime();
+        String outcome;
+        try {
+            deserialize(amplified);
+            outcome = "completed";
+        } catch (StackOverflowError e) {
+            outcome = "caught StackOverflowError";
+        }
+        long total = System.nanoTime() - start;
+        System.out.println("hashCode() of a list of 1,000,000 elements: " + (once / 1000) + " us; the payload with"
+                + " that list before the self-reference (" + amplified.length + " bytes): " + outcome
+                + " after " + (total / 1000000) + " ms");
+
+        // 6. A long string as the heavy element: String caches its hash code, but toString()
+        // keeps the text of every level until the recursion ends.
+        char[] chars = new char[1000000];
+        Arrays.fill(chars, 'x');
+        String longString = new String(chars);
+        List<Object> withString = new ArrayList<Object>();
+        withString.add(longString);
+        withString.add(withString);
+        start = System.nanoTime();
+        try {
+            withString.hashCode();
+        } catch (StackOverflowError e) {
+            System.out.println("hashCode() with a string of 1,000,000 characters: StackOverflowError after "
+                    + ((System.nanoTime() - start) / 1000000) + " ms");
+        }
+        List<Object> cow = new CopyOnWriteArrayList<Object>();
+        cow.add(longString);
+        cow.add(cow);
+        start = System.nanoTime();
+        try {
+            cow.toString();
+            System.out.println("toString(): completed");
+        } catch (Throwable e) {
+            System.out.println("toString() of a CopyOnWriteArrayList with that string and itself: "
+                    + e.getClass().getName() + " after " + ((System.nanoTime() - start) / 1000000) + " ms");
+        }
+        // AbstractCollection.toString() writes "(this Collection)" for itself, but not for a
+        // cycle through another collection.
+        List<Object> first = new ArrayList<Object>();
+        List<Object> second = new ArrayList<Object>();
+        first.add(longString);
+        first.add(second);
+        second.add(first);
+        start = System.nanoTime();
+        try {
+            first.toString();
+            System.out.println("toString(): completed");
+        } catch (Throwable e) {
+            System.out.println("toString() of two ArrayLists in a cycle, the first with that string: "
+                    + e.getClass().getName() + " after " + ((System.nanoTime() - start) / 1000000) + " ms");
+        }
     }
 }

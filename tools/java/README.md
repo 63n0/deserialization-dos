@@ -66,6 +66,7 @@ How the generator builds the graph:
 | Parameter | Type | Default | Values | Meaning |
 |---|---|---|---|---|
 | `depth` | integer | `1` | 1 to 100 | Number of collections in the cycle; `1` is a collection that contains itself |
+| `count` | integer | `0` | 0 to 10,000,000 | Length of a list before the next collection of the cycle; each level of the recursion hashes it |
 | `node` | choice | `arraylist` | as for `java/jdk/serialdos` | Class of the collections in the cycle |
 | `trampoline` | choice | `hashset` | as for `java/jdk/serialdos` | Class of the root, whose `readObject` hashes the first collection of the cycle |
 
@@ -79,6 +80,7 @@ How the generator builds the cycle:
 
 - The root receives the first collection while that collection holds nothing, and each collection receives the next one while that is empty, so that building the cycle never hashes it.
 - The last collection receives the first one, which closes the cycle.
+- With `count`, the first collection receives the list of `count` references to the same `Integer` before the next collection, so that a list node hashes it before it recurses. With `hashset` or `linkedhashset` nodes, the order of the two elements decides whether every level hashes the list.
 - `depth` is limited to 100, because `ObjectOutputStream` writes nested collections recursively, and a cycle of 1,000 collections overflowed the stack of the generator.
 
 ## Build and JDK versions

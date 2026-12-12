@@ -3,7 +3,7 @@ title: Turtles all the way down on Java
 linkTitle: Java
 ---
 
-This page covers what Turtles all the way down on Java owes to the runtime alone: the classes that serve as nodes, how the cycle is built, and the countermeasures that don't depend on a serializer, such as handling `StackOverflowError`. The serializer pages cover the trampolines, the payload format, the measurements, and the serializer's own countermeasures:
+This page covers what Turtles all the way down on Java owes to the runtime alone: the node classes, the construction of the cycle, the amplification, and the countermeasures that don't depend on a serializer, such as handling `StackOverflowError`. The serializer pages cover the trampolines, the payload format, the measurements, and the serializer's own countermeasures:
 
 - [`jdk`](jdk.md) (`java/jdk/turtles`)
 
@@ -36,9 +36,27 @@ self.add(self);
 
 The root receives `self` while `self` holds nothing, so that building the graph doesn't compute the hash code of the cycle. The original payload is built the same way: the list is added to itself after it has been put into the map, which doesn't hash it again [[8]](#references). A longer cycle of $k$ collections is built the same way: the root receives the first one, each collection receives the next one while that is empty, and the last receives the first. With hash-based nodes, closing the cycle hashes the chain once, which ends, because the cycle is closed only after that.
 
+### Amplification
+
+`AbstractList.hashCode()` and `AbstractSet.hashCode()` visit the elements in the order of iteration [[3]](#references) [[4]](#references), so an element that a list holds before itself is hashed again at every level of the recursion, as [Amplification](../README.md#amplification) describes. The reproduction [`examples/java/stack-overflow-handling`](../../../../examples/java/stack-overflow-handling/README.md) put a list of a million references to the same `Integer` before the self-reference, under a `HashSet` root. It ran on Java 8, 11, 17, 21, and 25 with one CPU and a heap of 256 MiB:
+
+- Hashing the list of a million elements once took 0.9 to 1.5 ms.
+- Deserializing the payload of 5,000,201 bytes ended in `StackOverflowError` after 14 to 17 s on Java 11 to 25 and after 25 s on Java 8, more than ten thousand times longer.
+
+How much the cycle amplifies depends on the heavy element and on the method:
+
+- **A long list, under `hashCode()`**: amplifies, as in the reproduction. It's large in the stream, so the limits of the serializer can bound it (see [`jdk`](jdk.md#limiting-the-size-of-the-graph)).
+- **A SerialDOS graph, under `hashCode()`**: a payload of a few kilobytes takes seconds, as [SerialDOS on Java](../../serialdos/java/README.md#amplification-with-a-cycle) describes.
+- **A long string, under `hashCode()`**: doesn't amplify, because `String` caches its hash code [[9]](#references). A list that held a string of a million characters and then itself reached the limit of the stack after 1 to 2 ms.
+- **A long string, under `toString()`**: amplifies memory, because each level keeps the text it has built until the recursion returns. The heap runs out before the stack.
+
+`AbstractCollection.toString()` writes `(this Collection)` for an element that is the collection itself [[10]](#references). The cycle has to pass through another collection, or through a class without that check. `CopyOnWriteArrayList` is such a class, because it converts its array with `Arrays.toString` [[11]](#references). In the reproduction, a `CopyOnWriteArrayList` that held a string of a million characters and then itself ended in `OutOfMemoryError` after 0.2 to 0.3 s. So did a cycle of two `ArrayList`s with the string in the first one, after 0.1 to 0.2 s.
+
+The measurements under `toString()` call the method directly. Which trampolines of a serializer convert a rebuilt collection to a string is a question of [Pufferfish](../../serialdos/README.md#child-recursive-method), not of the cycle; `jdk` has none in the classes covered here (see [`jdk`](jdk.md#trampolines)).
+
 ## Mitigation
 
-On Java, the error ends the deserialization within milliseconds, so the measures that concern the runtime are about the error rather than about the time. The application's own classes can guard their hash codes and use hash tables keyed by identity, but the standard collections can't be changed, and the other measures depend on the serializer.
+On Java, the cycle on its own ends the deserialization within milliseconds, while an [amplified](#amplification) payload takes seconds or exhausts the heap before the error. Catching the error limits the side effects of the former only. The application's own classes can guard their hash codes and use hash tables keyed by identity, but the standard collections can't be changed. A separate process limits the time and the memory, and the other measures depend on the serializer.
 
 ### Guarding child-recursive methods against cycles
 
@@ -52,7 +70,7 @@ The standard collections other than `Hashtable` don't guard their hash codes and
 
 ### Handling the error at the limit of the stack
 
-Catching `StackOverflowError` around the call to the deserializer turns the payload into a rejected input. The error is an `Error`, not an `Exception` [[7]](#references), so it passes through the handlers that applications usually write around `readObject`. Once caught, the thread can continue (see [Recursion and stack depth](../../../runtimes/java/README.md#recursion-and-stack-depth)). A reproduction ([`examples/java/stack-overflow-handling`](../../../../examples/java/stack-overflow-handling/README.md)) deserialized the 112-byte payload of [`java/jdk/turtles`](jdk.md) on Java 8, 11, 17, 21, and 25 with the same outcomes:
+Catching `StackOverflowError` around the call to the deserializer turns the cycle on its own into a rejected input. The error is an `Error`, not an `Exception` [[7]](#references), so it passes through the handlers that applications usually write around `readObject`. Once caught, the thread can continue (see [Recursion and stack depth](../../../runtimes/java/README.md#recursion-and-stack-depth)). A reproduction ([`examples/java/stack-overflow-handling`](../../../../examples/java/stack-overflow-handling/README.md)) deserialized the 112-byte payload of [`java/jdk/turtles`](jdk.md) on Java 8, 11, 17, 21, and 25 with the same outcomes:
 
 - `catch (IOException | ClassNotFoundException e)` and `catch (Exception e)` didn't catch the error, and it left the method.
 - In a `ThreadPoolExecutor`, each task passed to `execute()` ended its worker thread, which the pool replaced with a new one. A task passed to `submit()` kept the error in its `Future`, whose `get()` threw `ExecutionException`.
@@ -61,7 +79,11 @@ Catching `StackOverflowError` around the call to the deserializer turns the payl
 
 The pool replaces its worker because an error that a task throws ends the worker abruptly [[6]](#references); a thread that isn't part of such a pool stays ended. Each replacement creates a new thread, and each logged trace adds to the log, so an application that lets the error pass pays for every payload in threads or logs. A handler that catches `StackOverflowError` at the call and logs one line avoids both. The *SecureObjectInputStream* of Dietrich et al. does this with a worker thread of the executor framework: the `Future` wraps the error in an `ExecutionException`, which it turns into a security exception [[8]](#references).
 
-The handler doesn't stop the work before the error. With [the cycle around a SerialDOS graph](../../serialdos/java/README.md#amplification-with-a-cycle), the error comes only after seconds of computation, and catching it bounds nothing.
+The handler doesn't bound the work before the error. In the same reproduction, the handler caught the error of the [amplified](#amplification) payload only after 14 to 25 s of hashing, and the same holds for [the cycle around a SerialDOS graph](../../serialdos/java/README.md#amplification-with-a-cycle). Under `toString()`, the heap ran out before the stack, and `OutOfMemoryError` can be thrown in any thread that allocates, not only in the deserializing one. The handler keeps the error from ending threads and filling logs; against the cost, it needs a filter or [a time limit](#limiting-the-time) as well (see [Handling the error at the limit of the stack](../README.md#handling-the-error-at-the-limit-of-the-stack)).
+
+### Limiting the time
+
+The cycle on its own ends within milliseconds, so a time limit matters only for an [amplified](#amplification) payload. Java offers the same means as for [SerialDOS on Java](../../serialdos/java/README.md#limiting-the-time): `hashCode()` doesn't check for interruption, so a timeout that only interrupts the deserializing thread doesn't stop it, and a separate process that is killed after the limit does. A heap limit on that process also contains the amplification under `toString()`.
 
 ### Measures of the serializers
 
@@ -75,10 +97,6 @@ Four measures of the technique concern the serializer and are discussed on each 
 
 **[Limiting the size of the graph](../README.md#limiting-the-size-of-the-graph)** depends on the serializer's complexity limits: [`jdk`](jdk.md#limiting-the-size-of-the-graph).
 
-### Measures that don't apply
-
-**[Limiting the time](../README.md#limiting-the-time)** doesn't apply on Java, because the stack of a thread is fixed and the recursion ends within milliseconds. For the cycle around a SerialDOS graph, see [SerialDOS on Java](../../serialdos/java/README.md#limiting-the-time).
-
 ## References
 
 1. `java.util.Collection` (Java SE API): <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Collection.html>
@@ -89,3 +107,6 @@ Four measures of the technique concern the serializer and are discussed on each 
 6. `java.util.concurrent.ThreadPoolExecutor` (Java SE API): <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/ThreadPoolExecutor.html>
 7. `java.lang.StackOverflowError` (Java SE API): <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/StackOverflowError.html>
 8. Jens Dietrich et al., *Evil Pickles: DoS Attacks Based on Object-Graph Engineering*, ECOOP 2017, sections 2.2 and 5.3: <https://doi.org/10.4230/LIPIcs.ECOOP.2017.10>
+9. `java.lang.String` source (OpenJDK), field `hash`: <https://github.com/openjdk/jdk/blob/master/src/java.base/share/classes/java/lang/String.java>
+10. `java.util.AbstractCollection` source (OpenJDK), method `toString`: <https://github.com/openjdk/jdk/blob/master/src/java.base/share/classes/java/util/AbstractCollection.java>
+11. `java.util.concurrent.CopyOnWriteArrayList` source (OpenJDK), method `toString`: <https://github.com/openjdk/jdk/blob/master/src/java.base/share/classes/java/util/concurrent/CopyOnWriteArrayList.java>

@@ -48,6 +48,8 @@ for node in hashset linkedhashset arraylist linkedlist vector copyonwritearrayli
 done
 "$dsdos" java test java/jdk/turtles --param depth=100 --timeout 30 \
   | check "test turtles depth=100 ends in a stack overflow" 'd["outcome"] == "exception" and "StackOverflowError" in d["exception"]'
+"$dsdos" java test java/jdk/turtles --param count=10000 --timeout 30 \
+  | check "test turtles count=10000 ends in a stack overflow" 'd["outcome"] == "exception" and "StackOverflowError" in d["exception"] and d["payload_bytes"] > 50000'
 size() { "$dsdos" java generate java/jdk/serialdos "$@" --out - | wc -c; }
 [ "$(size --param node=hashset --param marker=needed)" -eq "$(size --param node=hashset)" ] \
   && echo "ok: marker=needed keeps every marker under sets" || { echo "FAIL: marker=needed with hashset" >&2; exit 1; }

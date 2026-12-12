@@ -22,6 +22,12 @@ import java.util.Map;
  * to a collection that is still being read. Every collection of the cycle hashes its elements
  * while it is still incomplete, which ends, and the root hashes the first collection once the
  * cycle is complete.
+ *
+ * With count > 0, the first collection of the cycle also holds, before the next one, an
+ * ArrayList of `count` elements (one Integer, referred to `count` times). Every level of the
+ * recursion hashes that list before it recurses, so the cost of hashing the list is multiplied
+ * by the number of levels that the stack allows (an amplifier). With node=hashset or
+ * linkedhashset, the order of the elements decides whether the list is hashed first.
  */
 final class Turtles implements Technique {
     @Override
@@ -44,6 +50,9 @@ final class Turtles implements Technique {
         return Arrays.asList(
                 Param.integer("depth", 1, 1, 100,
                         "Number of collections in the cycle; 1 is a collection that contains itself"),
+                Param.integer("count", 0, 0, 10000000,
+                        "Elements of a list that the first collection of the cycle holds before the next one;"
+                                + " every level of the recursion hashes it again"),
                 Param.choice("node", "arraylist", SerialDos.NODES, "Collection class of the cycle"),
                 Param.choice("trampoline", "hashset", SerialDos.TRAMPOLINES,
                         "Hash-based collection at the root whose readObject hashes the first collection of the cycle"));
@@ -55,6 +64,7 @@ final class Turtles implements Technique {
         int depth = ((Long) params.get("depth")).intValue();
         String node = (String) params.get("node");
         String trampoline = (String) params.get("trampoline");
+        int count = ((Long) params.get("count")).intValue();
 
         List<Collection> cycle = new ArrayList<Collection>(depth);
         for (int i = 0; i < depth; i++) cycle.add(SerialDos.newNode(node));
@@ -63,6 +73,12 @@ final class Turtles implements Technique {
         // hash-based node, which ends, because the cycle isn't closed yet.
         Object root = SerialDos.newTrampoline(trampoline);
         SerialDos.add(root, cycle.get(0));
+        if (count > 0) {
+            List<Object> heavy = new ArrayList<Object>(count);
+            Integer element = Integer.valueOf(1);
+            for (int i = 0; i < count; i++) heavy.add(element);
+            cycle.get(0).add(heavy);
+        }
         for (int i = 0; i + 1 < depth; i++) cycle.get(i).add(cycle.get(i + 1));
         cycle.get(depth - 1).add(cycle.get(0));
 

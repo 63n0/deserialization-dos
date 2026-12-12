@@ -5,7 +5,7 @@ linkTitle: jdk
 
 Identifier: `java/jdk/turtles`
 
-This page realizes Turtles all the way down with `jdk`, the serializer built into Java (`java.io.ObjectInputStream`). The node classes, the construction of the cycle, and the handling of `StackOverflowError` depend only on the runtime and are described in [Turtles all the way down on Java](README.md).
+This page realizes Turtles all the way down with `jdk`, the serializer built into Java (`java.io.ObjectInputStream`). The node classes, the construction of the cycle, the amplification, and the handling of `StackOverflowError` depend only on the runtime and are described in [Turtles all the way down on Java](README.md).
 
 ## Realization
 
@@ -27,6 +27,8 @@ The cycle has to lie below the trampoline. `ObjectInputStream` gives each collec
 
 The graph from [Turtles all the way down on Java](README.md#building-the-cycle) is written with `new ObjectOutputStream(out).writeObject(root)`. The collection that contains itself is written once, and its element is a back-reference to it. With an `ArrayList` under a `HashSet`, the stream has 112 bytes; with a `HashSet` under a `HashSet`, 79 bytes. The original payload of Dietrich et al., an `ArrayList` as a key of a `HashMap` [[3]](#references), has 144 bytes and is generated with `--param trampoline=hashmap`.
 
+For the [amplification](README.md#amplification), the first collection of the cycle receives a list of `count` references to the same `Integer` before the next collection. The `Integer` is written once and then as back-references, so each element adds 5 bytes to the stream. The [trampolines](#trampolines) hash their elements, so the payload amplifies `hashCode()`; none of them calls `toString()`.
+
 ## Reproduction
 
 dsdos generates the payload and tests it in a child process. The following commands generate the smallest payload and test it, the original payload, other classes, and a longer cycle:
@@ -37,13 +39,14 @@ dsdos generates the payload and tests it in a child process. The following comma
 ./dsdos java test java/jdk/turtles --param trampoline=hashmap
 ./dsdos java test java/jdk/turtles --param node=linkedlist --param trampoline=hashtable
 ./dsdos java test java/jdk/turtles --param depth=100
+./dsdos java test java/jdk/turtles --param count=100000
 ```
 
-The parameters of dsdos are described in [dsdos for Java](../../../../tools/java/README.md#parameters-of-javajdkturtles): `node` and `trampoline` choose the classes described in [Realization](#realization), and `depth` is the number of collections in the cycle. [`examples/java/stack-overflow-handling`](../../../../examples/java/stack-overflow-handling/README.md) deserializes the same payload in the ways an application commonly calls `readObject`.
+The parameters of dsdos are described in [dsdos for Java](../../../../tools/java/README.md#parameters-of-javajdkturtles): `node` and `trampoline` choose the classes described in [Realization](#realization), `depth` is the number of collections in the cycle, and `count` is the length of the list that the [amplification](#writing-the-payload) puts before it. [`examples/java/stack-overflow-handling`](../../../../examples/java/stack-overflow-handling/README.md) deserializes the same payload in the ways an application commonly calls `readObject`.
 
 ## Impact
 
-Deserializing the payload throws `StackOverflowError` from `readObject` within milliseconds. The time and the memory don't grow with the payload, and the outcome depends on how the application handles the error (see [Handling the error at the limit of the stack](README.md#handling-the-error-at-the-limit-of-the-stack)).
+Without the amplification, deserializing the payload throws `StackOverflowError` from `readObject` within milliseconds. The time and the memory don't grow with a longer cycle, and the outcome depends on how the application handles the error (see [Handling the error at the limit of the stack](README.md#handling-the-error-at-the-limit-of-the-stack)). With `count`, the time grows with the length of the list times the number of levels of the recursion, and the error comes after seconds.
 
 ### Observed results
 
@@ -60,9 +63,21 @@ An `ArrayList` or a `HashSet` cycle under a `HashSet` trampoline, on OpenJDK 21.
 
 The other versions gave the same outcome for `ArrayList` and `HashSet` cycles of depth 1 and 100, in 14 to 51 ms. They were Java 8u514, 11.0.33, 17.0.21, and 25.0.5. Over all 36 pairs of node and trampoline classes on Java 21, the time was between 23 and 41 ms. The payload was largest with a `ConcurrentHashMap` trampoline, at 1,054 to 1,172 bytes. Its serialized form contains segments and locks for compatibility.
 
+With the amplification, an `ArrayList` cycle of depth 1 under a `HashSet` trampoline, on OpenJDK 21.0.13 (Temurin):
+
+| count | payload (bytes) | outcome | time (ms) |
+|---:|---:|---|---:|
+| 0 | 112 | `StackOverflowError` | 24 |
+| 1,000 | 5,201 | `StackOverflowError` | 44 to 45 |
+| 10,000 | 50,201 | `StackOverflowError` | 134 to 139 |
+| 100,000 | 500,201 | `StackOverflowError` | 980 to 982 |
+| 1,000,000 | 5,000,201 | `StackOverflowError` | 13,638 to 13,675 |
+
+The time grew in proportion to `count` once the list dominated it. On the same runtime, hashing a list of a million elements took about 0.9 ms once, so the cycle multiplied it about 15,000 times.
+
 ## Mitigation
 
-With `jdk`, not deserializing untrusted data stops the technique, and a class allowlist does if it admits no node or no trampoline. A depth limit stops it only at a value that also rejects ordinary nested data. A filter can't reject cycles. The measures that concern the runtime, above all handling `StackOverflowError`, are discussed in [Turtles all the way down on Java](README.md#mitigation).
+With `jdk`, not deserializing untrusted data stops the technique, and a class allowlist does if it admits no node or no trampoline. A depth limit stops it only at a value that also rejects ordinary nested data. A filter can't reject cycles. Limits on the references and arrays bound an amplification with a long list, but not one with a SerialDOS graph, and catching `StackOverflowError` bounds neither. The measures that concern the runtime, above all handling `StackOverflowError`, are discussed in [Turtles all the way down on Java](README.md#mitigation).
 
 ### Not deserializing untrusted data
 
@@ -78,6 +93,13 @@ A class allowlist with `ObjectInputFilter` stops the payload only if it admits n
 
 A longer cycle is nested deeper: a cycle of $k$ collections reaches depth $k + 2$. The attacker needs no more than one collection, so a depth limit doesn't stop a cycle that is short enough to fit under it. The smallest payloads have 79 and 112 bytes, so a limit on the size of the stream doesn't stop them either.
 
+The [amplification](#writing-the-payload) with a long list is bounded by `maxrefs` and `maxarray`, because each element is a reference and `ArrayList` checks the length of its array with the filter. The tests used `count=10000` on Java 21:
+
+- `maxrefs=1000` and `maxarray=1000` each rejected the payload within 30 ms.
+- `maxrefs=100000` admitted it, and it ended in `StackOverflowError` after 138 ms.
+
+A SerialDOS graph as the heavy element stays under such limits, as [SerialDOS with jdk](../../serialdos/java/jdk.md#limiting-the-size-of-the-graph) shows for the cycle.
+
 ### Measures that jdk doesn't offer
 
 One measure of the technique can't be applied with `jdk`.
@@ -92,9 +114,9 @@ Four measures of the technique concern the classes of the runtime or the applica
 
 **[Keying hash tables by identity](README.md#keying-hash-tables-by-identity)** with `IdentityHashMap` keeps the application's own fields from serving as trampolines, but not the hash-based collections of `java.util`.
 
-**[Handling the error at the limit of the stack](README.md#handling-the-error-at-the-limit-of-the-stack)** catches `StackOverflowError` around `readObject`, so that the payload ends as a rejected input instead of ending a thread.
+**[Handling the error at the limit of the stack](README.md#handling-the-error-at-the-limit-of-the-stack)** catches `StackOverflowError` around `readObject`, so that the cycle on its own ends as a rejected input instead of ending a thread. It doesn't bound the work of an amplified payload, which comes before the error.
 
-**[Limiting the time](../README.md#limiting-the-time)** doesn't apply, because the deserialization ends within milliseconds (see [Measures that don't apply](README.md#measures-that-dont-apply)).
+**[Limiting the time](README.md#limiting-the-time)** with a separate process bounds an amplified payload; the cycle on its own ends within milliseconds.
 
 ## References
 
