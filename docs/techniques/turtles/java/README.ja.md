@@ -39,7 +39,7 @@ self.add(self);
 
 ### 増幅
 
-`AbstractList.hashCode()` と `AbstractSet.hashCode()` は反復の順に要素をたどります[[3]](#参考文献) [[4]](#参考文献)。したがって、[増幅](../README.ja.md#増幅)で述べたとおり、List が List 自身への参照より前に参照する要素は、再帰呼び出しのたびにハッシュ計算し直されます。[`examples/java/stack-overflow-handling`](../../../../examples/java/stack-overflow-handling/README.md) では、循環上の List は、List 自身への参照より前に、別の List を参照します。別の List は、同じ `Integer` への参照 100 万個からなります。ルートは `HashSet` です。1 CPU とヒープ 256 MiB の環境で、Java 8、11、17、21、25 を使って実行しました。
+`AbstractList.hashCode()` と `AbstractSet.hashCode()` は反復の順に要素をたどります[[3]](#参考文献) [[4]](#参考文献)。したがって、[増幅](../README.ja.md#増幅)で述べたとおり、List が List 自身への参照より前に参照する要素は、再帰呼び出しのたびにハッシュ計算し直されます。[`examples/java/stack-overflow-handling`](../../../../examples/java/stack-overflow-handling/README.md) では、循環経路上の List は、List 自身への参照より前に、別の List を参照します。別の List は、同じ `Integer` への参照 100 万個からなります。ルートは `HashSet` です。1 CPU とヒープ 256 MiB の環境で、Java 8、11、17、21、25 を使って実行しました。
 
 - 要素数 100 万の List のハッシュ計算は、1回で 0.9～1.5 ms 掛かった
 - 約 5 MB (5,000,201 B) のペイロードの逆直列化は `StackOverflowError` で終わった。エラーまでの時間は、Java 11～25 では 14～17 s、Java 8 では 25 s であった。List を1回ハッシュ計算する時間の1万倍を超える
