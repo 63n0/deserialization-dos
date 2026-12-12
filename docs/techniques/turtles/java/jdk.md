@@ -101,7 +101,7 @@ The [amplification](#writing-the-payload) with a long list is bounded by `maxref
 - `maxrefs=1000` and `maxarray=1000` each rejected the payload within 30 ms.
 - `maxrefs=100000` admitted it, and it ended in `StackOverflowError` after 138 ms.
 
-A SerialDOS graph as the costly subgraph stays under such limits, as [SerialDOS with jdk](../../serialdos/java/jdk.md#limiting-the-size-of-the-graph) shows for the cycle.
+A SerialDOS graph as the amplified subgraph stays under such limits, as [SerialDOS with jdk](../../serialdos/java/jdk.md#limiting-the-size-of-the-graph) shows for the cycle.
 
 ### Measures that jdk doesn't offer
 

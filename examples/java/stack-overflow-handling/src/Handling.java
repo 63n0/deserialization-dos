@@ -129,7 +129,7 @@ public class Handling {
         System.out.println("catch (StackOverflowError) x" + n + ": " + (ns / n / 1000) + " us per payload,"
                 + " then control: " + catchingCheckedExceptions(control()));
 
-        // 5. An amplifier: a costly subgraph before the self-reference is processed again at every
+        // 5. An amplifier: a amplified subgraph before the self-reference is processed again at every
         // level of the recursion, so the error comes only after that work.
         List<Object> heavy = new ArrayList<Object>();
         Integer one = Integer.valueOf(1);
@@ -157,7 +157,7 @@ public class Handling {
                 + " that list before the self-reference (" + amplified.length + " bytes): " + outcome
                 + " after " + (total / 1000000) + " ms");
 
-        // 6. A long string as the costly subgraph: String caches its hash code, but toString()
+        // 6. A long string as the amplified subgraph: String caches its hash code, but toString()
         // keeps the text of every level until the recursion ends.
         char[] chars = new char[1000000];
         Arrays.fill(chars, 'x');

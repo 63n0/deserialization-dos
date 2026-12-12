@@ -43,7 +43,7 @@ The root receives `self` while `self` holds nothing, so that building the graph 
 - Hashing the list of a million elements once took 0.9 to 1.5 ms.
 - Deserializing the payload of 5,000,201 bytes ended in `StackOverflowError` after 14 to 17 s on Java 11 to 25 and after 25 s on Java 8, more than ten thousand times longer.
 
-How much the cycle amplifies depends on the costly subgraph and on the method:
+How much the cycle amplifies depends on the amplified subgraph and on the method:
 
 - **A long list, under `hashCode()`**: amplifies, as in the reproduction. It's large in the stream, so the limits of the serializer can bound it (see [`jdk`](jdk.md#limiting-the-size-of-the-graph)).
 - **A SerialDOS graph, under `hashCode()`**: a payload of about a kilobyte (870 to 1,003 bytes) takes 4.7 to 16.8 seconds, against 41 to 88 milliseconds for the same graph without the cycle, as [SerialDOS on Java](../../serialdos/java/README.md#amplification-with-a-cycle) describes.
