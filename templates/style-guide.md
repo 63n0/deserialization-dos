@@ -251,14 +251,19 @@ Left to review.
 
 ### Give a quantity its measurement and its baseline
 
-Don't write a quantity without a basis (数バイト, 数秒), or modifiers that cancel each other (小さい重い要素). Give the measured value with its unit, and the baseline that makes it large or small: 1,003 バイトのペイロードで 16.8 秒 (循環のない同じグラフでは 88 ms). A relative phrase with its basis stated (要素数 1,000 程度の小さい List) is fine.
+Don't write a quantity without a basis (数 KB, 数秒), or modifiers that cancel each other (小さい重い要素). Give the measured value with its unit, and the baseline that makes it large or small: 1,003 B のペイロードで 16.8 s (循環のない同じグラフでは 88 ms). A relative phrase with its basis stated (要素数 1,000 程度の小さい List) is fine.
+
+A general statement doesn't carry the numbers of one measurement, because they read as if they held everywhere. State the general claim with an approximate magnitude, then give the measurement in the next sentence, introduced as one (実際、Java で計測した結果、…), or in a table.
 
 | Avoid | Write |
 |---|---|
 | ペイロードは少ない処理量と数バイトの入力で… | 逆直列化は、スタック上限までの再帰呼び出しだけを行ってエラーで終わります。 (with the measured size on the runtime page) |
 | 最初は小さい重い要素で試します。 | 最初は要素数の少ない List で試します。 |
+| Java では、約 100 バイトのペイロードで、逆直列化は 14～51 ms でエラーで終わります。 | 100 B 程度の小さいペイロードでも、逆直列化をエラーで終わらせられます。実際、Java で 79 B と 112 B の最小のペイロードを計測した結果、逆直列化は 51 ms 以内にエラーで終わりました。 |
 
-Checked by `banned-words` for 数バイト, 数キロバイト, and 数メガバイト. The rest is left to review.
+Write units as symbols, separated from the number by a space: B, KB, MB (powers of 1,000), KiB, MiB (powers of 1,024), ms, s. Use KB or KiB according to how the value was counted. Don't spell units out in katakana or kanji (バイト, キロバイト, ミリ秒, 秒), because 数 and a spelled-out unit invite an estimate without a basis, and the symbol form can't be estimated that way.
+
+Checked by `banned-words` for spelled-out units after a number or 数 (100 バイト, 数キロバイト, 14 秒) and for 数 before a unit symbol (数 KB, 数十 ms). Whether a general statement carries measured numbers is left to review.
 
 ### Don't repeat a verb in adjacent sentences
 
