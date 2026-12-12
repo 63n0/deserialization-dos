@@ -28,6 +28,8 @@ Wouter Coekaerts が 2015 年、Java 向けにこの手法を公開しました[
 
 深さが制限されている場合でも、循環を加えればコストを増幅できます。循環は、SerialDOS のグラフのコストを、スタックが許す再帰の段数の分だけ掛け算で増やします。自分自身を含むコレクションのハッシュ値を計算すると、スタックの上限に達するまで再帰します。このコレクションが SerialDOS のグラフも含んでいると、再帰の各段で、次の段へ進む前にグラフ全体のハッシュ値を計算します。
 
+この増幅は、公開されている2つの知見から導けます。自分自身を含むコレクションはスタックの上限に達するまで再帰すること[[2]](#参考文献)と、再帰の各段で行われる処理は上限に達するまでに積み上がること[[7]](#参考文献)です。
+
 ![参照のスロットとして描いたコレクション s。SerialDOS のグラフの最初の段を参照した後、自分自身を参照する](cycle.svg)
 
 要素の順序には注意が必要で、順序によっては増幅が起きません。図では `s` を参照のスロットの並びとして描いています。最初の2つはグラフの最初の段を、最後の1つは `s` 自身を参照します。`s` が先にグラフをたどれば、再帰の各段は、次へ進む前にグラフ全体のコストを支払います。`s` が先に自分自身をたどれば、グラフのハッシュ値を計算する前に再帰がスタックの端に達し、コストは小さいままです。要素の順序を保つコレクションを使えば、順序を予測できます。
@@ -212,3 +214,4 @@ child-recursive なメソッドが共有されたノードを2回以上たどら
 4. GWT, `Collection_ServerCustomFieldSerializerBase.java` (GWT RPC): <https://github.com/gwtproject/gwt/blob/main/user/src/com/google/gwt/user/server/rpc/core/java/util/Collection_ServerCustomFieldSerializerBase.java>
 5. MDN Web Docs, *Map*, セクション「Key equality」: <https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Map#key_equality>
 6. OWASP API Security Top 10 2023, *API4:2023 Unrestricted Resource Consumption*: <https://github.com/OWASP/API-Security/blob/master/editions/2023/en/0xa4-unrestricted-resource-consumption.md>
+7. Trail of Bits, *Input-Driven Recursion: Ongoing Security Risks*, white paper, 2024: <https://github.com/trailofbits/publications/blob/master/papers/trailofbits-20241218-recursion-whitepaper.pdf>

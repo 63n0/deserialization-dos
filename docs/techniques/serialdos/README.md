@@ -27,6 +27,8 @@ The width and the depth determine the load, and they trade against each other. T
 
 Where the depth is limited, a cycle amplifies the cost. It multiplies the cost of a SerialDOS graph by the number of recursion levels that the stack allows. A collection that contains itself recurses until it reaches the limit of the stack when hashed. When that collection also contains a SerialDOS graph and visits it first, every level of the recursion hashes the whole graph before recursing again.
 
+The amplification can be derived from two published observations: a collection that contains itself recurses until it reaches the limit of the stack [[2]](#references), and the work that each level of a recursion does adds up before that limit is reached [[7]](#references).
+
 ![A collection s, drawn as its slots of references, that holds the first level of a SerialDOS graph and then itself](cycle.svg)
 
 The order of the elements needs care, because in the wrong order the amplification doesn't happen. In the figure, `s` is drawn as its slots of references: the first two refer to the first level of the graph and the last one to `s` itself. If `s` visits the graph first, each level of the recursion pays the full cost of the graph before it recurses. If `s` visits itself first, the recursion reaches the end of the stack before it hashes any of the graph, and the cost stays small. A collection that keeps the order of its elements makes the order predictable.
@@ -211,3 +213,4 @@ A rate limit alone doesn't stop the technique. Without a bound on the work of ea
 4. GWT, `Collection_ServerCustomFieldSerializerBase.java` (GWT RPC): <https://github.com/gwtproject/gwt/blob/main/user/src/com/google/gwt/user/server/rpc/core/java/util/Collection_ServerCustomFieldSerializerBase.java>
 5. MDN Web Docs, *Map*, section "Key equality": <https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Map#key_equality>
 6. OWASP API Security Top 10 2023, *API4:2023 Unrestricted Resource Consumption*: <https://github.com/OWASP/API-Security/blob/master/editions/2023/en/0xa4-unrestricted-resource-consumption.md>
+7. Trail of Bits, *Input-Driven Recursion: Ongoing Security Risks*, white paper, 2024: <https://github.com/trailofbits/publications/blob/master/papers/trailofbits-20241218-recursion-whitepaper.pdf>
