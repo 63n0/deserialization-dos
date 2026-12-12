@@ -56,6 +56,8 @@ The measurements under `toString()` call the method directly. A trampoline that 
 
 ## Mitigation
 
+[Not deserializing untrusted data](../README.md#not-deserializing-untrusted-data) prevents Turtles all the way down whatever the runtime and the serializer, and is the only measure that doesn't depend on the shape of the payload. Where a framework deserializes its input and the application can't avoid it, the measures below apply.
+
 On Java, the cycle on its own ends the deserialization within 51 milliseconds (see [the observations for `jdk`](jdk.md#observed-results)), while an [amplified](#amplification) payload takes 4.7 to 25 seconds in the tests above or exhausts the heap before the error. Catching the error limits the side effects of the former only. The application's own classes can guard their hash codes and use hash tables keyed by identity, but the standard collections can't be changed. A separate process limits the time and the memory, and the other measures depend on the serializer.
 
 ### Guarding child-recursive methods against cycles
@@ -79,23 +81,19 @@ Catching `StackOverflowError` around the call to the deserializer turns the cycl
 
 The pool replaces its worker because an error that a task throws ends the worker abruptly [[6]](#references); a thread that isn't part of such a pool stays ended. Each replacement creates a new thread, and each logged trace adds to the log, so an application that lets the error pass pays for every payload in threads or logs. A handler that catches `StackOverflowError` at the call and logs one line avoids both. The *SecureObjectInputStream* of Dietrich et al. does this with a worker thread of the executor framework: the `Future` wraps the error in an `ExecutionException`, which it turns into a security exception [[8]](#references).
 
-The handler doesn't bound the work before the error. In the same reproduction, the handler caught the error of the [amplified](#amplification) payload only after 14 to 25 s of hashing, and the same holds for [the cycle around a SerialDOS graph](../../serialdos/java/README.md#amplification-with-a-cycle). Under `toString()`, the heap ran out before the stack, and `OutOfMemoryError` can be thrown in any thread that allocates, not only in the deserializing one. The handler keeps the error from ending threads and filling logs; against the cost, it needs a filter or [a time limit](#limiting-the-time) as well (see [Handling the error at the limit of the stack](../README.md#handling-the-error-at-the-limit-of-the-stack)).
+The handler doesn't bound the work before the error. In the same reproduction, the handler caught the error of the [amplified](#amplification) payload only after 14 to 25 s of hash code computation. With [a SerialDOS graph](../../serialdos/java/README.md#amplification-with-a-cycle) as the amplified subgraph, a payload of about 1 KB takes 4.7 to 16.8 s (see [Amplification](#amplification)), so an attacker gets work of the same order from a payload thousands of times smaller than the one with the list. Under `toString()`, the heap runs out before the stack. Once the heap is exhausted, threads unrelated to the deserialization also get `OutOfMemoryError` when they request memory. The handler keeps the error from ending threads and filling logs, but doesn't keep the cycle from being used as an amplifier; that needs a filter, [a time limit](#limiting-the-time), or [a memory limit](#limiting-the-memory) as well (see [Handling the error at the limit of the stack](../README.md#handling-the-error-at-the-limit-of-the-stack)).
 
 ### Limiting the time
 
-The cycle on its own ends within 51 milliseconds, so a time limit matters only for an [amplified](#amplification) payload. Java offers the same means as for [SerialDOS on Java](../../serialdos/java/README.md#limiting-the-time): `hashCode()` doesn't check for interruption, so a timeout that only interrupts the deserializing thread doesn't stop it, and a separate process that is killed after the limit does. A heap limit on that process also contains the amplification under `toString()`.
+The cycle on its own ends within 51 milliseconds, so a time limit matters only for an [amplified](#amplification) payload. Java offers the same means as for [SerialDOS on Java](../../serialdos/java/README.md#limiting-the-time): `hashCode()` doesn't check for interruption, so a timeout that only interrupts the deserializing thread doesn't stop it, and a separate process that is killed after the limit does.
+
+### Limiting the memory
+
+A time limit doesn't bound the heap that `toString()` fills (see [Amplification](#amplification)). Deserializing in a separate process with a heap limit, such as `-Xmx`, keeps the `OutOfMemoryError` inside that process, away from the threads of the application.
 
 ### Measures of the serializers
 
-Four measures of the technique concern the serializer and are discussed on each serializer page.
-
-**[Not deserializing untrusted data](../README.md#not-deserializing-untrusted-data)** is the only measure that doesn't depend on the shape of the payload: [`jdk`](jdk.md#not-deserializing-untrusted-data).
-
-**[Rejecting cycles](../README.md#rejecting-cycles)** depends on whether the serializer can refuse references to an object under reconstruction: [`jdk`](jdk.md#measures-that-jdk-doesnt-offer).
-
-**[Restricting the classes](../README.md#restricting-the-classes)** depends on the serializer's type validation: [`jdk`](jdk.md#restricting-the-classes).
-
-**[Limiting the size of the graph](../README.md#limiting-the-size-of-the-graph)** depends on the serializer's complexity limits: [`jdk`](jdk.md#limiting-the-size-of-the-graph).
+[Rejecting cycles](../README.md#rejecting-cycles), [restricting the classes](../README.md#restricting-the-classes), and [limiting the size of the graph](../README.md#limiting-the-size-of-the-graph) depend on what the serializer offers, and are discussed on each serializer page. With `jdk`, a filter can restrict the classes and limit the size of the graph, but can't reject cycles (see [Mitigation](jdk.md#mitigation) for `jdk`).
 
 ## References
 

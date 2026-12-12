@@ -108,7 +108,7 @@ A white-box review checks, as for SerialDOS, whether the classes that the deseri
 
 ## Mitigation
 
-The measures below act on the input, the child-recursive method, the cycle of references, the classes, the time, and the handling of the error. Several of them are the measures of [SerialDOS](../serialdos/README.md#mitigation) and are only summarized here with what differs for a cycle.
+The measures below act on the input, the child-recursive method, the cycle of references, and the classes. Others limit the time and the memory, or handle the error. Several of them are the measures of [SerialDOS](../serialdos/README.md#mitigation) and are only summarized here with what differs for a cycle.
 
 ### Not deserializing untrusted data
 
@@ -150,7 +150,11 @@ Most [amplified subgraphs](#amplification) make the object graph larger. A colle
 
 ### Limiting the time
 
-For a payload with an [amplified subgraph](#amplification), the work lies before the error, and a time limit bounds its CPU time under the same conditions as for [SerialDOS](../serialdos/README.md#limiting-the-time). Without an amplified subgraph, on a runtime with a stack limit, the recursive calls end at the stack limit before any reasonable timeout. A time limit doesn't bound heap that is allocated faster than the time runs out; deserializing in a separate process with a memory limit does.
+For a payload with an [amplified subgraph](#amplification), the work lies before the error, and a time limit bounds its CPU time under the same conditions as for [SerialDOS](../serialdos/README.md#limiting-the-time). Without an amplified subgraph, on a runtime with a stack limit, the recursive calls end at the stack limit before any reasonable timeout.
+
+### Limiting the memory
+
+A method that keeps what it allocates until its recursive call returns can exhaust the heap before a time limit runs out. Deserializing in a separate process with a memory limit keeps the exhausted heap inside that process, so other parts of the application can still get memory.
 
 ### Limiting the rate of requests
 
