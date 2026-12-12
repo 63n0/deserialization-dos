@@ -154,7 +154,7 @@ Parameters differ from technique to technique, but a parameter that means one of
 | `cycle` | Whether and how the payload adds a cycle to the graph (a choice, such as `none` or `self`) |
 | `marker` | Which nodes carry a value that makes them unequal to their siblings (a choice, such as `all`) |
 
-To introduce a new name, add it to this table in the same change. Technique-specific parameters are expected; keep their names consistent across runtimes when they mean the same thing.
+To introduce a new name, add it to this table and to the `params` option of the `tool-in-reproduction` rule in both textlint configurations, in the same change. Technique-specific parameters are expected; keep their names consistent across runtimes when they mean the same thing.
 
 ## Output formats
 
