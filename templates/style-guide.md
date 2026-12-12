@@ -165,8 +165,8 @@ The same holds for nouns such as 増幅, 逆直列化, 文法, and 入力点. Af
 | Avoid | Write |
 |---|---|
 | 逆直列化は参照を深さ優先で復元するので | ストリームを先頭から読むシリアライザは参照を深さ優先で復元するので |
-| 増幅は、同じ高負荷な部分グラフを持つ2つのペイロードで確かめます。 | 増幅を確かめるには、同じ高負荷な部分グラフを持つ2つのペイロードを送ります。 |
-| 攻撃者は、…高負荷な部分グラフを格納させます。 | 攻撃者は、…高負荷な部分グラフを置きます。 (the attacker builds the payload, so nothing is made to act) |
+| 増幅は、同じ増幅対象の部分グラフを持つ2つのペイロードで確かめます。 | 増幅を確かめるには、同じ増幅対象の部分グラフを持つ2つのペイロードを送ります。 |
+| 攻撃者は、…増幅対象の部分グラフを格納させます。 | 攻撃者は、…増幅対象の部分グラフを置きます。 (the attacker builds the payload, so nothing is made to act) |
 | ペイロードが増幅するのは `hashCode()` です。 | ペイロードで増幅できるのは `hashCode()` の処理量です。 |
 
 Checked by `banned-words` for 再帰, 循環, and 計算 followed by は, が, or も, and for 増幅 followed by は or が at the start of a sentence or clause. The other nouns, the subject–predicate check, and causatives are left to review.
@@ -187,7 +187,7 @@ Write each sentence so that the reader can tell who needs, does, or observes wha
 
 | Avoid | Write |
 |---|---|
-| 循環だけなら共有参照は要らず、処理も少なく済みます。 | 攻撃者は、共有参照のないペイロードで循環を作れます。高負荷な部分グラフがなければ、ハッシュ計算の処理量はスタック上限までの再帰呼び出しの分だけです。 |
+| 循環だけなら共有参照は要らず、処理も少なく済みます。 | 攻撃者は、共有参照のないペイロードで循環を作れます。増幅対象の部分グラフがなければ、ハッシュ計算の処理量はスタック上限までの再帰呼び出しの分だけです。 |
 
 Left to review.
 
@@ -251,12 +251,12 @@ Left to review.
 
 ### Give a quantity its measurement and its baseline
 
-Don't write a quantity without a basis (数バイト, 数秒), or modifiers that cancel each other (小さい高負荷な部分グラフ). Give the measured value with its unit, and the baseline that makes it large or small: 1,003 バイトのペイロードで 16.8 秒 (循環のない同じグラフでは 88 ms). A relative phrase with its basis stated (要素数 1,000 程度の小さい List) is fine.
+Don't write a quantity without a basis (数バイト, 数秒), or modifiers that cancel each other (小さい重い要素). Give the measured value with its unit, and the baseline that makes it large or small: 1,003 バイトのペイロードで 16.8 秒 (循環のない同じグラフでは 88 ms). A relative phrase with its basis stated (要素数 1,000 程度の小さい List) is fine.
 
 | Avoid | Write |
 |---|---|
 | ペイロードは少ない処理量と数バイトの入力で… | 逆直列化は、スタック上限までの再帰呼び出しだけを行ってエラーで終わります。 (with the measured size on the runtime page) |
-| 最初は小さい高負荷な部分グラフで試します。 | 最初は要素数の少ない List で試します。 |
+| 最初は小さい重い要素で試します。 | 最初は要素数の少ない List で試します。 |
 
 Checked by `banned-words` for 数バイト, 数キロバイト, and 数メガバイト. The rest is left to review.
 
@@ -303,7 +303,7 @@ These terms apply to the Japanese documents in addition to the table in [Japanes
 | スタックのフレーム | スタックフレーム | The standard term |
 | スタックの大きさが固定の処理系 | スタック上限のある処理系 | One term for one condition |
 | 言語 (for what decides the behavior) | 処理系 | The implementation decides the behavior, not the language specification |
-| 重い (処理が重い, 重い要素) | 高負荷, 処理量が多い, 時間が掛かる; 高負荷な部分グラフ | 重い is colloquial; see the note below the table |
+| 重い (処理が重い, 重い要素) | 高負荷, 処理量が多い, 時間が掛かる; 増幅対象の部分グラフ | 重い is colloquial; see the note below the table |
 | (片方だけを挙げて) 区別する | 検出する (X かどうかを検出する) | 区別する names two alternatives (X か Y かを区別する); with one alone it implies the other |
 
 Replace any everyday word with several meanings, such as 重い, 軽い, 長い, or 深い, with a term that has one meaning in the text. An everyday word lets each reader fill in a different meaning.
@@ -320,7 +320,7 @@ When a black-box test draws a conclusion, compare payloads that differ only in t
 
 | Avoid | Write |
 |---|---|
-| 高負荷な部分グラフを大きくすると応答時間が延びる場合、自分自身への参照が高負荷な部分グラフの処理を再帰の深さ倍にしています。 | 同じ高負荷な部分グラフを持つ2つのペイロードを送ります。1つは循環を閉じたペイロード、もう1つは循環を閉じないペイロードです。循環を閉じたペイロードの応答時間だけが大きく延びる場合、… |
+| 増幅対象の部分グラフを大きくすると応答時間が延びる場合、自分自身への参照が増幅対象の部分グラフの処理を再帰の深さ倍にしています。 | 同じ増幅対象の部分グラフを持つ2つのペイロードを送ります。1つは循環を閉じたペイロード、もう1つは循環を閉じないペイロードです。循環を閉じたペイロードの応答時間だけが大きく延びる場合、… |
 
 Left to review.
 
