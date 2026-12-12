@@ -201,7 +201,7 @@ Write each sentence so that the reader can tell who needs, does, or observes wha
 
 | Avoid | Write |
 |---|---|
-| 循環だけなら共有参照は要らず、処理も少なく済みます。 | 攻撃者は、共有参照のないペイロードで循環を作れます。増幅対象の部分グラフがなければ、ハッシュ計算の処理量はスタック上限までの再帰呼び出しの分だけです。 |
+| 循環だけなら共有参照は要らず、処理も少なく済みます。 | 攻撃者は、共有参照のないペイロードで循環を作れます。循環だけのペイロードでは、ハッシュ計算の処理量はスタック上限までの再帰呼び出しの分だけです。 |
 
 Left to review.
 
@@ -292,7 +292,7 @@ These terms apply to the Japanese documents in addition to the table in [Japanes
 | スタックのフレーム | スタックフレーム | The standard term |
 | スタックの大きさが固定の処理系 | スタック上限のある処理系 | One term for one condition |
 | 言語 (for what decides the behavior) | 処理系 | The implementation decides the behavior, not the language specification |
-| 増幅したペイロード | 増幅対象の部分グラフのあるペイロード | The payload doesn't amplify anything; the node on the cycle multiplies the work on the subgraph |
+| 増幅したペイロード | 増幅を使うペイロード (増幅を使わないものは循環だけのペイロード) | The payload doesn't amplify anything; the node on the cycle multiplies the work on the subgraph. 増幅対象の部分グラフ names a part of the graph, not the payload |
 | (グラフについて) 深さの制限 | グラフの深さの制限, 入れ子の深さの制限 | Says which depth is limited |
 | 重い (処理が重い, 重い要素) | 高負荷, 処理量が多い, 時間が掛かる; 増幅対象の部分グラフ | 重い is colloquial; see the note below the table |
 | (片方だけを挙げて) 区別する | 検出する (X かどうかを検出する) | 区別する names two alternatives (X か Y かを区別する); with one alone it implies the other |
@@ -327,7 +327,7 @@ Check these claims in particular, because they are the ones that were stated gen
 
 | Avoid | Write |
 |---|---|
-| スタック上限でのエラーは、不正な形式のストリームに対してシリアライザが報告するエラーとは別の種類なので、次のことが起きます。 | 処理系によっては、スタック上限でのエラーは、…エラーとは別の種類です (Java の `StackOverflowError` など)。 |
+| スタック上限によるエラーは、不正な形式のストリームに対してシリアライザが報告するエラーとは別の種類なので、次のことが起きます。 | 処理系によっては、スタック上限によるエラーは、…エラーとは別の種類です (Java の `StackOverflowError` など)。 |
 
 | Avoid | Write |
 |---|---|

@@ -270,7 +270,7 @@
         },
         {
           "pattern": "増幅したペイロード|^増幅した$",
-          "message": "ペイロードは増幅しません。「増幅対象の部分グラフのあるペイロード」と書いてください (スタイルガイドの Japanese writing を参照)。",
+          "message": "ペイロードは増幅しません。「増幅を使うペイロード」と書いてください (スタイルガイドの Japanese writing を参照)。",
           "paths": [
             "docs/techniques/turtles/"
           ]
