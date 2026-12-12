@@ -1,7 +1,7 @@
 ---
 title: Java における Turtles all the way down
 linkTitle: Java
-source-commit: 9b94e1053d78
+source-commit: a7cc8edbfd96
 ---
 
 このページでは、Java における Turtles all the way down のうち、処理系だけで決まる部分を扱います。ノードになるクラス、参照の循環の組み立て方、増幅のほか、`StackOverflowError` の扱いのようにシリアライザに依存しない対策を述べます。トランポリン、ペイロードの形式、測定結果、シリアライザ自身の対策は、シリアライザごとのページに書きます。
