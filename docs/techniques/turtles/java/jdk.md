@@ -49,7 +49,7 @@ The parameters of dsdos are described in [dsdos for Java](../../../../tools/java
 
 ## Impact
 
-Without the amplification, deserializing the payload throws `StackOverflowError` from `readObject` within milliseconds. The time and the memory don't grow with a longer cycle, and the outcome depends on how the application handles the error (see [Handling the error at the limit of the stack](README.md#handling-the-error-at-the-limit-of-the-stack)). With the amplification, the time grows with the length of the list times the number of levels of the recursion, and the error comes after seconds.
+Without the amplification, deserializing the payload throws `StackOverflowError` from `readObject` within tens of milliseconds. The time and the memory don't grow with a longer cycle, and the outcome depends on how the application handles the error (see [Handling the error at the limit of the stack](README.md#handling-the-error-at-the-limit-of-the-stack)). With the amplification, the time grows with the length of the list times the number of levels of the recursion, and the error comes after seconds.
 
 ### Observed results
 
@@ -119,7 +119,7 @@ Four measures of the technique concern the classes of the runtime or the applica
 
 **[Handling the error at the limit of the stack](README.md#handling-the-error-at-the-limit-of-the-stack)** catches `StackOverflowError` around `readObject`, so that the cycle on its own ends as a rejected input instead of ending a thread. It doesn't bound the work of an amplified payload, which comes before the error.
 
-**[Limiting the time](README.md#limiting-the-time)** with a separate process bounds an amplified payload; the cycle on its own ends within milliseconds.
+**[Limiting the time](README.md#limiting-the-time)** with a separate process bounds an amplified payload; the cycle on its own ends within tens of milliseconds.
 
 ## References
 

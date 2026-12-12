@@ -10,7 +10,7 @@ weight: 20
 
 The attacker puts an element that is costly to process, the heavy element, into the collection on the cycle, before the collection's reference to itself. The hash code computation processes the heavy element again at every recursive call, so the work is the cost of the heavy element times the depth of recursion that the stack limit allows. On Java, that depth reaches thousands. With a list of a million elements as the heavy element, the CPU time is more than ten thousand times that of processing the list once (see [Amplification](#amplification)).
 
-Even without a heavy element, the payload can deny service, depending on how the application handles the error. On a runtime with a fixed stack size, the hash code computation ends with an error at the stack limit after little work. On Java, a payload of about a hundred bytes ends the deserialization with an error within milliseconds (see [Impact](#impact)).
+Even without a heavy element, the payload can deny service, depending on how the application handles the error. On a runtime with a fixed stack size, the hash code computation ends with an error at the stack limit after little work. On Java, a payload of about a hundred bytes ends the deserialization with an error within 14 to 51 milliseconds (see [Impact](#impact)).
 
 Dietrich et al. described Turtles all the way down as the first of three attacks that craft object graphs for Java deserialization; the other two are SerialDOS and Pufferfish. They analyzed each attack as a combination of runtime-independent features, such as a child-recursive method and a trampoline [[1]](#references). The paper's payload is a list that refers to itself, used as a key of a `HashMap`. This page follows that analysis and describes the technique independently of a runtime.
 
@@ -77,7 +77,7 @@ Without a heavy element, the payload stays small and its work stays low, and it 
 
 - Code that catches only the errors of malformed input doesn't catch the error at the stack limit. Whatever runs the deserialization, such as the handling of a request or a worker thread, ends.
 - Where the error at the stack limit carries a stack trace, and the application logs the error for each payload, a large stack trace is added to the log each time.
-- On Java, each payload costs a few milliseconds of CPU time, and many requests add up.
+- On Java, each payload costs 1 to 2 milliseconds of CPU time when one thread deserializes payloads in a row, and many requests add up.
 
 In the case studies of Dietrich et al. on Jenkins and JBoss, payloads without a heavy element had little effect on the response times of other requests. The threads that handled the payloads ended with a stack overflow, and the servers replaced them with new threads [[1]](#references). Dietrich et al. also note that the replacement of threads and the logging of errors could become measurable under a higher load.
 
