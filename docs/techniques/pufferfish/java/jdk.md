@@ -15,19 +15,23 @@ The [requirements](../README.md#requirements) are met as follows:
 
 - **Many-to-many pattern**: [`ObjectOutputStream`](../../../runtimes/java/jdk.md#how-deserialization-works) writes each collection once and refers back to it afterwards.
 - **Resource-monotonic child-recursive method**: the `toString()` of the [node class](README.md#nodes).
-- **Trampoline**: a method that `ObjectInputStream` calls while rebuilding an object and that reaches the node's `toString()` through an equality test.
+- **Trampoline**: a method that `ObjectInputStream` calls while rebuilding an object and that reaches the node's `toString()`, directly or through an equality test.
 
 ### Trampolines
 
-With `jdk`, no standard `readObject` calls `toString()` on an element directly, so the trampoline reaches it through an equality test whose implementation converts the other object to a string. The equality test used here is `XString.equals(Object)` of the `java.xml` module (`com.sun.org.apache.xpath.internal.objects.XString`), which returns `str().equals(obj.toString())` and so calls the other object's `toString()` [[3]](#references). The payload places an `XString` and the top node together where deserialization compares them.
+A trampoline reaches the top node's `toString()` in one of two ways: a `readObject` that converts an element to a string directly, or one that compares the node with another object whose equality test converts it to a string. `jdk` has a direct trampoline on some versions and equality-based trampolines on every version, and dsdos exposes the choice as the `trampoline` parameter. The trampolines differ in whether the computation of [SerialDOS](../../serialdos/README.md) runs first (see [Choosing the trampoline](../README.md#choosing-the-trampoline)): a direct conversion and the pure equality chain never hash the node, while the map-based chains hash it.
 
-Two kinds of trampoline bring them together, and they differ in whether the computation of [SerialDOS](../../serialdos/README.md) runs first (see [Choosing the trampoline](../README.md#choosing-the-trampoline)):
+**`badattribute`** converts the node directly. `BadAttributeValueExpException.readObject` calls `val.toString()` on a non-string `val` when no security manager is set, which reaches the top node's `toString()` without an equality test and without hashing the node, so any node works. JDK-8019292 replaced that call with a string built from the identity hash code, so the trampoline reaches `toString()` only before the change: in tests on Java 8 and 11, but not on Java 17 and later, where `val` is declared as a `String` [[6]](#references). dsdos builds the payload only where the runtime still declares `val` as `Object`, and reports a usage error otherwise.
 
-**`JComponent`** stores its client properties in a `javax.swing.ArrayTable`. Its `writeObject` and `readObject` put each key-value pair into the table, and `ArrayTable`, while it holds fewer than eight keys, compares a new key with the keys already present by `equals()` alone, without hashing them [[4]](#references). A `JPanel` whose client properties are the `XString` and the top node thus compares them with `equals()` during deserialization, and no hash code is computed. This is the pure equality chain, so any node works, including one whose `hashCode()` is child-recursive.
+The equality-based trampolines place the top node and another object together where deserialization compares them, and the comparison converts the node to a string. Two conversions are used. `XString.equals(Object)` of the `java.xml` module (`com.sun.org.apache.xpath.internal.objects.XString`) returns `str().equals(obj.toString())`, so comparing an `XString` with the top node calls the node's `toString()` [[3]](#references). `UIDefaults$TextAndMnemonicHashMap.get(Object)` of the `java.desktop` module calls `key.toString()` on a key it doesn't hold [[7]](#references), so looking the top node up as an absent key calls its `toString()`.
 
-**A hash-based map** (`HashMap`, `Hashtable`, or `ConcurrentHashMap`) holds two inner `HashMap`s whose hash codes collide, so that rebuilding the outer map compares them with `AbstractMap.equals`, which compares their values and reaches `XString.equals`. Rebuilding the outer map first hashes the two inner maps, and their hash codes include the hash code of the top node, so a node whose `hashCode()` is child-recursive runs SerialDOS first. With an `ArrayDeque` node, whose `hashCode()` is the identity hash code of `Object`, hashing the top node is a single identity hash code and only the string conversion visits the graph.
+**`jcomponent`** stores its client properties in a `javax.swing.ArrayTable`. Its `writeObject` and `readObject` put each key-value pair into the table, and `ArrayTable`, while it holds fewer than eight keys, compares a new key with the keys already present by `equals()` alone, without hashing them [[4]](#references). A `JPanel` whose client properties are an `XString` and the top node thus compares them with `XString.equals()` during deserialization, and no hash code is computed. This is the pure equality chain, so any node works, including one whose `hashCode()` is child-recursive.
 
-The classes used in the equality chains follow public gadget catalogs: the `XString` conversion through an equality test and the `JComponent` and hash-map equality trampolines are those collected in the GadgetBuilder project [[5]](#references). The `BadAttributeValueExpException` trampoline, which reached `toString()` directly in older runtimes, calls `toString()` only under a security manager from Java 15 on and not at all afterwards [[6]](#references), so it isn't used here.
+**`hashmap`, `hashtable`, and `concurrenthashmap`** each hold two inner `HashMap`s whose hash codes collide, so that rebuilding the outer map compares them with `AbstractMap.equals`, which compares their values and reaches `XString.equals`. Rebuilding the outer map first hashes the two inner maps, and their hash codes include the hash code of the top node, so a node whose `hashCode()` is child-recursive runs SerialDOS first. With an `ArrayDeque` node, whose `hashCode()` is the identity hash code of `Object`, hashing the top node is a single identity hash code and only the string conversion visits the graph.
+
+**`uidefaults`** reaches `toString()` through the same colliding-map pair, but the value compared is a `HashMap` that holds the top node as a key, compared against a `UIDefaults$TextAndMnemonicHashMap`. `AbstractMap.equals` calls `get()` on the `TextAndMnemonicHashMap` with the top node as the key, and that lookup, missing the key, calls the node's `toString()`. The lookup hashes the top node, so this trampoline hashes the node first like the other maps, and an `ArrayDeque` node avoids SerialDOS as there.
+
+The classes follow public gadget catalogs: the `badattribute`, `jcomponent`, map, and `uidefaults` trampolines, and the `XString` and `UIDefaults` string conversions, are those collected in the GadgetBuilder project [[5]](#references).
 
 ### Writing the payload
 
@@ -35,16 +39,17 @@ The graph from [Pufferfish on Java](README.md#building-the-graph) is written wit
 
 ## Reproduction
 
-dsdos generates the payload and tests it in a child process. The following commands generate a payload and test the pure equality chain, a wider graph, and the hash-based trampoline with the `ArrayDeque` node that bypasses SerialDOS:
+dsdos generates the payload and tests it in a child process. The following commands generate a payload and test the pure equality chain, a wider graph, the hash-based trampoline with the `ArrayDeque` node that bypasses SerialDOS, and the `UIDefaults` chain:
 
 ```bash
 ./dsdos java generate java/jdk/pufferfish --param depth=40 --out pufferfish.bin
 ./dsdos java test java/jdk/pufferfish --param trampoline=jcomponent --param depth=24
 ./dsdos java test java/jdk/pufferfish --param trampoline=jcomponent --param width=8 --param depth=9
 ./dsdos java test java/jdk/pufferfish --param node=arraydeque --param trampoline=hashmap --param depth=28
+./dsdos java test java/jdk/pufferfish --param node=arraydeque --param trampoline=uidefaults --param depth=28
 ```
 
-The parameters are described in [dsdos for Java](../../../../tools/java/README.md#parameters-of-javajdkpufferfish): `node`, `trampoline`, `width`, `depth`, and `marker` choose the parts of the graph. `./dsdos java describe java/jdk/pufferfish` lists the choices. Other JDK versions can be tested by building the image with another `JDK_VERSION`.
+The parameters are described in [dsdos for Java](../../../../tools/java/README.md#parameters-of-javajdkpufferfish): `node`, `trampoline`, `width`, `depth`, and `marker` choose the parts of the graph. `./dsdos java describe java/jdk/pufferfish` lists the choices. The `badattribute` trampoline needs an image built with `JDK_VERSION=8` or `11`; on a later version it's a usage error. Other JDK versions can be tested by building the image with another `JDK_VERSION`.
 
 ## Impact
 
@@ -66,7 +71,7 @@ The pure equality chain, `JComponent` trampoline with `ArrayDeque` nodes and wid
 
 Each level doubles the result, so the memory doubles with it until the allocation fails: depth 24 completed with a peak of 570 MiB, and depth 26 ran out of heap. The payload grows by about 80 bytes per level.
 
-The four trampolines, with `ArrayDeque` nodes and width 2, at depth 28 (all 512 MiB heap):
+The equality-based trampolines, with `ArrayDeque` nodes and width 2, at depth 28 (all 512 MiB heap):
 
 | trampoline | outcome | time (ms) |
 |---|---|---:|
@@ -74,10 +79,13 @@ The four trampolines, with `ArrayDeque` nodes and width 2, at depth 28 (all 512 
 | `hashmap` | `OutOfMemoryError` | 4,842 |
 | `hashtable` | `OutOfMemoryError` | 4,465 |
 | `concurrenthashmap` | `OutOfMemoryError` | 4,867 |
+| `uidefaults` | `OutOfMemoryError` | 5,004 |
 
 With a node whose `hashCode()` is child-recursive, the hash-based trampolines run [SerialDOS](../../serialdos/java/jdk.md) first. With `HashSet` nodes and the `HashMap` trampoline, depth 30 spent the time hashing: it reached `OutOfMemoryError` after 85 seconds, and depth 34 didn't finish hashing within 120 seconds. With `ArrayDeque` nodes, the same `HashMap` trampoline reached `OutOfMemoryError` in 4.8 seconds at depth 30, because the top node's hash code is a single identity hash code. The `JComponent` trampoline computes no hash code, so `HashSet` nodes exhaust the heap there as well, after converting the graph.
 
 Java 8u462, 11.0.28, 17.0.16, and 25.0.1 also ended in `OutOfMemoryError` at depth 28 with the `ArrayDeque` node, for both the `jcomponent` and the `concurrenthashmap` trampoline. Java 8, 11, and 17 took 2.1 to 2.4 seconds, and Java 25 took 4.6 to 4.7 seconds.
+
+The `badattribute` trampoline reaches `toString()` directly, so it exhausts the heap with any node. The same depth-28 `ArrayDeque` graph reached `OutOfMemoryError` in 2.4 seconds on Java 8 and 2.7 seconds on Java 11. On Java 17 and later, where `BadAttributeValueExpException.val` is a `String`, dsdos reports a usage error for this trampoline instead.
 
 ## Mitigation
 
@@ -97,7 +105,13 @@ Deserializing in a separate process that is terminated at a time and memory limi
 
 ### Restricting the classes
 
-A class allowlist with [`ObjectInputFilter`](../../../runtimes/java/jdk.md#type-validation) stops the payload only if it admits no pair of a node and a trampoline, as for [SerialDOS](../../serialdos/java/jdk.md#restricting-the-classes). For Pufferfish the trampoline classes are `com.sun.org.apache.xpath.internal.objects.XString` together with `javax.swing.JComponent` (through `javax.swing.ArrayTable`) or a hash-based map. An allowlist that admits these and a node with a content-based `toString()` admits the payload. An allowlist that doesn't admit `XString` removes this equality chain, but another chain to `toString()`, through a different class from the application or a library on the class path, can replace it. As with SerialDOS, the allowlist stops the technique only when it admits no node whose string conversion depends on its contents, or no trampoline that reaches string conversion.
+A class allowlist with [`ObjectInputFilter`](../../../runtimes/java/jdk.md#type-validation) stops the payload only if it admits no pair of a node and a trampoline, as for [SerialDOS](../../serialdos/java/jdk.md#restricting-the-classes). For Pufferfish the trampoline classes are those of one of the preceding chains:
+
+- `javax.management.BadAttributeValueExpException` on its own;
+- `com.sun.org.apache.xpath.internal.objects.XString` with `javax.swing.JComponent` (through `javax.swing.ArrayTable`) or a hash-based map;
+- `javax.swing.UIDefaults$TextAndMnemonicHashMap` with a hash-based map.
+
+An allowlist that admits one such chain and a node with a content-based `toString()` admits the payload. Blocking one chain, for example by not admitting `XString`, doesn't stop the technique, because another chain to `toString()`, through a different class from the application or a library on the class path, can replace it. As with SerialDOS, the allowlist stops the technique only when it admits no node whose string conversion depends on its contents, or no trampoline that reaches string conversion.
 
 ### Limiting the size of the graph
 
@@ -131,3 +145,4 @@ Two measures concern the classes of the runtime rather than `jdk`, and are discu
 4. `javax.swing.ArrayTable` source (OpenJDK): <https://github.com/openjdk/jdk/blob/master/src/java.desktop/share/classes/javax/swing/ArrayTable.java>
 5. Bruno Kreyssig et al., *GadgetBuilder*, trampoline implementations: <https://github.com/software-engineering-and-security/gadgetbuilder>
 6. `javax.management.BadAttributeValueExpException` source (OpenJDK): <https://github.com/openjdk/jdk/blob/master/src/java.management/share/classes/javax/management/BadAttributeValueExpException.java>
+7. `javax.swing.UIDefaults` source (OpenJDK), nested `TextAndMnemonicHashMap`: <https://github.com/openjdk/jdk/blob/master/src/java.desktop/share/classes/javax/swing/UIDefaults.java>

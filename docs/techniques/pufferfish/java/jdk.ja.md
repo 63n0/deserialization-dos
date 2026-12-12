@@ -16,19 +16,23 @@ source-commit: 46f06c85f509
 
 - **多対多パターン**：[`ObjectOutputStream`](../../../runtimes/java/jdk.ja.md#逆直列化の仕組み) は各コレクションを一度だけ書き、以降は後方参照で指す
 - **resource-monotonic な child-recursive なメソッド**：[ノード](README.ja.md#ノード)のクラスの `toString()`
-- **トランポリン**：`ObjectInputStream` がオブジェクトの再構築中に呼び出し、等価性のテストを通じてノードの `toString()` に達するメソッド
+- **トランポリン**：`ObjectInputStream` がオブジェクトの再構築中に呼び出し、直接又は等価性のテストを通じてノードの `toString()` に達するメソッド
 
 ### トランポリン
 
-`jdk` では、要素に対して `toString()` を直接呼ぶ標準の `readObject` がありません。そのため、トランポリンは等価性のテストを通じて `toString()` に達します。このテストは、相手のオブジェクトを文字列へ変換します。ここで使う等価性のテストは、`java.xml` モジュールの `XString.equals(Object)` です。`str().equals(obj.toString())` を返すので、相手の `toString()` を呼びます[[3]](#参考文献)。ペイロードは、`XString` とトップのノードを、逆直列化がそれらを比較する箇所に置きます。
+トランポリンがトップのノードの `toString()` に達する道は2通りです。要素を直接文字列へ変換する `readObject` か、ノードを別のオブジェクトと比較して、その等価性のテストが変換するものです。`jdk` には、一部のバージョンで直接のトランポリンが、全てのバージョンで等価性に基づくトランポリンがあります。dsdos はこの選択を `trampoline` パラメータで公開します。トランポリンは [SerialDOS](../../serialdos/README.ja.md) の計算が先に走るかどうかで異なります ([トランポリンの選び方](../README.ja.md#トランポリンの選び方)を参照)。直接の変換と純粋な等価性の連鎖はノードをハッシュしません。Map に基づく連鎖はハッシュします。
 
-両者を引き合わせるトランポリンには2通りあり、[SerialDOS](../../serialdos/README.ja.md) の計算が先に走るかどうかで異なります ([トランポリンの選び方](../README.ja.md#トランポリンの選び方)を参照)。
+**`badattribute`** はノードを直接変換します。`BadAttributeValueExpException.readObject` は、文字列でない `val` に対して `val.toString()` を呼びます。セキュリティマネージャが設定されていないときです。これが等価性のテストもノードのハッシュもなしにトップのノードの `toString()` に達するので、どのノードでも動きます。JDK-8019292 がこの呼び出しを同一性のハッシュ値から作る文字列に置き換えたので、トランポリンが `toString()` に達するのはその変更より前だけです。試験では Java 8 と 11 で達し、`val` が `String` として宣言される Java 17 以降では達しません[[6]](#参考文献)。dsdos は、処理系が `val` をまだ `Object` として宣言する場合にだけこのペイロードを作り、それ以外では使用法のエラーを報告します。
 
-**`JComponent`** は、クライアントプロパティを `javax.swing.ArrayTable` に保持します。その `writeObject` と `readObject` は各キーと値の対をテーブルへ入れます。`ArrayTable` は保持するキーが8個未満の間、新しいキーを既にあるキーと `equals()` だけで比較し、ハッシュしません[[4]](#参考文献)。`XString` とトップのノードをクライアントプロパティに持つ `JPanel` は、逆直列化の途中でそれらを `equals()` で比較し、ハッシュ値は計算されません。これは純粋な等価性の連鎖なので、`hashCode()` が child-recursive なノードを含め、どのノードでも動きます。
+等価性に基づくトランポリンは、トップのノードと別のオブジェクトを、逆直列化が比較する箇所に置きます。その比較がノードを文字列へ変換します。変換は2通りです。`java.xml` モジュールの `XString.equals(Object)` は `str().equals(obj.toString())` を返します。そのため、`XString` とトップのノードの比較がノードの `toString()` を呼びます[[3]](#参考文献)。`java.desktop` モジュールには `UIDefaults$TextAndMnemonicHashMap` があります。その `get(Object)` は、保持しないキーに対して `key.toString()` を呼びます[[7]](#参考文献)。トップのノードを欠けたキーとして引くと、その `toString()` を呼びます。
 
-**ハッシュに基づく Map** (`HashMap`、`Hashtable`、`ConcurrentHashMap`) は、ハッシュ値が衝突する2つの内側の `HashMap` を保持します。外側の Map の再構築がそれらを `AbstractMap.equals` で比較して、`XString.equals` に達します。外側の Map の再構築は、先に2つの内側の Map をハッシュします。そのハッシュ値はトップのノードのハッシュ値を含むので、`hashCode()` が child-recursive なノードは SerialDOS を先に走らせます。`hashCode()` が `Object` の同一性のハッシュ値である `ArrayDeque` ノードでは、ハッシュが安く済み、文字列への変換だけが高コストになります。
+**`jcomponent`** は、クライアントプロパティを `javax.swing.ArrayTable` に保持します。その `writeObject` と `readObject` は各キーと値の対をテーブルへ入れます。`ArrayTable` は保持するキーが8個未満の間、新しいキーを既にあるキーと `equals()` だけで比較し、ハッシュしません[[4]](#参考文献)。`XString` とトップのノードをクライアントプロパティに持つ `JPanel` は、逆直列化の途中でそれらを `XString.equals()` で比較し、ハッシュ値は計算されません。これは純粋な等価性の連鎖なので、`hashCode()` が child-recursive なノードを含め、どのノードでも動きます。
 
-等価性の連鎖で使うクラスは、公開されているガジェットのカタログに従います。等価性のテストを通じた `XString` の変換、`JComponent` とハッシュに基づく Map の等価性のトランポリンは、GadgetBuilder プロジェクトが集めたものです[[5]](#参考文献)。古い処理系で `toString()` に直接達した `BadAttributeValueExpException` のトランポリンは、ここでは使いません。Java 15 以降はセキュリティマネージャの下でしか `toString()` を呼ばず、その後は全く呼ばないからです[[6]](#参考文献)。
+**`hashmap`、`hashtable`、`concurrenthashmap`** は、ハッシュ値が衝突する2つの内側の `HashMap` を保持します。外側の Map の再構築がそれらを `AbstractMap.equals` で比較して、`XString.equals` に達します。外側の Map の再構築は、先に2つの内側の Map をハッシュします。そのハッシュ値はトップのノードのハッシュ値を含むので、`hashCode()` が child-recursive なノードは SerialDOS を先に走らせます。`hashCode()` が `Object` の同一性のハッシュ値である `ArrayDeque` ノードでは、ハッシュが安く済み、文字列への変換だけが高コストになります。
+
+**`uidefaults`** は、同じ衝突する Map の対を通じて `toString()` に達します。ただし、比較する値はトップのノードをキーに持つ `HashMap` で、比較の相手は `UIDefaults$TextAndMnemonicHashMap` です。`AbstractMap.equals` が、トップのノードをキーとして `TextAndMnemonicHashMap` の `get()` を呼びます。そのキーを欠く検索が、ノードの `toString()` を呼びます。検索はトップのノードをハッシュします。そのため、このトランポリンはほかの Map と同じくノードを先にハッシュし、`ArrayDeque` ノードが SerialDOS を回避します。
+
+これらのクラスは、公開されているガジェットのカタログに従います。GadgetBuilder プロジェクトが、`badattribute`、`jcomponent`、Map、`uidefaults` のトランポリンを集めています[[5]](#参考文献)。`XString` と `UIDefaults` による文字列への変換も、同じ GadgetBuilder プロジェクトのものです。
 
 ### ペイロードの書き出し
 
@@ -36,16 +40,17 @@ source-commit: 46f06c85f509
 
 ## 再現
 
-dsdos はペイロードを生成し、子プロセスでテストします。次のコマンドは、ペイロードを生成し、純粋な等価性の連鎖、幅の広いグラフ、SerialDOS を回避する `ArrayDeque` ノードのハッシュに基づくトランポリンをテストします。
+dsdos はペイロードを生成し、子プロセスでテストします。次のコマンドは、純粋な等価性の連鎖、幅の広いグラフ、SerialDOS を回避する `ArrayDeque` ノードのトランポリン、`UIDefaults` の連鎖を試します。
 
 ```bash
 ./dsdos java generate java/jdk/pufferfish --param depth=40 --out pufferfish.bin
 ./dsdos java test java/jdk/pufferfish --param trampoline=jcomponent --param depth=24
 ./dsdos java test java/jdk/pufferfish --param trampoline=jcomponent --param width=8 --param depth=9
 ./dsdos java test java/jdk/pufferfish --param node=arraydeque --param trampoline=hashmap --param depth=28
+./dsdos java test java/jdk/pufferfish --param node=arraydeque --param trampoline=uidefaults --param depth=28
 ```
 
-パラメータは [dsdos for Java](../../../../tools/java/README.md#parameters-of-javajdkpufferfish) に記述しています。`node`、`trampoline`、`width`、`depth`、`marker` がグラフの各部を選びます。`./dsdos java describe java/jdk/pufferfish` が選択肢を列挙します。ほかの JDK のバージョンは、別の `JDK_VERSION` でイメージをビルドすればテストできます。
+パラメータは [dsdos for Java](../../../../tools/java/README.md#parameters-of-javajdkpufferfish) に記述しています。`node`、`trampoline`、`width`、`depth`、`marker` がグラフの各部を選びます。`./dsdos java describe java/jdk/pufferfish` が選択肢を列挙します。`badattribute` のトランポリンは `JDK_VERSION=8` 又は `11` でビルドしたイメージが要り、より新しいバージョンでは使用法のエラーになります。ほかの JDK のバージョンは、別の `JDK_VERSION` でイメージをビルドすればテストできます。
 
 ## 影響
 
@@ -67,7 +72,7 @@ dsdos はペイロードを生成し、子プロセスでテストします。�
 
 各段が結果を2倍にするので、割り当てが失敗するまでメモリも2倍ずつ増える。深さ 24 はピーク 570 MiB で完了し、深さ 26 はヒープを使い切った。ペイロードは1段当たり約 80 バイト増える。
 
-幅 2 の `ArrayDeque` ノードで、深さ 28 の4つのトランポリン (いずれもヒープ 512 MiB)：
+幅 2 の `ArrayDeque` ノードで、深さ 28 の等価性に基づくトランポリン (いずれもヒープ 512 MiB)：
 
 | トランポリン | 結果 | 時間 (ms) |
 |---|---|---:|
@@ -75,10 +80,13 @@ dsdos はペイロードを生成し、子プロセスでテストします。�
 | `hashmap` | `OutOfMemoryError` | 4,842 |
 | `hashtable` | `OutOfMemoryError` | 4,465 |
 | `concurrenthashmap` | `OutOfMemoryError` | 4,867 |
+| `uidefaults` | `OutOfMemoryError` | 5,004 |
 
 `hashCode()` が child-recursive なノードでは、ハッシュに基づくトランポリンは [SerialDOS](../../serialdos/java/jdk.ja.md) を先に走らせます。`HashSet` ノードと `HashMap` のトランポリンでは、深さ 30 はハッシュで時間を費やし、85 秒後に `OutOfMemoryError` へ達しました。深さ 34 は 120 秒ではハッシュが終わりませんでした。`ArrayDeque` ノードでは、同じ `HashMap` のトランポリンが、深さ 30 で 4.8 秒後に `OutOfMemoryError` へ達しました。トップのノードのハッシュ値が同一性のハッシュ値1つだからです。`JComponent` のトランポリンはハッシュ値を計算しないので、そこでは `HashSet` ノードもグラフを変換した後にヒープを使い切ります。
 
 Java 8u462、11.0.28、17.0.16、25.0.1 でも `ArrayDeque` ノードは深さ 28 で `OutOfMemoryError` に終わりました。`jcomponent` と `concurrenthashmap` の両方のトランポリンで同じです。Java 8・11・17 は 2.1〜2.4 秒、Java 25 は 4.6〜4.7 秒でした。
+
+`badattribute` のトランポリンは `toString()` に直接達するので、どのノードでもヒープを使い切ります。同じ深さ 28 の `ArrayDeque` グラフは、Java 8 で 2.4 秒、Java 11 で 2.7 秒で `OutOfMemoryError` に達しました。`BadAttributeValueExpException.val` が `String` である Java 17 以降では、dsdos はこのトランポリンに使用法のエラーを報告します。
 
 ## 対策
 
@@ -98,7 +106,13 @@ Java 8u462、11.0.28、17.0.16、25.0.1 でも `ArrayDeque` ノードは深さ 2
 
 ### クラスを制限する
 
-[`ObjectInputFilter`](../../../runtimes/java/jdk.ja.md#型の検証) によるクラスの許可リストは、ノードとトランポリンの対を1つも許可しない場合にだけペイロードを止めます。[SerialDOS](../../serialdos/java/jdk.ja.md#クラスを制限する) と同じです。Pufferfish では、トランポリンは `XString` と、`JComponent` (`ArrayTable` を通じて) 又はハッシュに基づく Map の組み合わせです。これらと、内容に基づく `toString()` を持つノードを許可するリストは、ペイロードを許可します。`XString` を許可しないリストは、この等価性の連鎖を取り除きます。しかし、別のクラスを通じた `toString()` への連鎖が代わりになります。そのクラスは、アプリケーションやクラスパス上のライブラリにあります。SerialDOS と同じく、許可リストが手法を止めるのは次の場合だけです。内容から文字列への変換が定義されるノードや、文字列への変換に達するトランポリンを1つも許可しない場合です。
+[`ObjectInputFilter`](../../../runtimes/java/jdk.ja.md#型の検証) によるクラスの許可リストは、ノードとトランポリンの対を1つも許可しない場合にだけペイロードを止めます。[SerialDOS](../../serialdos/java/jdk.ja.md#クラスを制限する) と同じです。Pufferfish のトランポリンは、上に挙げたいずれかの連鎖のクラスです。
+
+- `BadAttributeValueExpException` だけ
+- `XString` と `JComponent` (`ArrayTable` を通じて) 又はハッシュに基づく Map
+- `UIDefaults$TextAndMnemonicHashMap` とハッシュに基づく Map
+
+1つの連鎖と、内容に基づく `toString()` を持つノードを許可するリストは、ペイロードを許可します。`XString` を許可しないなど、1つの連鎖を塞いでも手法は止まりません。別のクラスを通じた `toString()` への連鎖が代わりになるからです。そのクラスは、アプリケーションやクラスパス上のライブラリにあります。SerialDOS と同じく、許可リストが手法を止めるのは次の場合だけです。内容から文字列への変換が定義されるノードや、文字列への変換に達するトランポリンを1つも許可しない場合です。
 
 ### グラフの大きさを制限する
 
@@ -132,3 +146,4 @@ Java 8u462、11.0.28、17.0.16、25.0.1 でも `ArrayDeque` ノードは深さ 2
 4. `javax.swing.ArrayTable` source (OpenJDK): <https://github.com/openjdk/jdk/blob/master/src/java.desktop/share/classes/javax/swing/ArrayTable.java>
 5. Bruno Kreyssig et al., *GadgetBuilder*, trampoline implementations: <https://github.com/software-engineering-and-security/gadgetbuilder>
 6. `javax.management.BadAttributeValueExpException` source (OpenJDK): <https://github.com/openjdk/jdk/blob/master/src/java.management/share/classes/javax/management/BadAttributeValueExpException.java>
+7. `javax.swing.UIDefaults` source (OpenJDK), nested `TextAndMnemonicHashMap`: <https://github.com/openjdk/jdk/blob/master/src/java.desktop/share/classes/javax/swing/UIDefaults.java>

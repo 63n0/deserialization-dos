@@ -45,7 +45,7 @@ Where the trampoline reaches the string conversion through a method that also vi
 
 ## Applicability
 
-- **Java, `jdk` (`java.io.ObjectInputStream`)**: applicable. The collections of `java.util` serve as nodes through their `toString()`, and the deserialization of several classes reaches `toString()` through an equality test. See [Pufferfish on Java with jdk](java/jdk.md).
+- **Java, `jdk` (`java.io.ObjectInputStream`)**: applicable. The collections of `java.util` serve as nodes through their `toString()`, and the deserialization of several classes reaches `toString()`, directly or through an equality test. See [Pufferfish on Java with jdk](java/jdk.md).
 
 Other runtimes and serializers aren't documented yet.
 

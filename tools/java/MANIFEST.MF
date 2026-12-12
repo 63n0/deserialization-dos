@@ -1,2 +1,3 @@
 Main-Class: dsdos.Main
 Add-Exports: java.xml/com.sun.org.apache.xpath.internal.objects
+Add-Opens: java.management/javax.management java.desktop/javax.swing
