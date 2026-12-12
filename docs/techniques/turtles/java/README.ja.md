@@ -22,7 +22,7 @@ Java では、攻撃者は標準ライブラリのコレクション1つに自�
 
 ノードのクラスは [SerialDOS](../../serialdos/java/README.ja.md#ノード) と同じで、`hashCode()` が呼ばれるたびに要素からハッシュ値を求めるコレクションです。例えば `HashSet`、`ArrayList`、`LinkedList` がノードになります。`AbstractList.hashCode()` と `AbstractSet.hashCode()` は、ハッシュ計算中のコレクションに印を付けずに要素をたどります[[3]](#参考文献) [[4]](#参考文献)。`HashMap` が自分自身を値として参照する場合も、`HashMap` の `hashCode()` は同じように再帰呼び出しを繰り返します。
 
-標準のコレクションのうち、`Hashtable` は例外です。`Hashtable` の `hashCode()` は、ハッシュ計算の間ロードファクタの符号を反転してテーブルに印を付け、印の付いたテーブルに達すると 0 を返します[[5]](#参考文献)。Java 21 で試したところ、自分自身を値として参照する `Hashtable` を `HashSet` の下に置いても、エラーなく逆直列化されました。ただし、`Hashtable` は再構築の際にキーのハッシュ値を求めるので、トランポリンにはなります。
+標準のコレクションのうち、`Hashtable` は例外です。`Hashtable` の `hashCode()` は、ハッシュ計算の間、ロードファクタの符号を反転してテーブルに印を付け、印の付いたテーブルに達すると 0 を返します[[5]](#参考文献)。Java 21 で試したところ、自分自身を値として参照する `Hashtable` を `HashSet` の下に置いても、エラーなく逆直列化されました。ただし、`Hashtable` は再構築の際にキーのハッシュ値を求めるので、トランポリンにはなります。
 
 ### 循環の組み立て
 
@@ -51,7 +51,7 @@ self.add(self);
 - **`hashCode()` で処理する長い文字列**：増幅されない。`String` はハッシュ値をキャッシュするからである[[9]](#参考文献)。100 万文字の文字列と List 自身とを参照する List は、1～2 ms でスタック上限に達した
 - **`toString()` で処理する長い文字列**：ヒープの使用量が増幅される。各再帰呼び出しは、作った文字列を呼び出しから戻るまで保持し続けるからである。再現では、スタック上限より先にヒープが尽きた
 
-`AbstractCollection.toString()` は、コレクション自身を指す要素には `(this Collection)` と書きます[[10]](#参考文献)。したがって、攻撃者が文字列化で処理量を増幅するには、参照がほかのコレクションを経由して戻るか、自己参照を検査しないクラスを使う必要があります。`CopyOnWriteArrayList` は自己参照を検査しないクラスで、配列を `Arrays.toString` で文字列化します[[11]](#参考文献)。再現では、`CopyOnWriteArrayList` に 100 万文字の文字列と `CopyOnWriteArrayList` 自身とを参照させました。文字列化は、0.2～0.3 s 後に `OutOfMemoryError` で終わりました。2つの `ArrayList` が互いを参照し、最初の `ArrayList` が文字列を参照する場合も、文字列化は 0.1～0.2 s 後に `OutOfMemoryError` で終わりました。
+`AbstractCollection.toString()` は、コレクション自身を指す要素には `(this Collection)` と書きます[[10]](#参考文献)。したがって、攻撃者が文字列化で処理量を増幅するには、参照がほかのコレクションを経由して戻るか、自己参照を検査しないクラスを使う必要があります。`CopyOnWriteArrayList` は自己参照を検査しないクラスで、配列を `Arrays.toString` で文字列化します[[11]](#参考文献)。再現では、`CopyOnWriteArrayList` に 100 万文字の文字列と `CopyOnWriteArrayList` 自身とを参照させました。文字列化は `OutOfMemoryError` で終わり、エラーまでに 0.2～0.3 s 掛かりました。2つの `ArrayList` が互いを参照し、最初の `ArrayList` が文字列を参照する場合も、文字列化は `OutOfMemoryError` で終わりました。エラーまでに 0.1～0.2 s 掛かりました。
 
 `toString()` の測定では、`toString()` を直接呼んでいます。シリアライザが文字列化のトランポリンを持つかどうかは、参照の循環ではなく Pufferfish の問題です ([SerialDOS の child-recursive なメソッド](../../serialdos/README.ja.md#child-recursive-なメソッド)を参照)。`jdk` には、コレクションを文字列化するトランポリンはありません ([`jdk` のトランポリン](jdk.ja.md#トランポリン)を参照)。
 
