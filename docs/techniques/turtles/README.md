@@ -52,7 +52,7 @@ Amplified subgraphs whose processing takes much work include the following:
 
 ## Requirements
 
-Turtles all the way down needs three things: a child-recursive method, a trampoline, and a cycle. The features that Dietrich et al. list are the child-recursive method and the trampoline; unlike SerialDOS and Pufferfish, the technique needs no many-to-many pattern [[1]](#references). The paper shows the cycle as the shape of its payload, a list that refers to itself. The technique works only when all three are present.
+Turtles all the way down needs three things: a child-recursive method, a trampoline, and a cycle. The features that Dietrich et al. list are the child-recursive method and the trampoline; unlike SerialDOS and Pufferfish, the technique needs no many-to-many pattern [[1]](#references). The paper shows the cycle as the shape of its payload, a list that refers to itself. If any of the three is missing, the technique doesn't work.
 
 ### Cycle
 
@@ -176,7 +176,7 @@ For a payload that uses amplification, a time limit stops the processing without
 
 ### Isolating the deserialization
 
-A method that keeps the memory it gets until the recursive call ends can exhaust the heap before a time limit takes effect. If the deserialization runs in a separate process with a memory limit, the heap runs out only inside that process. The rest of the application can still get memory.
+A method that keeps the memory it gets until the recursive call ends can exhaust the heap before a time limit takes effect. If the deserialization runs in a separate process with a memory limit, the heap of that process can run out, but the heap of the application's process doesn't. The rest of the application can still get memory.
 
 ### Limiting the rate of requests
 
