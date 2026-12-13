@@ -23,7 +23,7 @@ The stream grammar has `ObjectInputStream` assign a handle to an object before i
 
 The trampolines are the same as for [SerialDOS with jdk](../../serialdos/java/jdk.md#trampolines). The `readObject` methods of classes such as `HashSet`, `HashMap`, and `ConcurrentHashMap` can serve as trampolines. A class that holds a hash-based set or map in a field can serve as a trampoline too. These put the elements (or keys) into a hash table and so call their `hashCode()`.
 
-There are trampolines for `toString()` too. The `readObject` method of `javax.swing.event.EventListenerList` passes each listener it reads to the `add` method. If the listener isn't an instance of the listener type in the stream, `add` puts the listener into the message of an exception and so calls its `toString()` [[3]](#references).
+There are trampolines for `toString()` too. `XString` of the `java.xml` module (`com.sun.org.apache.xpath.internal.objects.XString`) compares with `XString.equals(Object)`, which returns `str().equals(obj.toString())` and so calls the other object's `toString()` [[3]](#references). A hash-based collection compares two elements (or keys) of the same hash code with `equals()`. For example, when `HashMap.readObject` puts two maps of the same hash code, `AbstractMap.equals` compares their values. If one value is an `XString` and the other is a node, `XString.equals` calls `toString()` of the node. Such a node needs a `toString()` that follows its elements and a `hashCode()` that doesn't, as `ArrayDeque` has.
 
 The trampoline normally lies outside the cycle (see [Cycle](../README.md#cycle)).
 
@@ -122,4 +122,4 @@ Five measures of the technique concern the classes of the runtime or the applica
 
 1. *Java Object Serialization Specification*, section 6.4, *Grammar for the Stream Format*: <https://docs.oracle.com/en/java/javase/21/docs/specs/serialization/protocol.html>
 2. `java.io.ObjectInputFilter` (Java SE API): <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/io/ObjectInputFilter.html>
-3. `javax.swing.event.EventListenerList` source (OpenJDK), methods `readObject` and `add`: <https://github.com/openjdk/jdk/blob/master/src/java.desktop/share/classes/javax/swing/event/EventListenerList.java>
+3. `com.sun.org.apache.xpath.internal.objects.XString` source (OpenJDK): <https://github.com/openjdk/jdk/blob/master/src/java.xml/share/classes/com/sun/org/apache/xpath/internal/objects/XString.java>
