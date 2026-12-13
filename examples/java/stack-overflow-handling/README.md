@@ -15,7 +15,9 @@ The `Dockerfile` compiles [`Handling`](src/Handling.java) for Java 8 and runs it
 Finally, it deserializes two payloads that hold a string of a million characters before the reference that closes the cycle:
 
 - An `ArrayList` that holds the string and itself, under a `HashSet`, so that `hashCode()` recurses.
-- Two `ArrayDeque` instances that refer to each other, the first of which holds the string, reached through the [`toString()` trampoline](../../../docs/techniques/turtles/java/jdk.md#trampolines) of `XString`. Meanwhile, another thread keeps allocating blocks of 64 KiB, to show whether it gets `OutOfMemoryError` too.
+- Two `ArrayDeque` instances that refer to each other, the first of which holds the string, reached through the [`toString()` trampoline](../../../docs/techniques/turtles/java/jdk.md#trampolines) of `XString`.
+
+While the second payload is deserialized, another thread keeps allocating blocks of 64 KiB. Which thread gets `OutOfMemoryError` depends on timing, so the outcome of that thread may differ between runs.
 
 The program creates the `XString` by reflection. Its package isn't exported on Java 9 and later, so the `Dockerfile` sets `JDK_JAVA_OPTIONS` to export it to the program. Java 8 ignores the variable. Deserializing the payload doesn't need the export: a separate JVM without it gave the same `OutOfMemoryError` on Java 21.
 
@@ -48,4 +50,4 @@ Java 8u514, 11.0.33, 17.0.21, 21.0.13, and 25.0.5 (Temurin) gave the same outcom
 | The payload with that list before the self-reference (5,000,201 bytes) | `StackOverflowError` caught after 14 to 17 s on Java 11 to 25, and after 25 s on Java 8 |
 | The `hashCode()` payload with the string (1,000,121 bytes) | `StackOverflowError` after 8 to 39 ms |
 | The `toString()` payload with the string (1,000,660 bytes) | `OutOfMemoryError` after 0.3 to 0.4 s in the deserializing thread |
-| The thread allocating meanwhile | no `OutOfMemoryError` |
+| The thread allocating meanwhile | no `OutOfMemoryError` in these runs |
