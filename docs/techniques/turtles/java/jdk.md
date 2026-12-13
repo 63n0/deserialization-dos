@@ -83,14 +83,14 @@ Besides [not deserializing untrusted data](../README.md#not-deserializing-untrus
 
 | Measure of the technique | With `jdk` |
 |---|---|
-| Restricting the classes | an allowlist rejects the node or the trampoline classes |
+| Restricting the classes | an allowlist rejects every trampoline class or every node class |
 | Limiting the size of the graph | impractical against a payload that is only a cycle; has some effect against amplification |
 | Rejecting references to objects under reconstruction | not available |
 | The other five measures | discussed as measures of the runtime on [the Java page](README.md#mitigation) |
 
 ### Restricting the classes
 
-If the allowlist of `ObjectInputFilter` rejects either every node class or every trampoline class, the payload is stopped (see also [SerialDOS with jdk](../../serialdos/java/jdk.md#restricting-the-classes)). The condition on the child-recursive method differs from that of SerialDOS, though. An allowlist chosen to reject only the nodes of SerialDOS doesn't necessarily reject the nodes of Turtles all the way down. Some classes, such as `HashSet`, serve as both a node and a trampoline.
+If the allowlist of `ObjectInputFilter` rejects either every trampoline class or every node class, the payload is stopped (see also [SerialDOS with jdk](../../serialdos/java/jdk.md#restricting-the-classes)). The condition on the child-recursive method differs from that of SerialDOS, though. An allowlist chosen to reject only the nodes of SerialDOS doesn't necessarily reject the nodes of Turtles all the way down. Some classes, such as `HashSet`, serve as both a node and a trampoline.
 
 ### Limiting the size of the graph
 
