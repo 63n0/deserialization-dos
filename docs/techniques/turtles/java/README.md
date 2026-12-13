@@ -103,7 +103,7 @@ For a payload that uses amplification, the application can limit the time that d
 
 ### Isolating the deserialization
 
-A time limit doesn't bound the amplified heap usage of `toString()` (see [Amplification](#amplification)). Running the deserialization in a separate process whose heap is limited, for example with `-Xmx`, keeps the exhaustion of the heap inside that process.
+Running the deserialization in a separate process whose heap is limited, for example with `-Xmx`, keeps the exhaustion of the heap inside that process. A time limit doesn't bound the amplified heap usage of `toString()` (see [Amplification](#amplification)), so this measure is needed to complement it.
 
 ### Measures of the serializers
 
