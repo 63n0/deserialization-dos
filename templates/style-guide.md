@@ -292,6 +292,7 @@ These terms apply to the Japanese documents in addition to the table in [Japanes
 | スタックのフレーム | スタックフレーム | The standard term |
 | スタックの大きさが固定の処理系 | スタック上限のある処理系 | One term for one condition |
 | 言語 (for what decides the behavior) | 処理系 | The implementation decides the behavior, not the language specification |
+| 参照の循環, 自己参照する | 循環参照, 自己参照 (どちらも「X を含むグラフ」「自己参照を含む List」の形で使い、単独で主語や目的語にしない) | 循環参照 is the common term; as a bare subject or object it hides what refers to what |
 | 増幅したペイロード | 増幅を使うペイロード (増幅を使わないものは循環だけのペイロード) | The payload doesn't amplify anything; the node on the cycle multiplies the work on the subgraph. 増幅対象の部分グラフ names a part of the graph, not the payload |
 | (グラフについて) 深さの制限 | グラフの深さの制限, 入れ子の深さの制限 | Says which depth is limited |
 | 重い (処理が重い, 重い要素) | 高負荷, 処理量が多い, 時間が掛かる; 増幅対象の部分グラフ | 重い is colloquial; see the note below the table |

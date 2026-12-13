@@ -6,11 +6,11 @@ source-commit: 34b4e7737d11
 
 識別子：`java/jdk/turtles`
 
-Java に組み込まれたシリアライザ `jdk` (`java.io.ObjectInputStream`) で Turtles all the way down を実現する方法を説明します。ノードのクラス、参照の循環の組み立て方、増幅、`StackOverflowError` の扱いは処理系だけで決まります。[Java における Turtles all the way down](README.ja.md) を参照してください。
+Java に組み込まれたシリアライザ `jdk` (`java.io.ObjectInputStream`) で Turtles all the way down を実現する方法を説明します。ノードのクラス、循環参照を含むグラフの組み立て方、増幅、`StackOverflowError` の扱いは処理系だけで決まります。[Java における Turtles all the way down](README.ja.md) を参照してください。
 
 ## 実現方法
 
-`jdk` でのペイロードは、[Java における Turtles all the way down](README.ja.md#循環の組み立て) の参照の循環を、ハッシュに基づくコレクションの下に置いたグラフです。グラフは `java.io.ObjectOutputStream` で書き出します。標準ライブラリ以外のクラスは要りません。
+`jdk` でのペイロードは、[Java における Turtles all the way down](README.ja.md#循環の組み立て) の循環参照を含むグラフを、ハッシュに基づくコレクションの下に置いたものです。グラフは `java.io.ObjectOutputStream` で書き出します。標準ライブラリ以外のクラスは要りません。
 
 [要件](../README.ja.md#要件)は次のように満たされます。
 
@@ -22,7 +22,7 @@ Java に組み込まれたシリアライザ `jdk` (`java.io.ObjectInputStream`)
 
 トランポリンのクラスは [jdk における SerialDOS](../../serialdos/java/jdk.ja.md#トランポリン) と共通です。`java.util` のハッシュに基づく Set と Map の `readObject` メソッドと、ハッシュに基づく Set や Map をフィールドに持つクラスがトランポリンになります。例えば `HashSet`、`HashMap`、`ConcurrentHashMap` です。Java 21 で、6種類のノードと6種類のトランポリンの組み合わせを全て試したところ、36 通りの全てが `StackOverflowError` で終わりました。ノードは `HashSet`、`LinkedHashSet`、`ArrayList`、`LinkedList`、`Vector`、`CopyOnWriteArrayList` です。トランポリンは `HashSet`、`LinkedHashSet`、`HashMap`、`LinkedHashMap`、`Hashtable`、`ConcurrentHashMap` です。
 
-トランポリンは、参照の循環の外側に置く必要があります。`ObjectInputStream` は参照を深さ優先で復元し、ハッシュに基づくコレクションは要素を1つ読むたびにハッシュテーブルへ入れます。循環経路上のハッシュに基づくコレクションが要素のハッシュ値を求める時点では、循環経路上で最初に読み始めたコレクションはまだ要素を持たないので、ハッシュ計算は終わります。トランポリンは、循環経路上の全ての参照を読んだ後で、最初のコレクションのハッシュ値を求めます。Java 21 で試したところ、次の2つのペイロードはエラーなく逆直列化されました。1つは `HashSet` が `ArrayList` を参照し、`ArrayList` が元の `HashSet` を参照するペイロード、もう1つは自分自身を参照する `HashSet` です。どちらもトランポリン自身が循環経路上にあり、トランポリンが要素のハッシュ値を求める時点で、トランポリンはまだ空です。
+トランポリンは、循環経路の外に置く必要があります。`ObjectInputStream` は参照を深さ優先で復元し、ハッシュに基づくコレクションは要素を1つ読むたびにハッシュテーブルへ入れます。循環経路上のハッシュに基づくコレクションが要素のハッシュ値を求める時点では、循環経路上で最初に読み始めたコレクションはまだ要素を持たないので、ハッシュ計算は終わります。トランポリンは、循環経路上の全ての参照を読んだ後で、最初のコレクションのハッシュ値を求めます。Java 21 で試したところ、次の2つのペイロードはエラーなく逆直列化されました。1つは `HashSet` が `ArrayList` を参照し、`ArrayList` が元の `HashSet` を参照するペイロード、もう1つは自分自身を参照する `HashSet` です。どちらもトランポリン自身が循環経路上にあり、トランポリンが要素のハッシュ値を求める時点で、トランポリンはまだ空です。
 
 ### ペイロードの書き出し
 
@@ -78,7 +78,7 @@ List のハッシュ計算が時間の大半を占めるようになると、時
 
 ## 対策
 
-`jdk` では、信頼できないデータを逆直列化しなければ、Turtles all the way down は起きません。クラスの許可リストも、ノード又はトランポリンを受け付けなければペイロードを止めます。グラフの深さの制限で止めるには、入れ子構造を持つ通常のデータも拒否する値にする必要があります。フィルタは参照の循環を拒否できません。参照数と配列の制限は要素数の多い List による増幅を抑えますが、SerialDOS のグラフによる増幅は抑えません。`StackOverflowError` の捕捉は、どちらの増幅も抑えません。処理系に関わる対策、特に `StackOverflowError` の扱いは、[Java における Turtles all the way down](README.ja.md#対策) で検討します。
+`jdk` では、信頼できないデータを逆直列化しなければ、Turtles all the way down は起きません。クラスの許可リストも、ノード又はトランポリンを受け付けなければペイロードを止めます。グラフの深さの制限で止めるには、入れ子構造を持つ通常のデータも拒否する値にする必要があります。フィルタは循環参照を含むグラフを拒否できません。参照数と配列の制限は要素数の多い List による増幅を抑えますが、SerialDOS のグラフによる増幅は抑えません。`StackOverflowError` の捕捉は、どちらの増幅も抑えません。処理系に関わる対策、特に `StackOverflowError` の扱いは、[Java における Turtles all the way down](README.ja.md#対策) で検討します。
 
 ### 信頼できないデータを逆直列化しない
 
