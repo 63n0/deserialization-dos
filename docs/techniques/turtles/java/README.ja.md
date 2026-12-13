@@ -1,7 +1,7 @@
 ---
 title: Java における Turtles all the way down
 linkTitle: Java
-source-commit: f10dbc4b0fc1
+source-commit: 61ef3e104459
 ---
 
 Java における Turtles all the way down のうち、処理系だけで決まる部分を説明します。ノードになるクラス、循環参照を含むグラフの組み立て方、増幅のほか、エラーハンドリングのような、シリアライザに依存しない対策を述べます。トランポリン、ペイロードの形式、シリアライザ自身の対策は、シリアライザごとの文書に書きます。
@@ -60,7 +60,7 @@ self.add(self);
 
 `toString()` の実装の多くは、コレクション自身である要素を特別扱いします。例えば `AbstractCollection.toString()` は、コレクション自身である要素を `(this Collection)` と書きます[[5]](#参考文献)。ただし、検査の対象がコレクション自身だけなので、2つのコレクションが相互参照すると、`toString()` は再帰呼び出しを続けます。一方のコレクションが、もう一方より前に長い文字列を参照すると、`toString()` は組み立て中の文字列を保持したまま再帰呼び出しを続け、ヒープが枯渇します。
 
-[`examples/java/stack-overflow-handling`](../../../../examples/java/stack-overflow-handling/README.md) で、[`jdk` の `toString()` のトランポリン](jdk.ja.md#トランポリン)を使い、逆直列化を通じて検証しました。2つの `ArrayDeque` が相互参照し、1つ目が 100 万文字の文字列を参照するペイロードです。Java 8～25 では、約 1 MB のペイロードの逆直列化が 0.3～0.4 s で `OutOfMemoryError` になりました。エラーは逆直列化しているスレッドで発生し、同時にメモリを確保し続けた別のスレッドでは発生しませんでした。
+[`examples/java/stack-overflow-handling`](../../../../examples/java/stack-overflow-handling/README.md) で、[`jdk` の `toString()` のトランポリン](jdk.ja.md#トランポリン)を使い、逆直列化を通じて検証しました。2つの `ArrayDeque` が相互参照し、1つ目が 100 万文字の文字列を参照するペイロードです。Java 8～25 では、約 1 MB のペイロードの逆直列化が 0.3～0.4 s で `OutOfMemoryError` になりました。この検証では、エラーは逆直列化しているスレッドで発生しました。
 
 ## 対策
 
@@ -96,7 +96,7 @@ class A {
 
 `StackOverflowError` を捕捉しないアプリケーションでは、ペイロードを逆直列化するたびにスレッドが終了し、ログの設定によってはスタックトレースがログに記録されます。[`examples/java/stack-overflow-handling`](../../../../examples/java/stack-overflow-handling/README.md) で検証したところ、`ThreadPoolExecutor` はワーカスレッドを新しいスレッドに置き換えました。`printStackTrace()` は、1回の逆直列化につき約 60,000 文字を書き出しました。`ThreadPoolExecutor` がワーカを置き換えるのは、タスクが投げたエラーでワーカが異常終了するからです[[9]](#参考文献)。Dietrich らの *SecureObjectInputStream* は、executor フレームワークのワーカスレッドで逆直列化します。`Future` は `StackOverflowError` を `ExecutionException` でラップします。*SecureObjectInputStream* は、`ExecutionException` を `SecurityException` に変換します[[1]](#参考文献)。
 
-増幅を使うペイロードの場合、`StackOverflowError` を捕捉しても、エラーの発生前に生じる負荷は抑えられません。要素数 100 万の List を増幅対象の部分グラフにしたペイロードで検証したところ、Java 8～25 でエラーを捕捉できたのは、14～25 s のハッシュ計算を終えた後でした ([増幅](#増幅)を参照)。`toString()` が再帰的に呼ばれる場合は、スタックが上限まで伸びる前にヒープが枯渇し、`OutOfMemoryError` が発生します。エラーを捕捉しても防げない長時間の負荷とヒープの枯渇は、ほかの対策で補う必要があります。[クラスの制限](../README.ja.md#クラスを制限する)でトランポリンのクラスを全て拒否すれば、`StackOverflowError` も、増幅による負荷も、ヒープの枯渇も防げます。クラスを制限できない場合は、増幅による負荷を[時間の制限](#時間を制限する)で抑え、ヒープの枯渇を[隔離した逆直列化](#隔離して逆直列化する)でアプリケーションから切り離す必要があります。
+増幅を使うペイロードの場合、`StackOverflowError` を捕捉しても、エラーの発生前に生じる負荷は抑えられません。要素数 100 万の List を増幅対象の部分グラフにしたペイロードで検証したところ、Java 8～25 でエラーを捕捉できたのは、14～25 s のハッシュ計算を終えた後でした ([増幅](#増幅)を参照)。`toString()` が再帰的に呼ばれる場合は、スタックが上限まで伸びる前にヒープが枯渇し、`OutOfMemoryError` が発生します。ヒープは JVM 全体で共有されるので、ヒープの枯渇中にメモリを確保できなかったスレッドであれば、逆直列化と無関係のスレッドでも `OutOfMemoryError` が発生し得ます[[10]](#参考文献)。どのスレッドで発生するかはタイミングで決まるので、確実には再現しません。エラーを捕捉しても防げない長時間の負荷とヒープの枯渇は、ほかの対策で補う必要があります。[クラスの制限](../README.ja.md#クラスを制限する)でトランポリンのクラスを全て拒否すれば、`StackOverflowError` も、増幅による負荷も、ヒープの枯渇も防げます。クラスを制限できない場合は、増幅による負荷を[時間の制限](#時間を制限する)で抑え、ヒープの枯渇を[隔離した逆直列化](#隔離して逆直列化する)でアプリケーションから切り離す必要があります。
 
 ### 時間を制限する
 
@@ -121,3 +121,4 @@ class A {
 7. `java.util.IdentityHashMap` (Java SE API): <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/IdentityHashMap.html>
 8. `java.lang.StackOverflowError` (Java SE API): <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/StackOverflowError.html>
 9. `java.util.concurrent.ThreadPoolExecutor` (Java SE API): <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/ThreadPoolExecutor.html>
+10. `java.lang.OutOfMemoryError` (Java SE API): <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/OutOfMemoryError.html>
