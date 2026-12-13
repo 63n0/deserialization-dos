@@ -50,9 +50,9 @@ self.add(self);
 
 - **要素数の多い List (`hashCode()`)**：[前述](#増幅)の測定結果のとおり増幅される。List を直列化するとストリームが大きくなるので、シリアライザの制限で抑えられる ([`jdk`](jdk.ja.md#グラフの大きさを制限する)を参照)
 - **SerialDOS のグラフ (`hashCode()`)**：約 1 KB (870～1,003 B) のペイロードで 4.7～16.8 s 掛かる。循環のない同じグラフは 41～88 ms で終わる ([Java における SerialDOS](../../serialdos/java/README.ja.md#循環による増幅)を参照)
-- **長い文字列 (`toString()`)**：ヒープの使用量が増幅される。組み立て中の文字列は、再帰呼び出しが終わるまで解放されない。[`examples/java/stack-overflow-handling`](../../../../examples/java/stack-overflow-handling/README.md) での再現では、ヒープがスタック上限より先に尽きた
+- **長い文字列 (`toString()`)**：ヒープの使用量が増幅される。組み立て中の文字列は、再帰呼び出しが終わるまで解放されない。[`examples/java/stack-overflow-handling`](../../../../examples/java/stack-overflow-handling/README.md) での再現では、ヒープがスタック上限より先に枯渇した
 
-`toString()` の実装の多くは、自分自身を指す要素を特別扱いします。例えば `AbstractCollection.toString()` は、自身を指す要素を `(this Collection)` と書きます[[5]](#参考文献)。`CopyOnWriteArrayList` などは例外で、自身を指す要素を検査しません[[6]](#参考文献)。`CopyOnWriteArrayList` を使うか、ほかのコレクションを経由して自身に戻るグラフで、コレクションが自身への参照より前に長い文字列を参照するとします。`toString()` は、長い文字列を保持したまま再帰呼び出しを続け、ヒープが尽きます。再現では、どちらも 0.1～0.3 s で `OutOfMemoryError` になりました。
+`toString()` の実装の多くは、自分自身を指す要素を特別扱いします。例えば `AbstractCollection.toString()` は、自身を指す要素を `(this Collection)` と書きます[[5]](#参考文献)。`CopyOnWriteArrayList` などは例外で、自身を指す要素を検査しません[[6]](#参考文献)。`CopyOnWriteArrayList` を使うか、ほかのコレクションを経由して自身に戻るグラフで、コレクションが自身への参照より前に長い文字列を参照するとします。`toString()` は、長い文字列を保持したまま再帰呼び出しを続け、ヒープが枯渇します。再現では、どちらも 0.1～0.3 s で `OutOfMemoryError` になりました。
 
 `toString()` の測定では、`toString()` を直接呼んでいます。逆直列化の途中で `toString()` を呼ぶクラスは、`toString()` のトランポリンになります。
 
@@ -76,7 +76,7 @@ self.add(self);
 
 `StackOverflowError` を捕捉しないアプリケーションでは、ペイロードごとにスレッドが終了し、ログにスタックトレースが記録されます。[`examples/java/stack-overflow-handling`](../../../../examples/java/stack-overflow-handling/README.md) で試したところ、`ThreadPoolExecutor` はワーカスレッドを新しいスレッドに置き換えました。`printStackTrace()` は、ペイロードごとに約 60,000 文字を書き出しました。`ThreadPoolExecutor` がワーカを置き換えるのは、タスクが投げたエラーでワーカが異常終了するからです[[9]](#参考文献)。Dietrich らの *SecureObjectInputStream* は、executor フレームワークのワーカスレッドで逆直列化します。`Future` は `StackOverflowError` を `ExecutionException` でラップします。SecureObjectInputStream は、`ExecutionException` をセキュリティ例外に変換します[[1]](#参考文献)。
 
-増幅を使うペイロードの場合、`StackOverflowError` を捕捉しても、エラーの発生前に生じる負荷は抑えられません。検証でエラーを捕捉できたのは、14～25 s のハッシュ計算を終えた後でした ([増幅](#増幅)を参照)。`toString()` を再帰的に呼び出す場合は、ヒープがスタック上限より先に尽き、逆直列化と無関係のスレッドでも `OutOfMemoryError` が発生します。増幅による負荷を抑えるには[クラスの制限](../README.ja.md#クラスを制限する)又は[時間の制限](#時間を制限する)が、ヒープ枯渇の影響をアプリケーションから切り離すには[隔離した逆直列化](#隔離して逆直列化する)が必要です。
+増幅を使うペイロードの場合、`StackOverflowError` を捕捉しても、エラーの発生前に生じる負荷は抑えられません。検証でエラーを捕捉できたのは、14～25 s のハッシュ計算を終えた後でした ([増幅](#増幅)を参照)。`toString()` を再帰的に呼び出す場合は、ヒープがスタック上限より先に枯渇し、逆直列化と無関係のスレッドでも `OutOfMemoryError` が発生します。増幅による負荷を抑えるには[クラスの制限](../README.ja.md#クラスを制限する)又は[時間の制限](#時間を制限する)が、ヒープ枯渇の影響をアプリケーションから切り離すには[隔離した逆直列化](#隔離して逆直列化する)が必要です。
 
 ### 時間を制限する
 
