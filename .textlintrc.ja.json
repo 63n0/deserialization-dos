@@ -306,6 +306,13 @@
           "paths": [
             "docs/techniques/turtles/"
           ]
+        },
+        {
+          "pattern": "(?<=^|。)このページでは",
+          "message": "「このページでは」で文を始めず、主語を立てて書き直してください (スタイルガイドの Japanese writing を参照)。",
+          "paths": [
+            "docs/techniques/turtles/"
+          ]
         }
       ]
     },
