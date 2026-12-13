@@ -85,7 +85,7 @@ With a payload that is only a cycle, the serializer makes the recursive calls up
 - Code that catches only the errors for malformed input doesn't catch the error at the stack limit. The handling of the request ends, and on some runtimes the worker thread ends too.
 - Where the error at the stack limit carries a stack trace, and the application logs the error for each payload, a large stack trace is added to the log.
 
-Where the error is caught and the thread goes on, the CPU time of one payload is only that of the recursive calls up to the stack limit. With the default stack size of Java, `readObject` threw the error within 51 milliseconds (see [the impact on `jdk`](java/jdk.md#impact)).
+Where the error is caught and the thread goes on, the CPU time of one payload is only that of the recursive calls up to the stack limit. The smaller the stack limit of the runtime, the shorter the CPU time of one payload.
 
 In the case studies of Dietrich et al. on Jenkins and JBoss, payloads that were only a cycle had little effect on the response times of other requests. The threads that handled the payloads ended with a stack overflow, and the servers replaced them with new threads [[1]](#references). Dietrich et al. also note that the replacement of threads and the logging of errors could cause a measurable delay when the server is under a high load.
 
