@@ -26,7 +26,7 @@ Java では、攻撃者は標準ライブラリのコレクションで、[Turtl
 
 ### 循環の組み立て
 
-コレクションの公開メソッドで、循環参照を含むグラフを組み立てられます。次のコードは、自分自身を参照する `ArrayList` で最小の循環を作り、ルートの `HashSet` の下に置いて、`root` をシリアライザで書き出せる状態にします。
+コレクションの公開メソッドで、循環参照を含むグラフを組み立てられます。次のコードは、自分自身を参照する `ArrayList` で最小の循環を作り、ルートオブジェクトの `HashSet` の下に置いて、`root` をシリアライザで書き出せる状態にします。
 
 ```java
 List<Object> self = new ArrayList<>();
@@ -35,13 +35,13 @@ root.add(self);  // while self is still empty
 self.add(self);
 ```
 
-`HashSet` は要素を追加するときに要素のハッシュ値を求めます。`self` が空のうちにルートへ追加するので、グラフを組み立てる間の `self` のハッシュ計算は再帰呼び出しを起こしません。論文も、List を Map に入れた後で List を List 自身に加えます[[1]](#参考文献)。
+`HashSet` は要素を追加するときに要素のハッシュ値を求めます。`self` が空のうちにルートオブジェクトへ追加するので、グラフを組み立てる間の `self` のハッシュ計算は再帰呼び出しを起こしません。論文も、List を Map に入れた後で List を List 自身に加えます[[1]](#参考文献)。
 
 ### 増幅
 
 `AbstractList.hashCode()` と `AbstractSet.hashCode()` は、イテレータが返す順に要素をたどります[[2]](#参考文献) [[3]](#参考文献)。したがって、[増幅](../README.ja.md#増幅)で述べたとおり、再帰呼び出しのたびに、List が自身への参照より前に参照する要素のハッシュ値が求め直されます。
 
-[`examples/java/stack-overflow-handling`](../../../../examples/java/stack-overflow-handling/README.md) で、要素数 100 万の List を増幅対象の部分グラフにして検証しました。循環経路上の List は、自身への参照より前に、同じ `Integer` への参照 100 万個からなる List を参照します。ルートは `HashSet` で、環境は 1 CPU とヒープ 256 MiB、版は Java 8～25 です。逆直列化に掛かる時間は次のとおりで、List のハッシュ値を1回求める時間の約 9,000～28,000 倍でした。
+[`examples/java/stack-overflow-handling`](../../../../examples/java/stack-overflow-handling/README.md) で、要素数 100 万の List を増幅対象の部分グラフにして検証しました。循環経路上の List は、自身への参照より前に、同じ `Integer` への参照 100 万個からなる List を参照します。ルートオブジェクトは `HashSet` で、環境は 1 CPU とヒープ 256 MiB、版は Java 8～25 です。逆直列化に掛かる時間は次のとおりで、List のハッシュ値を1回求める時間の約 9,000～28,000 倍でした。
 
 - List のハッシュ値を1回求める時間 (循環を含まない処理)：0.9～1.5 ms
 - 循環を含むペイロード (約 5 MB) の逆直列化：14～25 s
