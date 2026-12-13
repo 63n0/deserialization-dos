@@ -1,7 +1,7 @@
 ---
 title: Java における Turtles all the way down
 linkTitle: Java
-source-commit: ddd60b8058ed
+source-commit: f10dbc4b0fc1
 ---
 
 Java における Turtles all the way down のうち、処理系だけで決まる部分を説明します。ノードになるクラス、循環参照を含むグラフの組み立て方、増幅のほか、エラーハンドリングのような、シリアライザに依存しない対策を述べます。トランポリン、ペイロードの形式、シリアライザ自身の対策は、シリアライザごとの文書に書きます。
@@ -20,9 +20,9 @@ Java では、攻撃者は標準ライブラリのコレクションで、[Turtl
 
 ### ノード
 
-`hashCode()` が呼ばれるたびに要素からハッシュ値を求めるコレクションは、ノードになります。例えば `HashSet`、`ArrayList`、`LinkedList` です。`AbstractList.hashCode()` と `AbstractSet.hashCode()` は、ハッシュ計算中のコレクションを記録せずに要素をたどります[[2]](#参考文献) [[3]](#参考文献)。`HashMap` が自分自身を値として参照する場合も、`HashMap` の `hashCode()` は同じように再帰呼び出しを繰り返します。
+`hashCode()` が呼ばれるたびに要素からハッシュ値を求めるコレクションは、ノードになります。例えば `HashSet`、`ArrayList`、`LinkedList` です。`AbstractList.hashCode()` と `AbstractSet.hashCode()` は、コレクションがハッシュ計算中であるかどうかを記録せずに要素をたどります[[2]](#参考文献) [[3]](#参考文献)。`HashMap` などの Map も、自分自身を参照する場合は同じように再帰呼び出しを繰り返します。
 
-標準のコレクションのうち、`Hashtable` は例外です。`Hashtable` の `hashCode()` は、ハッシュ計算の間、ロードファクタの符号を反転してハッシュ計算中であることを記録します。記録のあるテーブルに再び到達すると、`hashCode()` は 0 を返します[[4]](#参考文献)。Java 21 で試したところ、自分自身を値として参照する `Hashtable` を `HashSet` の下に置いても、エラーなく逆直列化されました。ただし、`Hashtable` は再構築の際にキーのハッシュ値を求めるので、トランポリンにはなります。
+標準のコレクションのうち、`Hashtable` は例外です。`Hashtable` の `hashCode()` は、ハッシュ計算の間、ロードファクタの符号を反転してハッシュ計算中であることを記録します。記録のあるテーブルに再び到達すると、`hashCode()` は 0 を返します[[4]](#参考文献)。Java 21 で検証したところ、自分自身を参照する `Hashtable` を `HashSet` の下に置いても、エラーなく逆直列化されました。ただし、`Hashtable` は再構築の際にキーのハッシュ値を求めるので、トランポリンにはなります。
 
 ### 循環の組み立て
 
@@ -35,32 +35,48 @@ root.add(self);  // while self is still empty
 self.add(self);
 ```
 
-`HashSet` は要素を追加するときに要素のハッシュ値を求めます。`self` が空のうちにルートオブジェクトへ追加するので、グラフを組み立てる間の `self` のハッシュ計算は再帰呼び出しを起こしません。論文も、List を Map に入れた後で List を List 自身に加えます[[1]](#参考文献)。
+`HashSet` は、追加する要素のハッシュ値を求めます。`self` が空のうちにルートオブジェクトへ追加するので、グラフを組み立てる間の `self` のハッシュ計算は再帰呼び出しを起こしません。論文も、List を Map に入れた後で List を List 自身に加えます[[1]](#参考文献)。
 
 ### 増幅
 
 `AbstractList.hashCode()` と `AbstractSet.hashCode()` は、イテレータが返す順に要素をたどります[[2]](#参考文献) [[3]](#参考文献)。したがって、[増幅](../README.ja.md#増幅)で述べたとおり、再帰呼び出しのたびに、List が自己参照より前に参照する要素のハッシュ値が求め直されます。
 
-[`examples/java/stack-overflow-handling`](../../../../examples/java/stack-overflow-handling/README.md) で、要素数 100 万の List を増幅対象の部分グラフにして検証しました。循環経路上の List は、自己参照より前に、同じ `Integer` への参照 100 万個からなる List を参照します。ルートオブジェクトは `HashSet` で、環境は 1 CPU とヒープ 256 MiB、版は Java 8～25 です。逆直列化に掛かる時間は次のとおりで、List のハッシュ値を1回求める時間の約 9,000～28,000 倍でした。
+[`examples/java/stack-overflow-handling`](../../../../examples/java/stack-overflow-handling/README.md) で、要素数 100 万の List を増幅対象の部分グラフにして検証しました。検証の条件は次のとおりです。
+
+- ペイロード：循環経路上の List をルートオブジェクトの `HashSet` の下に置き、この List から自己参照より前に、同じ `Integer` への参照 100 万個からなる List を参照する
+- 環境：1 CPU、ヒープ 256 MiB
+- Java のバージョン：8～25
+
+逆直列化に掛かった時間は次のとおりで、List のハッシュ値を1回求める時間の約 9,000～28,000 倍でした。
 
 - List のハッシュ値を1回求める時間 (循環を含まない処理)：0.9～1.5 ms
 - 循環を含むペイロード (約 5 MB) の逆直列化：14～25 s
 
-増幅の程度は、増幅対象の部分グラフとメソッドで決まります。
+何がどれだけ増幅されるかは、増幅対象の部分グラフと、再帰呼び出しを繰り返すメソッドで決まります。
 
 - **要素数の多い List (`hashCode()`)**：[前述](#増幅)の測定結果のとおり増幅される。List を直列化するとストリームが大きくなるので、シリアライザの制限で抑えられる ([`jdk`](jdk.ja.md#グラフの大きさを制限する)を参照)
 - **SerialDOS のグラフ (`hashCode()`)**：約 1 KB (870～1,003 B) のペイロードで 4.7～16.8 s 掛かる。循環のない同じグラフは 41～88 ms で終わる ([Java における SerialDOS](../../serialdos/java/README.ja.md#循環による増幅)を参照)
-- **長い文字列 (`toString()`)**：ヒープの使用量が増幅される。組み立て中の文字列は、再帰呼び出しが終わるまで解放されない。[`examples/java/stack-overflow-handling`](../../../../examples/java/stack-overflow-handling/README.md) での再現では、ヒープがスタック上限より先に枯渇した
+- **長い文字列 (`toString()`)**：ヒープの使用量が増幅される。組み立て中の文字列は、再帰呼び出しが終わるまで解放されない。後述の検証では、スタックが上限まで伸びる前にヒープが枯渇した
 
-`toString()` の実装の多くは、自分自身を指す要素を特別扱いします。例えば `AbstractCollection.toString()` は、自身を指す要素を `(this Collection)` と書きます[[5]](#参考文献)。`CopyOnWriteArrayList` などは例外で、自身を指す要素を検査しません[[6]](#参考文献)。`CopyOnWriteArrayList` を使うか、ほかのコレクションを経由して自身に戻るグラフで、コレクションが自身に戻る参照より前に長い文字列を参照するとします。`toString()` は、長い文字列を保持したまま再帰呼び出しを続け、ヒープが枯渇します。再現では、どちらも 0.1～0.3 s で `OutOfMemoryError` になりました。
+`toString()` の実装の多くは、コレクション自身である要素を特別扱いします。例えば `AbstractCollection.toString()` は、コレクション自身である要素を `(this Collection)` と書きます[[5]](#参考文献)。ただし、検査の対象がコレクション自身だけなので、2つのコレクションが相互参照すると、`toString()` は再帰呼び出しを続けます。一方のコレクションが、もう一方より前に長い文字列を参照すると、`toString()` は組み立て中の文字列を保持したまま再帰呼び出しを続け、ヒープが枯渇します。
 
-`toString()` の測定では、`toString()` を直接呼んでいます。逆直列化の途中で `toString()` を呼ぶクラスは、`toString()` のトランポリンになります。
+[`examples/java/stack-overflow-handling`](../../../../examples/java/stack-overflow-handling/README.md) で、[`jdk` の `toString()` のトランポリン](jdk.ja.md#トランポリン)を使い、逆直列化を通じて検証しました。2つの `ArrayDeque` が相互参照し、1つ目が 100 万文字の文字列を参照するペイロードです。Java 8～25 では、約 1 MB のペイロードの逆直列化が 0.3～0.4 s で `OutOfMemoryError` になりました。エラーは逆直列化しているスレッドで発生し、同時にメモリを確保し続けた別のスレッドでは発生しませんでした。
 
 ## 対策
 
-[信頼できないデータを逆直列化しない](../README.ja.md#信頼できないデータを逆直列化しない)ことは、処理系やシリアライザによらず Turtles all the way down を防ぎ、ペイロードの形に左右されない唯一の対策です。フレームワークが入力を逆直列化するなど、アプリケーションが逆直列化を避けられない場合は、以下の各節の対策を組み合わせます。アプリケーション独自のクラスは循環を検出するように書けますが、標準のコレクションの実装は変更できません。時間とメモリは別のプロセスで制限でき、ほかの対策はシリアライザに依存します。
+[信頼できないデータを逆直列化しない](../README.ja.md#信頼できないデータを逆直列化しない)ことは、処理系やシリアライザによらず Turtles all the way down を防ぎ、ペイロードの形に左右されない唯一の対策です。アプリケーションが逆直列化を避けられない場合は、以下の各節の対策を組み合わせる必要があります。アプリケーション独自のクラスは循環を検出するように書けますが、標準のコレクションの実装は変更できません。時間とメモリは別のプロセスで制限でき、ほかの対策はシリアライザに依存します。
 
 ### child-recursive なメソッドを循環から守る
+
+アプリケーション独自のクラスもノードになります。例えば、Lombok が `@Data` に対して生成する `hashCode()` は、static でも transient でもない全てのフィールドを使います[[6]](#参考文献)。したがって、次のクラスは、フィールドが循環を作るとノードになります。
+
+```java
+@Data
+class A {
+    A a1;
+    A a2;
+}
+```
 
 アプリケーション独自のクラスは、ノードとして利用できないように書けます。方法は、`hashCode()` や `toString()` のような再帰的なメソッドで処理中であることを記録するか、コレクションを参照するフィールドを再帰的なメソッドの処理から外すことです。記録のあるオブジェクトに再び到達した時点で再帰呼び出しが終わるので、循環参照があっても、メソッドは同じ経路をたどり続けません。
 
@@ -70,15 +86,17 @@ self.add(self);
 
 ### 同一性で比較するハッシュテーブルを使う
 
-`IdentityHashMap` の `readObject` がキーのメソッドを呼ばないので、`IdentityHashMap` はトランポリンになりません。ただし、`IdentityHashMap` は、キーを等価性ではなく同一性で比較するので、`Map` の一般的な契約を意図的に破っています[[7]](#参考文献)。したがって、既存の型のフィールドにある `HashMap` などを、動作を変えずに `IdentityHashMap` へ置き換えることはできません ([Java における SerialDOS](../../serialdos/java/README.ja.md#同一性で比較するハッシュテーブルを使う)も参照)。標準のハッシュに基づくコレクションはトランポリンのままなので、シリアライザでクラスを制限する必要もあります。
+`IdentityHashMap` の `readObject` がキーのハッシュ関数を呼ばないので、`IdentityHashMap` はトランポリンになりません。この対策を使えるのは、キーを同一性で比較してよいフィールドだけです。`IdentityHashMap` は、キーを等価性ではなく同一性で比較するので、`Map` の一般的な契約を意図的に破っています[[7]](#参考文献)。したがって、既存の型のフィールドにある `HashMap` などを、動作を変えずに `IdentityHashMap` へ置き換えることはできません ([Java における SerialDOS](../../serialdos/java/README.ja.md#同一性で比較するハッシュテーブルを使う)も参照)。
+
+また、この対策を使えるのは、アプリケーション独自のクラスのフィールドだけです。標準のハッシュに基づくコレクションはトランポリンのままなので、シリアライザでクラスを制限する必要もあります。
 
 ### スタック上限によるエラーを捕捉する
 
-循環だけのペイロードの場合、シリアライザを呼び出す際に `StackOverflowError` を捕捉すると、不正な入力を受けたときと同じようにエラーとして処理できます。`StackOverflowError` を捕捉すれば、スレッドは終了しません ([再帰とスタックの深さ](../../../runtimes/java/README.ja.md#再帰とスタックの深さ)を参照)。ただし、`StackOverflowError` は `Exception` ではなく `Error` のサブクラスです[[8]](#参考文献)。`Exception` だけを捕捉するアプリケーションでは、`StackOverflowError` は捕捉から漏れます。
+循環だけのペイロードの場合、シリアライザの呼び出し箇所で `StackOverflowError` を捕捉できます。捕捉すると、`readObject` が投げる `StreamCorruptedException` などの例外と同じく、逆直列化の失敗として処理できます。このとき、スレッドは終了せずに処理を続けます ([再帰とスタックの深さ](../../../runtimes/java/README.ja.md#再帰とスタックの深さ)を参照)。`StackOverflowError` は `Exception` ではなく `Error` のサブクラスです[[8]](#参考文献)。したがって、`Exception` だけを捕捉するアプリケーションでは、`StackOverflowError` は捕捉から漏れます。
 
-`StackOverflowError` を捕捉しないアプリケーションでは、ペイロードごとにスレッドが終了し、ログにスタックトレースが記録されます。[`examples/java/stack-overflow-handling`](../../../../examples/java/stack-overflow-handling/README.md) で試したところ、`ThreadPoolExecutor` はワーカスレッドを新しいスレッドに置き換えました。`printStackTrace()` は、ペイロードごとに約 60,000 文字を書き出しました。`ThreadPoolExecutor` がワーカを置き換えるのは、タスクが投げたエラーでワーカが異常終了するからです[[9]](#参考文献)。Dietrich らの *SecureObjectInputStream* は、executor フレームワークのワーカスレッドで逆直列化します。`Future` は `StackOverflowError` を `ExecutionException` でラップします。*SecureObjectInputStream* は、`ExecutionException` をセキュリティ例外に変換します[[1]](#参考文献)。
+`StackOverflowError` を捕捉しないアプリケーションでは、ペイロードを逆直列化するたびにスレッドが終了し、ログの設定によってはスタックトレースがログに記録されます。[`examples/java/stack-overflow-handling`](../../../../examples/java/stack-overflow-handling/README.md) で検証したところ、`ThreadPoolExecutor` はワーカスレッドを新しいスレッドに置き換えました。`printStackTrace()` は、1回の逆直列化につき約 60,000 文字を書き出しました。`ThreadPoolExecutor` がワーカを置き換えるのは、タスクが投げたエラーでワーカが異常終了するからです[[9]](#参考文献)。Dietrich らの *SecureObjectInputStream* は、executor フレームワークのワーカスレッドで逆直列化します。`Future` は `StackOverflowError` を `ExecutionException` でラップします。*SecureObjectInputStream* は、`ExecutionException` を `SecurityException` に変換します[[1]](#参考文献)。
 
-増幅を使うペイロードの場合、`StackOverflowError` を捕捉しても、エラーの発生前に生じる負荷は抑えられません。Java 8～25 で検証したところ、エラーを捕捉できたのは、14～25 s のハッシュ計算を終えた後でした ([増幅](#増幅)を参照)。`toString()` を再帰的に呼び出す場合は、ヒープがスタック上限より先に枯渇し、逆直列化と無関係のスレッドでも `OutOfMemoryError` が発生します。エラーの捕捉で防げないこれらの影響は、ほかの対策で補う必要があります。[クラスの制限](../README.ja.md#クラスを制限する)でトランポリンのクラスを全て拒否すれば、増幅による負荷とヒープ枯渇の両方を防げます。クラスを制限できない場合は、増幅による負荷を[時間の制限](#時間を制限する)で抑え、ヒープ枯渇の影響を[隔離した逆直列化](#隔離して逆直列化する)でアプリケーションから切り離す必要があります。
+増幅を使うペイロードの場合、`StackOverflowError` を捕捉しても、エラーの発生前に生じる負荷は抑えられません。要素数 100 万の List を増幅対象の部分グラフにしたペイロードで検証したところ、Java 8～25 でエラーを捕捉できたのは、14～25 s のハッシュ計算を終えた後でした ([増幅](#増幅)を参照)。`toString()` が再帰的に呼ばれる場合は、スタックが上限まで伸びる前にヒープが枯渇し、`OutOfMemoryError` が発生します。エラーを捕捉しても防げない長時間の負荷とヒープの枯渇は、ほかの対策で補う必要があります。[クラスの制限](../README.ja.md#クラスを制限する)でトランポリンのクラスを全て拒否すれば、`StackOverflowError` も、増幅による負荷も、ヒープの枯渇も防げます。クラスを制限できない場合は、増幅による負荷を[時間の制限](#時間を制限する)で抑え、ヒープの枯渇を[隔離した逆直列化](#隔離して逆直列化する)でアプリケーションから切り離す必要があります。
 
 ### 時間を制限する
 
@@ -86,7 +104,7 @@ self.add(self);
 
 ### 隔離して逆直列化する
 
-`toString()` によるヒープ使用量の増幅は、時間の制限では抑えられません ([増幅](#増幅)を参照)。逆直列化を別のプロセスで行い、`-Xmx` などでプロセスのヒープの容量を制限すれば、`OutOfMemoryError` は別のプロセスの中だけで起き、アプリケーションのプロセスには及びません。
+`toString()` によるヒープ使用量の増幅は、時間の制限では抑えられません ([増幅](#増幅)を参照)。逆直列化を別のプロセスで行い、`-Xmx` などでプロセスのヒープの容量を制限すれば、ヒープの枯渇を逆直列化用のプロセスに閉じ込められます。
 
 ### シリアライザによる対策
 
@@ -99,7 +117,7 @@ self.add(self);
 3. `java.util.AbstractSet` source (OpenJDK): <https://github.com/openjdk/jdk/blob/master/src/java.base/share/classes/java/util/AbstractSet.java>
 4. `java.util.Hashtable` source (OpenJDK): <https://github.com/openjdk/jdk/blob/master/src/java.base/share/classes/java/util/Hashtable.java>
 5. `java.util.AbstractCollection` source (OpenJDK), method `toString`: <https://github.com/openjdk/jdk/blob/master/src/java.base/share/classes/java/util/AbstractCollection.java>
-6. `java.util.concurrent.CopyOnWriteArrayList` source (OpenJDK), method `toString`: <https://github.com/openjdk/jdk/blob/master/src/java.base/share/classes/java/util/concurrent/CopyOnWriteArrayList.java>
+6. Project Lombok, *@EqualsAndHashCode*: <https://projectlombok.org/features/EqualsAndHashCode>
 7. `java.util.IdentityHashMap` (Java SE API): <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/IdentityHashMap.html>
 8. `java.lang.StackOverflowError` (Java SE API): <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/StackOverflowError.html>
 9. `java.util.concurrent.ThreadPoolExecutor` (Java SE API): <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/ThreadPoolExecutor.html>
