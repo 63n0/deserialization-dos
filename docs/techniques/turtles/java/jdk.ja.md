@@ -1,7 +1,7 @@
 ---
 title: Java の jdk における Turtles all the way down
 linkTitle: jdk
-source-commit: ae6433ec8969
+source-commit: 344ba7a8baca
 ---
 
 識別子：`java/jdk/turtles`
@@ -15,14 +15,18 @@ Java に組み込まれたシリアライザ `jdk` (`java.io.ObjectInputStream`)
 [要件](../README.ja.md#要件)は次のように満たされます。
 
 - **循環**：コレクションの要素は、読み込み途中のコレクション自身を後方参照で指せる
-- **child-recursive なメソッド**：[ノードのクラス](README.ja.md#ノード)の `hashCode()`
-- **トランポリン**：ハッシュに基づくコレクションの `readObject` メソッド。要素 (又はキー) をハッシュテーブルに入れるので、要素の `hashCode()` を呼ぶ
+- **child-recursive なメソッド**：[ノードのクラス](README.ja.md#ノード)の `hashCode()` や `toString()`
+- **トランポリン**：読み込んだオブジェクトの `hashCode()` や `toString()` を呼ぶ `readObject` メソッド。[トランポリン](#トランポリン)を参照
 
 ストリームの文法では、`ObjectInputStream` はオブジェクトの要素やフィールドを読む前に、オブジェクトへハンドルを割り当てます[[1]](#参考文献)。したがって、要素は読み込み途中のコレクションを後方参照で指せます。
 
 ### トランポリン
 
-トランポリンのクラスは [jdk における SerialDOS](../../serialdos/java/jdk.ja.md#トランポリン) と共通です。`HashSet`、`HashMap`、`ConcurrentHashMap` などの `readObject` メソッドは、トランポリンになり得ます。ハッシュに基づく Set や Map をフィールドに持つクラスも、トランポリンになり得ます。トランポリンは、通常は循環経路の外に置きます ([循環](../README.ja.md#循環)を参照)。
+トランポリンのクラスは [jdk における SerialDOS](../../serialdos/java/jdk.ja.md#トランポリン) と共通です。`HashSet`、`HashMap`、`ConcurrentHashMap` などの `readObject` メソッドは、トランポリンになり得ます。ハッシュに基づく Set や Map をフィールドに持つクラスも、トランポリンになり得ます。これらのクラスは、要素 (又はキー) をハッシュテーブルに入れるので、要素の `hashCode()` を呼びます。
+
+`toString()` を呼ぶトランポリンもあります。`javax.swing.event.EventListenerList` の `readObject` メソッドは、読み込んだリスナを `add` メソッドに渡します。リスナがストリーム中のリスナ型のインスタンスでない場合、`add` は例外のメッセージにリスナを埋め込むので、リスナの `toString()` を呼びます[[3]](#参考文献)。
+
+トランポリンは、通常は循環経路の外に置きます ([循環](../README.ja.md#循環)を参照)。
 
 ### ペイロードの書き出し
 
@@ -35,7 +39,7 @@ out.writeObject(root);
 
 自分自身を参照するコレクションは1回だけ書き出され、コレクションの要素は、コレクション自身への後方参照になります。例えば、`HashSet` の下に自分自身を参照する `ArrayList` を置いたストリームは 112 B です。
 
-増幅を使うペイロード ([増幅](README.ja.md#増幅)を参照) で、循環経路上の最初のコレクションは、経路上の次のコレクション (コレクションが1つなら自分自身) への参照より前に、増幅対象の部分グラフを参照します。dsdos では、増幅対象の部分グラフは同じ `Integer` への多数の参照からなる List です。`Integer` は1回だけ書き出され、2回目からは後方参照になるので、要素1つ当たり、ストリームは 5 B 増えます。[トランポリン](#トランポリン)は要素のハッシュ値を求めるので、ペイロードで増幅できるのは `hashCode()` の処理量です。
+増幅を使うペイロード ([増幅](README.ja.md#増幅)を参照) で、循環経路上の最初のコレクションは、経路上の次のコレクション (コレクションが1つなら自分自身) への参照より前に、増幅対象の部分グラフを参照します。dsdos では、増幅対象の部分グラフは同じ `Integer` への多数の参照からなる List です。`Integer` は1回だけ書き出され、2回目からは後方参照になるので、要素1つ当たり、ストリームは 5 B 増えます。dsdos のトランポリンは、要素のハッシュ値を求めるハッシュに基づくコレクションです。したがって、ペイロードで増幅できるのは `hashCode()` の処理量です。
 
 ## 再現
 
@@ -119,3 +123,4 @@ List のハッシュ計算が時間の大半を占めるようになると、時
 
 1. *Java Object Serialization Specification*, section 6.4, *Grammar for the Stream Format*: <https://docs.oracle.com/en/java/javase/21/docs/specs/serialization/protocol.html>
 2. `java.io.ObjectInputFilter` (Java SE API): <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/io/ObjectInputFilter.html>
+3. `javax.swing.event.EventListenerList` source (OpenJDK), methods `readObject` and `add`: <https://github.com/openjdk/jdk/blob/master/src/java.desktop/share/classes/javax/swing/event/EventListenerList.java>
