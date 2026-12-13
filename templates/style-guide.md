@@ -593,6 +593,17 @@ On a runtime or serializer page, group the measures by what they depend on: the 
 
 Left to review.
 
+### Write about a related technique where it belongs
+
+When a document on one technique touches another one, such as SerialDOS, put what belongs to the technique's own mechanism in the text, for example a SerialDOS graph used as the amplified subgraph of Turtles all the way down. In a Mitigation section, a measure that doesn't stop a related technique (SerialDOS, Pufferfish) should say so in a `> **Note:**` (`> **注記：**`) block. Mitigations are written per technique, so a reader who follows one document can take a measure that is complete for that technique as complete for its neighbors. The note gives no example and links to the other technique's document.
+
+| Avoid | Write |
+|---|---|
+| (no mention) 処理中のオブジェクトを記録するメソッドでは、循環をたどる再帰呼び出しはノードに再び到達した時点で終わります。 | (the same paragraph, then) > **注記：** 処理中のオブジェクトの記録では、共有参照による [SerialDOS](../serialdos/README.ja.md) は止まりません。 |
+| 対策の本文で、SerialDOS のグラフに対する効果を例を挙げて説明する | 仕組みに関わる部分 (増幅対象の部分グラフとしての SerialDOS のグラフ) だけを本文に書き、対策の限界は注記にする |
+
+Left to review.
+
 ### Give a quantity its measurement and its baseline
 
 Don't write a quantity without a basis (数 KB, 数秒), or modifiers that cancel each other (小さい重い要素). Give the measured value with its unit, and the baseline that makes it large or small: 1,003 B のペイロードで 16.8 s (循環のない同じグラフでは 88 ms). A relative phrase with its basis stated (要素数 1,000 程度の小さい List) is fine.
