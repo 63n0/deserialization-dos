@@ -63,6 +63,8 @@ The measurements of `toString()` call `toString()` directly. A class that calls 
 
 The application's own classes can be written so that they can't be used as nodes. Their recursive methods, such as `hashCode()` or `toString()`, record that their processing is in progress, or leave the fields that refer to collections out of that processing. The recursive calls end when they reach an object with that record again, so the method doesn't keep following the cycle of references.
 
+> **Note:** Recording only the objects in progress doesn't stop SerialDOS (see [SerialDOS on Java](../../serialdos/java/README.md)).
+
 For the standard collections, the hash code computations of many of them, such as `HashSet` and `ArrayList`, don't detect cycles [[2]](#references) [[3]](#references), and the application can't change their implementations. Many standard classes can be used as nodes, so the serializer has to reject those classes.
 
 ### Keying hash tables by identity

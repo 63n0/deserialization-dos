@@ -142,13 +142,15 @@ Where a child-recursive method records the objects in progress and stops the rec
 
 The hash computation of Ruby detects its recursive calls and returns a constant [[1]](#references). The recursive calls end when they reach the node again, so recording the objects in progress also stops the amplification through the cycle. Where the runtime offers an API to query the depth of the stack, Dietrich et al. also suggest stopping uncontrolled recursive calls by that depth [[1]](#references).
 
-> **Note:** Where the amplified subgraph is a SerialDOS graph, recording the objects in progress stops the amplification through the cycle, but the work of the SerialDOS graph itself remains.
+> **Note:** Recording only the objects in progress doesn't stop SerialDOS through shared references. Where the amplified subgraph is a SerialDOS graph, the record stops the amplification through the cycle, but the work of the SerialDOS graph itself remains.
 
 The recursive calls of a method that doesn't record the objects in progress don't stop. In a library whose collection methods don't record the objects in progress, every collection stays a node. Caching hash codes stops SerialDOS but not Turtles all the way down (see [Avoiding child-recursive methods](../serialdos/README.md#avoiding-child-recursive-methods)).
 
 ### Keying hash tables by identity
 
 If the hash tables that a serializer rebuilds compare their keys by identity, rebuilding them calls no method of the keys, and there is no trampoline. The measure and its cost are the same as for SerialDOS (see [Keying hash tables by identity](../serialdos/README.md#keying-hash-tables-by-identity)).
+
+> **Note:** This removes only the trampolines that work through hash tables. A trampoline that calls a child-recursive method in another way during deserialization, for example by building a string from an object it reads, remains.
 
 ### Rejecting references to objects under reconstruction
 
