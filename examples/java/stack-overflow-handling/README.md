@@ -1,6 +1,6 @@
 # Handling StackOverflowError from readObject
 
-This example reproduces the results under [Amplification](../../../docs/techniques/turtles/java/README.md#amplification) and [Handling the error at the stack limit](../../../docs/techniques/turtles/java/README.md#handling-the-error-at-the-stack-limit) in [Turtles all the way down on Java](../../../docs/techniques/turtles/java/README.md). It shows which handlers around `ObjectInputStream.readObject` the `StackOverflowError` of [`java/jdk/turtles`](../../../docs/techniques/turtles/java/jdk.md) passes, what it does to a thread pool, and what catching it costs. It then shows that catching the error doesn't bound the work of an amplified payload.
+This example reproduces the results under [Amplification](../../../docs/techniques/turtles/java/README.md#amplification) and [Catching the error at the stack limit](../../../docs/techniques/turtles/java/README.md#catching-the-error-at-the-stack-limit) in [Turtles all the way down on Java](../../../docs/techniques/turtles/java/README.md). It shows which handlers around `ObjectInputStream.readObject` the `StackOverflowError` of [`java/jdk/turtles`](../../../docs/techniques/turtles/java/jdk.md) passes, what it does to a thread pool, and what catching it costs. It then shows that catching the error doesn't bound the work of an amplified payload.
 
 ## How it works
 
