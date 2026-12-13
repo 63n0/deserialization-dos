@@ -3,13 +3,13 @@ title: Turtles all the way down on Java
 linkTitle: Java
 ---
 
-This page covers the part of Turtles all the way down on Java that the runtime alone decides. It describes the classes that serve as nodes, how the cycle of references is built, the amplification, and the measures that don't depend on a serializer, such as handling `StackOverflowError`. The trampolines, the payload format, the measurements, and the serializer's own measures are on the page of each serializer.
+This page covers the part of Turtles all the way down on Java that the runtime alone decides. It describes the classes that serve as nodes, how the cycle of references is built, the amplification, and the measures that don't depend on a serializer, such as error handling. The trampolines, the payload format, and the serializer's own measures are on the page of each serializer.
 
 - [`jdk`](jdk.md) (`java/jdk/turtles`)
 
 ## Realization
 
-On Java, the attacker can build the cycle of references of [Turtles all the way down](../README.md#mechanism) by making a collection of the standard library refer to itself. In the payload of the paper by Dietrich et al., an `ArrayList` used as a key of a `HashMap` refers to itself [[8]](#references).
+On Java, the attacker can build the cycle of references of [Turtles all the way down](../README.md#mechanism) with a collection of the standard library. In the payload of the paper by Dietrich et al., an `ArrayList` used as a key of a `HashMap` refers to itself [[8]](#references).
 
 The [requirements](../README.md#requirements) are met as follows:
 
@@ -36,22 +36,22 @@ self.add(self);
 
 `HashSet` computes the hash code of an element when the element is added. `self` is added to the root while it's still empty, so the hash code computation of `self` while building the graph doesn't start recursive calls. The paper also adds the list to itself after putting it into the map [[8]](#references).
 
-A cycle of several nodes is also built by adding each node while it's empty. The `HashSet` receives the first node, each node receives the next node, and finally the last node receives the first node. Hash-based nodes compute the hash code of the element they receive, but at that point the last node doesn't refer to the first node yet, so the hash code computation ends.
+A cycle of several nodes is also built by adding each node while it's empty. The `HashSet` receives the first node, each node receives the next node, The reference that closes the cycle, from the last node to the first node, is added last. Hash-based nodes compute the hash code of the element they receive, but at that point the last node doesn't refer to the first node yet, so the hash code computation ends.
 
 ### Amplification
 
 `AbstractList.hashCode()` and `AbstractSet.hashCode()` visit the elements in the order that the iterator returns them [[3]](#references) [[4]](#references). So, as [Amplification](../README.md#amplification) describes, the elements that a list refers to before the reference to itself are hashed again at every recursive call.
 
-[`examples/java/stack-overflow-handling`](../../../../examples/java/stack-overflow-handling/README.md) tested a list of a million elements as the amplified subgraph. The list on the cycle refers, before the reference to itself, to a list of a million references to the same `Integer`. The root is a `HashSet`, the environment has one CPU and a heap of 256 MiB, and the versions are Java 8 to 25. The times with and without the cycle are as follows; the cycle made the time about 10,000 to 30,000 times as long:
+[`examples/java/stack-overflow-handling`](../../../../examples/java/stack-overflow-handling/README.md) tested a list of a million elements as the amplified subgraph. The list on the cycle refers, before the reference to itself, to a list of a million references to the same `Integer`. The root is a `HashSet`, the environment has one CPU and a heap of 256 MiB, and the versions are Java 8 to 25. The times are as follows; deserialization took about 9,000 to 28,000 times as long as hashing the list once:
 
-- Processing without the cycle (hashing the list once): 0.9 to 1.5 ms
+- Hashing the list once (processing without the cycle): 0.9 to 1.5 ms
 - Deserializing the payload with the cycle (about 5 MB): 14 to 25 s
 
 How much the cycle amplifies depends on the amplified subgraph and on the method:
 
-- **A list with many elements (`hashCode()`)**: amplified, as the measurement above shows. The serialized list makes the stream large, so the limits of the serializer can bound it (see [`jdk`](jdk.md#limiting-the-size-of-the-graph)).
+- **A list with many elements (`hashCode()`)**: amplified, as the measurement with [`examples/java/stack-overflow-handling`](../../../../examples/java/stack-overflow-handling/README.md) shows. The serialized list makes the stream large, so the limits of the serializer can bound it (see [`jdk`](jdk.md#limiting-the-size-of-the-graph)).
 - **A SerialDOS graph (`hashCode()`)**: a payload of about 1 KB (870 to 1,003 bytes) takes 4.7 to 16.8 s. The same graph without the cycle ends in 41 to 88 ms (see [SerialDOS on Java](../../serialdos/java/README.md#amplification-with-a-cycle)).
-- **A long string (`toString()`)**: the heap usage is amplified. Each recursive call keeps the string it has built until the recursive call ends. In the reproduction, the heap ran out before the stack limit was reached.
+- **A long string (`toString()`)**: the heap usage is amplified. Each recursive call keeps the string it has built until the recursive call ends. In the reproduction with [`examples/java/stack-overflow-handling`](../../../../examples/java/stack-overflow-handling/README.md), the heap ran out before the stack limit was reached.
 
 Many implementations of `toString()` treat an element that refers to the collection itself specially. For example, `AbstractCollection.toString()` writes `(this Collection)` for such an element [[9]](#references). `CopyOnWriteArrayList` doesn't check for such an element [[10]](#references). With `CopyOnWriteArrayList` or with a cycle through another collection, a long string referred to before the reference to the collection itself makes `toString()` keep that string while it recurses, and the heap runs out. In the reproduction, both ended in `OutOfMemoryError` after 0.1 to 0.3 s.
 
@@ -61,7 +61,7 @@ The measurements of `toString()` call `toString()` directly. A class that calls 
 
 [Not deserializing untrusted data](../README.md#not-deserializing-untrusted-data) prevents Turtles all the way down whatever the runtime and the serializer, and is the only measure that doesn't depend on the shape of the payload. Where the application can't avoid deserialization, for example because a framework deserializes the input, the following measures apply.
 
-On Java too, a payload that is only a cycle ends with an error right after the recursive calls up to the stack limit. A payload that uses amplification takes a long time before the error or exhausts the heap. Measured with `jdk`, payloads that were only a cycle ended within 51 milliseconds (see [the observed results for `jdk`](jdk.md#observed-results)), and payloads that used amplification took 4.7 to 25 seconds before the error. Catching the error limits only the side effects of a payload that is only a cycle. The hash code computation of the application's own classes can be written to detect cycles. The application can't change the implementations of the standard collections. A separate process can limit the time and the memory, and the other measures depend on the serializer.
+On Java too, a payload that is only a cycle ends with an error right after the recursive calls up to the stack limit. A payload that uses amplification takes a long time before the error or exhausts the heap. Measured with `jdk`, payloads that were only a cycle ended within 51 milliseconds (see [the observed results for `jdk`](jdk.md#observed-results)), and payloads that used amplification took 4.7 s or longer before the error (see [Amplification](#amplification)). Catching the error limits only the side effects of a payload that is only a cycle. The hash code computation of the application's own classes can be written to detect cycles. The application can't change the implementations of the standard collections. A separate process can limit the time and the memory, and the other measures depend on the serializer.
 
 ### Guarding child-recursive methods against cycles
 
@@ -81,7 +81,7 @@ In an application that doesn't catch `StackOverflowError`, each payload ends a t
 
 `ThreadPoolExecutor` replaces a worker because an error that a task throws ends the worker abruptly [[6]](#references). A thread that doesn't belong to a thread pool stays ended. A handler that catches `StackOverflowError` where the serializer is called and logs one line avoids both the ended threads and the growing logs. The *SecureObjectInputStream* of Dietrich et al. deserializes in a worker thread of the executor framework and catches `StackOverflowError`. The `Future` wraps `StackOverflowError` in an `ExecutionException`. SecureObjectInputStream converts the `ExecutionException` into a security exception [[8]](#references).
 
-Catching `StackOverflowError` doesn't limit the load that occurs before the error. In the test, the error of a payload that used amplification could be caught only after 14 to 25 s of hash code computation. With [a SerialDOS graph](../../serialdos/java/README.md#amplification-with-a-cycle) as the amplified subgraph, a payload of about 1 KB takes 4.7 to 16.8 s (see [Amplification](#amplification)). The attacker gets work of the same order from a payload a thousandth of the size of the one with a list with many elements, or smaller. Under `toString()`, the heap runs out before the stack limit is reached. Once the heap is exhausted, threads unrelated to the deserialization also get `OutOfMemoryError` when they request new memory. The handler keeps the error from ending threads and growing the logs, but doesn't keep the attacker from using the cycle of references for amplification. Bounding the load of amplification needs a filter or [a time limit](#limiting-the-time), and keeping an exhausted heap away from the application needs [isolated deserialization](#isolating-the-deserialization) (see [Handling the error at the stack limit](../README.md#handling-the-error-at-the-stack-limit)).
+Catching `StackOverflowError` doesn't limit the load that occurs before the error. In the test, the error of a payload that used amplification could be caught only after 14 to 25 s of hash code computation. With [a SerialDOS graph](../../serialdos/java/README.md#amplification-with-a-cycle) as the amplified subgraph, a payload of about 1 KB takes 4.7 to 16.8 s (see [Amplification](#amplification)). The attacker gets work of the same order from a payload a thousandth of the size of the one with a list with many elements, or smaller. Under `toString()`, the heap runs out before the stack limit is reached. Once the heap is exhausted, threads unrelated to the deserialization also get `OutOfMemoryError` when they request new memory. The handler keeps the error from ending threads and growing the logs, but doesn't keep the attacker from using the cycle of references for amplification. Bounding the load of amplification needs [restricting the classes](../README.md#restricting-the-classes) or [a time limit](#limiting-the-time), and keeping an exhausted heap away from the application needs [isolated deserialization](#isolating-the-deserialization) (see [Handling the error at the stack limit](../README.md#handling-the-error-at-the-stack-limit)).
 
 ### Limiting the time
 
