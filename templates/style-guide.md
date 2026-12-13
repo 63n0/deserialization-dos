@@ -118,7 +118,7 @@ The rules that a pattern can check are enforced by `banned-words` in [`.textlint
 
 ### Name the thing instead of pointing back to it
 
-Don't refer to something in an earlier sentence or clause with a demonstrative (その, それ, そのような, このため). Repeat the noun, or a shorter noun for the same thing. A demonstrative makes the reader search for what it points to, and in technical text the nearest candidate is often the wrong one. Demonstratives whose target is clear without searching are fine: ここでは and ここで to set the scope of a passage, そのまま, その後, このページ, and このリポジトリ. A sentence doesn't start with このページでは, though; see [Don't open a sentence with このページでは](#dont-open-a-sentence-with-このページでは).
+Don't refer to something in an earlier sentence or clause with a demonstrative (その, それ, そのような, このため). Repeat the noun, or a shorter noun for the same thing. A demonstrative makes the reader search for what it points to, and in technical text the nearest candidate is often the wrong one. Demonstratives whose target is clear without searching are fine: ここでは and ここで to set the scope of a passage, そのまま, その後, and このリポジトリ. A document isn't called ページ at all; see [Call a document by its title](#call-a-document-by-its-title).
 
 | Avoid | Write |
 |---|---|
@@ -378,6 +378,58 @@ Don't repeat a conclusion that follows from the previous sentence with another e
 
 Left to review.
 
+### Call a document by its title
+
+Don't call a document ページ (〇〇のページ, このページ), in the text or in link text. Call it by its title. ページ describes how the site shows the document, not what it is, and the same document is a file on GitHub.
+
+| Avoid | Write |
+|---|---|
+| 詳しくは Java のページを参照してください。 | 詳しくは [Java における Turtles all the way down](java/README.ja.md) を参照してください。 |
+
+Checked by `banned-words`, which covers [Don't open a sentence with このページでは](#dont-open-a-sentence-with-このページでは) too.
+
+### Put 倍 only after a number
+
+Put 倍 only after a number (約 15,000 倍). Don't attach it to a variable or a noun (再帰の深さ倍); write what is multiplied by what (再帰の深さを掛けた量, 再帰の深さと同じ回数だけ繰り返す).
+
+| Avoid | Write |
+|---|---|
+| 処理時間は増幅対象の部分グラフの処理時間の再帰の深さ倍です。 | 処理時間は、増幅対象の部分グラフの処理時間に再帰の深さを掛けた量です。 |
+
+The local rule `sentence-hints` warns about 倍 that doesn't follow a number.
+
+### Link dsdos every time
+
+Link dsdos to the README of the runtime's tool, such as [`tools/java/README.md`](../tools/java/README.md), every time the text mentions it, not only the first time. A reader often reaches a section through a link and hasn't seen the first mention. A code block is exempt.
+
+| Avoid | Write |
+|---|---|
+| dsdos で生成したペイロードを使います。 | [dsdos](../../../../tools/java/README.md) で生成したペイロードを使います。 |
+
+The local rule `sentence-hints` warns about dsdos outside a link and outside code.
+
+### Use しかし only for a contrary conclusion
+
+Use しかし only where the sentence draws a conclusion contrary to what the previous one leads the reader to expect. Where a sentence only adds another point of view, use no conjunction.
+
+| Avoid | Write |
+|---|---|
+| 時間の制限は CPU 時間を抑えます。しかし、ヒープの制限はメモリを抑えます。 | 時間の制限は CPU 時間を抑えます。ヒープの制限はメモリを抑えます。 |
+| (a contrary conclusion) | 時間の制限は CPU 時間を抑えます。しかし、ヒープ使用量は抑えられません。 |
+
+Left to review.
+
+### Don't put part of an ordinary word in code format
+
+Write an ordinary word, such as try–catch, as text. Use code format only for an identifier, a command, or other text that has to be typed exactly as shown.
+
+| Avoid | Write |
+|---|---|
+| `try`–`catch` で捕捉します。 | try–catch で捕捉します。 |
+| (an identifier) | `catch (StackOverflowError e)` で捕捉します。 |
+
+Left to review.
+
 ### Terms for graphs and recursion
 
 These terms apply to the Japanese documents in addition to the table in [Japanese](#japanese).
@@ -415,10 +467,12 @@ These terms apply to the Japanese documents in addition to the table in [Japanes
 | エラーの扱い | エラーハンドリング | The established term (prh) |
 | (処理中のオブジェクトに再び) 達する | 到達する | One verb for reaching a node again; スタック上限に達する stays |
 | 捕捉されないエラー | 未捕捉のエラー | One term for one notion (prh) |
+| ハッシュ計算を呼び出す, ハッシュ計算する, ハッシュ計算し直す | ハッシュ関数を呼び出す, ハッシュ値を求め直す | A method is called; ハッシュ計算 names the processing itself (ハッシュ計算は…で終わります) |
+| ルート, ルートの下に, ルートノード | ルートオブジェクト, or the role (トランポリン) | ルート alone doesn't say what it is, and ノード is reserved for an object with a child-recursive method |
 
 Replace any everyday word with several meanings, such as 重い, 軽い, 長い, or 深い, with a term that has one meaning in the text. An everyday word lets each reader fill in a different meaning.
 
-Checked by `banned-words` (including 重い, 増幅したペイロード, 深さの制限, and に再び達) and by prh for the names of errors, except 再帰, 段数, 深さ, 記憶, 言語, and 区別 in other senses, which are left to review.
+Checked by `banned-words` (including 重い, 増幅したペイロード, 深さの制限, に再び達, and ハッシュ計算する) and by prh for the names of errors. `sentence-hints` warns about ルート on the Turtles documents; the check becomes an error once the SerialDOS and `jdk` documents are revised (#22). 再帰, 段数, 深さ, 記憶, 言語, and 区別 in other senses are left to review.
 
 ## Structure
 
@@ -523,6 +577,13 @@ A general statement doesn't carry the numbers of one measurement, because they r
 | ペイロードは少ない処理量と数バイトの入力で… | 逆直列化は、スタック上限までの再帰呼び出しだけを行ってエラーで終わります。 (with the measured size on the runtime page) |
 | 最初は小さい重い要素で試します。 | 最初は要素数の少ない List で試します。 |
 | Java では、約 100 バイトのペイロードで、逆直列化は 14～51 ms でエラーで終わります。 | 攻撃者は、100 B 程度の小さいペイロードでも、逆直列化をエラーで終わらせられます。実際、Java で 79 B と 112 B の最小のペイロードを計測した結果、`readObject` は 51 ms 以内に `StackOverflowError` を投げました。 |
+
+Write a measurement as a result, in the past tense, with the range it covers (検証では, Java 8～25 で計測したところ). Don't turn it into a general statement in the present tense, which claims more than was measured. Say that a value was measured or observed (計測しました, 観測しました), not that it was obtained (得ました).
+
+| Avoid | Write |
+|---|---|
+| `readObject` は 51 ms 以内に `StackOverflowError` を投げます。 | Java 8～25 で計測したところ、`readObject` は 51 ms 以内に `StackOverflowError` を投げました。 |
+| 次の結果を得ました。 | 次の値を計測しました。 |
 
 When pages state the same measured quantity, they use the same bound and the same expression (51 ms 以内). Don't round a value into 程度 on the page that holds the measurement, where the estimate would contradict the data next to it.
 

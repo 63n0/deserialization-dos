@@ -313,6 +313,20 @@
           "paths": [
             "docs/techniques/turtles/"
           ]
+        },
+        {
+          "pattern": "ハッシュ計算(?:を呼|する|し)",
+          "message": "メソッドは「ハッシュ関数を呼び出す」と書き、「ハッシュ計算」は処理そのものを指すときだけ使ってください (スタイルガイドの Japanese writing を参照)。",
+          "paths": [
+            "docs/techniques/turtles/"
+          ]
+        },
+        {
+          "pattern": "ページ",
+          "message": "文書を「ページ」と呼ばず、タイトルで呼んでください (スタイルガイドの Japanese writing を参照)。",
+          "paths": [
+            "docs/techniques/turtles/"
+          ]
         }
       ]
     },

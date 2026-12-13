@@ -8,6 +8,9 @@
 // - ika:           以下 that isn't followed by の図, の表, のとおり, or の各, or used for a number
 // - double-cond:   a sentence with both たら and れば (a condition inside a condition)
 // - short-comma:   a comma after は, が, or も followed by a predicate of up to six characters
+// - bai:           倍 after something other than a number (再帰の深さ倍)
+// - root:          ルートノード, or ルート not followed by オブジェクト
+// - dsdos:         dsdos outside a link and outside code
 //
 // Options: { "paths": ["<path prefix>", ...] } limits the rule to files under those prefixes.
 "use strict";
@@ -51,6 +54,8 @@ async function topicCount(sentence) {
 const IKA = /以下(?!の(?:図|表|とおり|各))/g;
 const IKA_NUMBER = /[0-9A-Za-z)`/]\s?$/;
 const SHORT_COMMA = /[はがも]、[^、。]{1,6}。/g;
+const BAI = /(?<![0-9０-９一二三四五六七八九十百千万億数何]\s?)倍/g;
+const ROOT = /ルート(?:ノード|(?!オブジェクト))/g;
 
 module.exports = function (context, options = {}) {
   const { Syntax, RuleError, report, getFilePath } = context;
@@ -59,6 +64,13 @@ module.exports = function (context, options = {}) {
   if (paths.length && !paths.some((p) => file.startsWith(p))) return {};
   const on = (name) => options[name] !== false;
   return {
+    [Syntax.Str](node) {
+      if (!on("dsdos") || inside(node, [Syntax.Link, Syntax.Table, Syntax.TableCell, Syntax.Header])) return;
+      if (/dsdos/.test(node.value)) {
+        report(node, new RuleError(
+          "本文で dsdos に触れるときは、毎回 tools/ の README へのリンクにしてください (スタイルガイドの Japanese writing を参照)。"));
+      }
+    },
     async [Syntax.Paragraph](node) {
       if (inside(node, [Syntax.Table, Syntax.TableCell, Syntax.Header])) return;
       const text = textOf(node);
@@ -78,6 +90,18 @@ module.exports = function (context, options = {}) {
         if (on("double-cond") && /たら/.test(sentence) && /れば/.test(sentence)) {
           report(node, new RuleError(
             `「たら」と「れば」が1文にあります。仮定の中に仮定を入れず、前提を前の文に分けるか「…した時点で」と書いてください (スタイルガイドの Japanese writing を参照): "${excerpt(sentence)}"`));
+        }
+        if (on("bai")) {
+          for (const m of sentence.matchAll(BAI)) {
+            report(node, new RuleError(
+              `「倍」は数値にだけ付け、「再帰の深さを掛けた量」のように書いてください (スタイルガイドの Japanese writing を参照): "${excerpt(sentence)}"`));
+          }
+        }
+        if (on("root")) {
+          for (const m of sentence.matchAll(ROOT)) {
+            report(node, new RuleError(
+              `"${m[0]}": 「ルート」を単独で使わず、「ルートオブジェクト」と書くか役割 (トランポリンなど) で呼んでください (スタイルガイドの Japanese writing を参照)。`));
+          }
         }
         if (on("short-comma")) {
           for (const m of sentence.matchAll(SHORT_COMMA)) {
