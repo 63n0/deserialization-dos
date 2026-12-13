@@ -1,0 +1,8 @@
+{{- /*
+  Make every heading a link to its own fragment, so that clicking it puts the
+  fragment in the address bar; static/site.js also copies the link.
+*/ -}}
+<h{{ .Level }}
+  {{- range $k, $v := .Attributes }}{{ if ne $k "id" }} {{ $k }}="{{ $v }}"{{ end }}{{ end }} id="{{ .Anchor }}">
+  {{- if .Anchor }}<a class="heading-link" href="#{{ .Anchor }}">{{ .Text }}</a>{{ else }}{{ .Text }}{{ end -}}
+</h{{ .Level }}>
