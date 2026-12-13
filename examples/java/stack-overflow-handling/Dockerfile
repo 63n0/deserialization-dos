@@ -10,4 +10,7 @@ RUN javac -nowarn -Xlint:-options --release 8 -d /app /src/Handling.java
 FROM eclipse-temurin:${JDK_VERSION}-jre
 COPY --from=build /app /opt/app
 USER 65532:65532
+# Lets the program create the XString of the toString() payload on Java 9 and later. Java 8
+# ignores the variable. Deserializing the payload doesn't need the export.
+ENV JDK_JAVA_OPTIONS="--add-exports=java.xml/com.sun.org.apache.xpath.internal.objects=ALL-UNNAMED"
 ENTRYPOINT ["java", "-Xmx256m", "-cp", "/opt/app", "Handling"]

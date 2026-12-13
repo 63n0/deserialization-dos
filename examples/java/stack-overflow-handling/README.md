@@ -12,10 +12,12 @@ The `Dockerfile` compiles [`Handling`](src/Handling.java) for Java 8 and runs it
 - A thousand times in a row inside `catch (StackOverflowError e)`, followed by a stream without a cycle.
 - With a list of a million references to the same `Integer` before the self-reference, inside `catch (StackOverflowError e)`, compared with hashing that list once.
 
-Finally, without deserializing, it calls two methods on a cycle that holds a string of a million characters before the reference that closes it:
+Finally, it deserializes two payloads that hold a string of a million characters before the reference that closes the cycle:
 
-- `hashCode()` of an `ArrayList` that holds the string and itself.
-- `toString()` of a `CopyOnWriteArrayList` that holds the string and itself, and of two `ArrayList`s in a cycle, the first of which holds the string.
+- An `ArrayList` that holds the string and itself, under a `HashSet`, so that `hashCode()` recurses.
+- Two `ArrayDeque` instances that refer to each other, the first of which holds the string, reached through the [`toString()` trampoline](../../../docs/techniques/turtles/java/jdk.md#trampolines) of `XString`. Meanwhile, another thread keeps allocating blocks of 64 KiB, to show whether it gets `OutOfMemoryError` too.
+
+The program creates the `XString` by reflection. Its package isn't exported on Java 9 and later, so the `Dockerfile` sets `JDK_JAVA_OPTIONS` to export it to the program. Java 8 ignores the variable. Deserializing the payload doesn't need the export: a separate JVM without it gave the same `OutOfMemoryError` on Java 21.
 
 ## Running it
 
@@ -44,6 +46,6 @@ Java 8u514, 11.0.33, 17.0.21, 21.0.13, and 25.0.5 (Temurin) gave the same outcom
 | A stream without a cycle, afterwards | completed |
 | `hashCode()` of the list of a million elements, once | 0.9 to 1.5 ms |
 | The payload with that list before the self-reference (5,000,201 bytes) | `StackOverflowError` caught after 14 to 17 s on Java 11 to 25, and after 25 s on Java 8 |
-| `hashCode()` with the string | `StackOverflowError` after 1 to 2 ms |
-| `toString()` of the `CopyOnWriteArrayList` | `OutOfMemoryError` after 0.2 to 0.3 s |
-| `toString()` of the two `ArrayList`s | `OutOfMemoryError` after 0.1 to 0.2 s |
+| The `hashCode()` payload with the string (1,000,121 bytes) | `StackOverflowError` after 8 to 39 ms |
+| The `toString()` payload with the string (1,000,660 bytes) | `OutOfMemoryError` after 0.3 to 0.4 s in the deserializing thread |
+| The thread allocating meanwhile | no `OutOfMemoryError` |

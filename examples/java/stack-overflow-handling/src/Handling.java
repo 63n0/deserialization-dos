@@ -53,6 +53,33 @@ public class Handling {
         }
     }
 
+    // Two HashMaps with equal hash codes in a LinkedHashMap: when the second is put back, HashMap
+    // compares the keys with equals(), and XString.equals() calls toString() on the ArrayDeque
+    // that the other map holds under the same key. "yy" and "zZ" have the same hash code. The
+    // XString is created by reflection because its package isn't exported (see the Dockerfile).
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    static byte[] toStringPayload(String longString) throws Exception {
+        Object xString = Class.forName("com.sun.org.apache.xpath.internal.objects.XString")
+                .getConstructor(String.class).newInstance("x");
+        ArrayDeque first = new ArrayDeque();
+        ArrayDeque second = new ArrayDeque();
+        first.add(longString);
+        first.add(second);
+        second.add(first);
+        HashMap m1 = new HashMap();
+        HashMap m2 = new HashMap();
+        m1.put("yy", first);
+        m1.put("zZ", xString);
+        m2.put("yy", "a");
+        m2.put("zZ", "b");
+        Map outer = new LinkedHashMap();
+        outer.put(m1, 1);
+        outer.put(m2, 2);
+        m2.put("yy", xString);
+        m2.put("zZ", first);
+        return serialize(outer);
+    }
+
     public static void main(String[] args) throws Exception {
         final byte[] payload = turtles();
         System.out.println("java.version: " + System.getProperty("java.version"));
@@ -157,46 +184,60 @@ public class Handling {
                 + " that list before the self-reference (" + amplified.length + " bytes): " + outcome
                 + " after " + (total / 1000000) + " ms");
 
-        // 6. A long string as the amplified subgraph: String caches its hash code, but toString()
-        // keeps the text of every level until the recursion ends.
+        // 6. A long string as the amplified subgraph. String caches its hash code, so hashCode()
+        // ends in StackOverflowError as before.
         char[] chars = new char[1000000];
         Arrays.fill(chars, 'x');
         String longString = new String(chars);
         List<Object> withString = new ArrayList<Object>();
+        Set<Object> withStringRoot = new HashSet<Object>();
+        withStringRoot.add(withString);
         withString.add(longString);
         withString.add(withString);
+        byte[] stringPayload = serialize(withStringRoot);
         start = System.nanoTime();
         try {
-            withString.hashCode();
+            deserialize(stringPayload);
+            System.out.println("hashCode() payload with a string of 1,000,000 characters: completed");
         } catch (StackOverflowError e) {
-            System.out.println("hashCode() with a string of 1,000,000 characters: StackOverflowError after "
-                    + ((System.nanoTime() - start) / 1000000) + " ms");
+            System.out.println("hashCode() payload with a string of 1,000,000 characters (" + stringPayload.length
+                    + " bytes): StackOverflowError after " + ((System.nanoTime() - start) / 1000000) + " ms");
         }
-        List<Object> cow = new CopyOnWriteArrayList<Object>();
-        cow.add(longString);
-        cow.add(cow);
+
+        // 7. The same string under toString(), reached during deserialization through the XString
+        // trampoline of java/jdk/turtles. AbstractCollection.toString() writes "(this Collection)"
+        // for an element that is the collection itself, but not for a cycle through another
+        // collection, so two ArrayDeques that refer to each other recurse. ArrayDeque doesn't
+        // override hashCode(), so the HashMaps that hold the nodes hash without recursing.
+        byte[] toStringPayload = toStringPayload(longString);
+        final boolean[] stop = new boolean[1];
+        final String[] other = new String[] {"no error"};
+        Thread allocator = new Thread(new Runnable() {
+            public void run() {
+                try {
+                    while (!stop[0]) {
+                        byte[] block = new byte[64 * 1024];
+                        block[0] = 1;
+                    }
+                } catch (OutOfMemoryError e) {
+                    other[0] = "OutOfMemoryError";
+                }
+            }
+        });
+        allocator.start();
         start = System.nanoTime();
+        String toStringOutcome;
         try {
-            cow.toString();
-            System.out.println("toString(): completed");
+            deserialize(toStringPayload);
+            toStringOutcome = "completed";
         } catch (Throwable e) {
-            System.out.println("toString() of a CopyOnWriteArrayList with that string and itself: "
-                    + e.getClass().getName() + " after " + ((System.nanoTime() - start) / 1000000) + " ms");
+            toStringOutcome = e.getClass().getName();
         }
-        // AbstractCollection.toString() writes "(this Collection)" for itself, but not for a
-        // cycle through another collection.
-        List<Object> first = new ArrayList<Object>();
-        List<Object> second = new ArrayList<Object>();
-        first.add(longString);
-        first.add(second);
-        second.add(first);
-        start = System.nanoTime();
-        try {
-            first.toString();
-            System.out.println("toString(): completed");
-        } catch (Throwable e) {
-            System.out.println("toString() of two ArrayLists in a cycle, the first with that string: "
-                    + e.getClass().getName() + " after " + ((System.nanoTime() - start) / 1000000) + " ms");
-        }
+        long toStringTime = (System.nanoTime() - start) / 1000000;
+        stop[0] = true;
+        allocator.join();
+        System.out.println("toString() payload with two ArrayDeques in a cycle, the first with that string ("
+                + toStringPayload.length + " bytes): " + toStringOutcome + " after " + toStringTime
+                + " ms; a thread allocating meanwhile: " + other[0]);
     }
 }
