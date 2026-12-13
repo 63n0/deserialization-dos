@@ -453,8 +453,9 @@ Write an ordinary word, such as try–catch, as text. Use code format only for a
 |---|---|
 | `try`–`catch` で捕捉します。 | try–catch で捕捉します。 |
 | (an identifier) | `catch (StackOverflowError e)` で捕捉します。 |
+| a list of `HashSet`s | a list of `HashSet` objects |
 
-Left to review.
+Inline code stands apart from the words around it: before and after it comes a space, the start or end of a line, or punctuation, never a letter, a digit, a hyphen, a dash, kana, or kanji. The local rule `code-span-boundary` checks this in both languages. It warns, without failing the lint, until the English documents that still use plurals such as `HashSet`s are revised (#22); it becomes an error after that. Whether a word is ordinary or an identifier is left to review.
 
 ### Terms for graphs and recursion
 
