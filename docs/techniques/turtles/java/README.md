@@ -67,7 +67,9 @@ Most implementations of `toString()` treat an element that is the collection its
 
 ### Guarding child-recursive methods against cycles
 
-The application's own classes can be nodes too. For example, the `hashCode()` that Lombok generates for `@Data` uses all non-static, non-transient fields [[6]](#references), so the following class serves as a node once its fields form a cycle:
+The application's own classes can be written so that they can't be used as nodes. Their recursive methods, such as `hashCode()` or `toString()`, record that their processing is in progress, or leave every field that can form a cycle out of that processing. The recursive calls end when they reach an object with that record again, so the method doesn't keep following the cycle of references.
+
+Leaving out only the fields that refer to collections isn't enough to remove the recursive call path. For example, the `hashCode()` that Lombok generates for `@Data` uses all non-static, non-transient fields [[6]](#references). The following class has no collection fields, but it serves as a node once its fields form a cycle:
 
 ```java
 @Data
@@ -76,8 +78,6 @@ class A {
     A a2;
 }
 ```
-
-The application's own classes can be written so that they can't be used as nodes. Their recursive methods, such as `hashCode()` or `toString()`, record that their processing is in progress, or leave the fields that refer to collections out of that processing. The recursive calls end when they reach an object with that record again, so the method doesn't keep following the cycle of references.
 
 > **Note:** Recording only the objects in progress doesn't stop SerialDOS (see [SerialDOS on Java](../../serialdos/java/README.md)).
 
