@@ -110,7 +110,7 @@ Five measures of the technique concern the classes of the runtime or the applica
 
 **[Guarding child-recursive methods against cycles](README.md#guarding-child-recursive-methods-against-cycles)** makes the application's own classes unusable as nodes. The collections of the standard library can still be used as nodes, though, so they have to be rejected by [restricting the classes](#restricting-the-classes).
 
-**[Keying hash tables by identity](README.md#keying-hash-tables-by-identity)** keeps those of the application's own classes that use `IdentityHashMap` in their fields from serving as trampolines. Standard collections such as `HashSet` and `HashMap` remain trampolines.
+**[Keying hash tables by identity](README.md#keying-hash-tables-by-identity)** keeps those of the application's own classes that use `IdentityHashMap` in their fields from serving as trampolines. Standard collections such as `HashSet` and `HashMap` remain trampolines, though, so [restricting the classes](#restricting-the-classes) is still needed.
 
 **[Handling the error at the stack limit](README.md#handling-the-error-at-the-stack-limit)** catches `StackOverflowError` where `readObject` is called. For a payload that is only a cycle, the error can then be handled as a failed deserialization without ending a thread. For a payload that uses amplification, most of the work comes before the error, so catching it doesn't limit the load that occurs before the error.
 

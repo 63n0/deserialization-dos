@@ -67,7 +67,7 @@ For the standard collections, the hash code computations of many of them, such a
 
 ### Keying hash tables by identity
 
-The `readObject` of `IdentityHashMap` calls no method of its keys, so `IdentityHashMap` doesn't serve as a trampoline. `IdentityHashMap` compares keys by identity instead of equality, though, and so intentionally violates the general contract of `Map` [[7]](#references). So a `HashMap` or another hash-based collection in a field of an existing type can't be replaced with an `IdentityHashMap` without changing its behavior (see also [SerialDOS on Java](../../serialdos/java/README.md#keying-hash-tables-by-identity)).
+The `readObject` of `IdentityHashMap` calls no method of its keys, so `IdentityHashMap` doesn't serve as a trampoline. `IdentityHashMap` compares keys by identity instead of equality, though, and so intentionally violates the general contract of `Map` [[7]](#references). So a `HashMap` or another hash-based collection in a field of an existing type can't be replaced with an `IdentityHashMap` without changing its behavior (see also [SerialDOS on Java](../../serialdos/java/README.md#keying-hash-tables-by-identity)). The standard hash-based collections remain trampolines, so the serializer has to restrict the classes as well.
 
 ### Handling the error at the stack limit
 
