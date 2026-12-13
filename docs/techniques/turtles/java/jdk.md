@@ -21,7 +21,7 @@ The stream grammar has `ObjectInputStream` assign a handle to an object before i
 
 ### Trampolines
 
-The trampolines are the same as for [SerialDOS with jdk](../../serialdos/java/jdk.md#trampolines). The `readObject` methods of classes such as `HashSet`, `HashMap`, and `ConcurrentHashMap` can serve as trampolines. A class that holds a hash-based set or map in a field can serve as a trampoline too. The trampoline has to lie outside the cycle (see [Cycle](../README.md#cycle)).
+The trampolines are the same as for [SerialDOS with jdk](../../serialdos/java/jdk.md#trampolines). The `readObject` methods of classes such as `HashSet`, `HashMap`, and `ConcurrentHashMap` can serve as trampolines. A class that holds a hash-based set or map in a field can serve as a trampoline too. The trampoline normally lies outside the cycle (see [Cycle](../README.md#cycle)).
 
 ### Writing the payload
 
@@ -90,7 +90,7 @@ If the allowlist of `ObjectInputFilter` rejects either every node class or every
 
 ### Limiting the size of the graph
 
-A very strict `maxdepth` of 2 or lower can in theory stop a payload that is only a cycle. With `maxdepth=2`, though, ordinary data with nested structure is rejected too. The filter counts the reference back to the first node one level below the collection that holds it, so even a payload with one node is nested three levels deep. `maxdepth=2` rejects any stream in which a collection that the root refers to holds another collection, such as a map whose values are lists of numbers. A payload with one node has four or five references and about 100 bytes, so limits on `maxrefs` or on the size of the stream don't stop it either.
+A very strict `maxdepth` can in theory stop a payload that is only a cycle, but it rejects ordinary data with nested structure too. For example, `maxdepth=2` rejects any stream in which a collection that the root refers to holds another collection, such as a map whose values are lists of numbers. A payload with one node has four or five references and about 100 bytes, so limits on `maxrefs` or on the size of the stream don't stop it either.
 
 For a payload that uses amplification, limits on the references and arrays have some effect. A list with many elements, described in [Writing the payload](#writing-the-payload), is stopped by `maxrefs` and `maxarray`, because each element is a reference and the `readObject` of `ArrayList` has the filter check the length of its array. A payload with a SerialDOS graph as the amplified subgraph stays under the limits on the references and arrays. A strict limit on the depth of the graph can stop it in some cases, though (see [SerialDOS with jdk](../../serialdos/java/jdk.md#limiting-the-size-of-the-graph)).
 
