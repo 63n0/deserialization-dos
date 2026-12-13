@@ -345,6 +345,11 @@
         "docs/techniques/turtles/"
       ]
     },
+    "pointing-back": {
+      "paths": [
+        "docs/techniques/turtles/"
+      ]
+    },
     "tool-in-reproduction": {
       "params": [
         "depth",

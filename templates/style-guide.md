@@ -150,6 +150,17 @@ A count that a reader can't take at face value is defined where it first appears
 
 Left to review.
 
+### Link what 上述 and 前述 point to
+
+When 上述, 前述, 上記, or (の場合)と変わりません points back to something, put a link to the section it means in the same sentence ([増幅](#増幅)で述べた測定結果). Where no link is possible, name the thing instead. These words make the reader search the page, for the same reason as その and この; a link ends the search without making the sentence longer. A sentence with a link, such as SerialDOS の場合と変わりません ([時間を制限する](…)を参照), is fine.
+
+| Avoid | Write |
+|---|---|
+| 上述の測定結果のとおり増幅されます。 | [前述](#増幅)の測定結果のとおり増幅されます。 |
+| 時間の制限が働く条件は SerialDOS の場合と変わりません。 | 時間の制限が働く条件は SerialDOS の場合と変わりません ([時間を制限する](../serialdos/README.ja.md#時間を制限する)を参照)。 |
+
+The local rule `pointing-back` reports a sentence with one of these words and no link.
+
 ### Make a process or an actor the subject, not an abstract noun
 
 Don't make an abstract noun such as 再帰, 循環, or 計算 the bare subject of a sentence. Write the process (再帰処理, 再帰呼び出し, ハッシュ計算), or the actor that does something (メソッド, 処理系, シリアライザ, 攻撃者). A bare abstract noun hides who does what, and the reader can't tell which computation or which structure is meant.
