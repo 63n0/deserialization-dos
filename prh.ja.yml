@@ -173,3 +173,12 @@ rules:
     pattern: たいてい
   - expected: 併せて
     pattern: あわせて
+  # Names of errors (see Terms for graphs and recursion in templates/style-guide.md).
+  - expected: スタック上限によるエラー
+    pattern: スタック上限でのエラー
+  - expected: ヒープ枯渇によるエラー
+    pattern: /ヒープが(?:尽き|枯渇し)たエラー/
+  - expected: エラーハンドリング
+    pattern: エラーの扱い
+  - expected: 未捕捉の$1
+    pattern: /捕捉されない(エラー|例外)/

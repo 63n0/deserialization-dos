@@ -1,0 +1,91 @@
+// Warns about sentence patterns that the Japanese writing rules of the style guide ask a reviewer
+// to look at. Each check finds candidates only; whether to rewrite is decided in review, so run
+// the rule with "severity": "warning". Code, headings, and tables are skipped.
+//
+// Checks (each can be turned off with `"<name>": false`):
+// - topic-wa:      a sentence with two or more topic markers は (には, とは, からは, までは, and ではない don't count),
+//                  unless it contrasts with 一方 or が、
+// - ika:           以下 that isn't followed by の図, の表, のとおり, or の各, or used for a number
+// - double-cond:   a sentence with both たら and れば (a condition inside a condition)
+// - short-comma:   a comma after は, が, or も followed by a predicate of up to six characters
+//
+// Options: { "paths": ["<path prefix>", ...] } limits the rule to files under those prefixes.
+"use strict";
+const path = require("path");
+const { tokenize } = require("kuromojin");
+
+const CITATION = /^\[\d+\]$/;
+
+function textOf(node) {
+  if (node.type === "Str") return node.value;
+  if (node.type === "Code" || node.type === "InlineCode") return "コード";
+  if (node.type === "Link" && CITATION.test(node.children.map(textOf).join(""))) return "";
+  if (!node.children) return "";
+  return node.children.map(textOf).join("");
+}
+
+function inside(node, types) {
+  for (let n = node.parent; n; n = n.parent) if (types.includes(n.type)) return true;
+  return false;
+}
+
+function excerpt(sentence) {
+  const s = sentence.trim();
+  return s.length > 30 ? `${s.slice(0, 30)}…` : s;
+}
+
+async function topicCount(sentence) {
+  const tokens = await tokenize(sentence);
+  let count = 0;
+  tokens.forEach((t, i) => {
+    if (t.surface_form !== "は" || t.pos !== "助詞") return;
+    const prev = tokens[i - 1];
+    if (prev && prev.pos === "助詞" && ["に", "と", "から", "まで"].includes(prev.surface_form)) return;
+    const next = tokens[i + 1];
+    if (prev && prev.surface_form === "で" && next && /^な/.test(next.surface_form)) return; // ではない
+    count++;
+  });
+  return count;
+}
+
+const IKA = /以下(?!の(?:図|表|とおり|各))/g;
+const IKA_NUMBER = /[0-9A-Za-z)`/]\s?$/;
+const SHORT_COMMA = /[はがも]、[^、。]{1,6}。/g;
+
+module.exports = function (context, options = {}) {
+  const { Syntax, RuleError, report, getFilePath } = context;
+  const file = path.relative(process.cwd(), getFilePath() || "").replace(/\\/g, "/");
+  const paths = options.paths || [];
+  if (paths.length && !paths.some((p) => file.startsWith(p))) return {};
+  const on = (name) => options[name] !== false;
+  return {
+    async [Syntax.Paragraph](node) {
+      if (inside(node, [Syntax.Table, Syntax.TableCell, Syntax.Header])) return;
+      const text = textOf(node);
+      const sentences = text.split(/(?<=。)/);
+      for (const sentence of sentences) {
+        if (on("topic-wa") && !/一方|が、/.test(sentence) && (await topicCount(sentence)) >= 2) {
+          report(node, new RuleError(
+            `「は」が1文に2回あります。対比でなければ文を分けるか「が」に変えてください。対比なら述語を同じ動詞か対義語にしてください (スタイルガイドの Japanese writing を参照): "${excerpt(sentence)}"`));
+        }
+        if (on("ika")) {
+          for (const m of sentence.matchAll(IKA)) {
+            if (IKA_NUMBER.test(sentence.slice(0, m.index))) continue;
+            report(node, new RuleError(
+              `「以下」は直後の図、表、リストを指すときだけ使ってください。節の内容を予告せず、説明を始めてください (スタイルガイドの Japanese writing を参照): "${excerpt(sentence)}"`));
+          }
+        }
+        if (on("double-cond") && /たら/.test(sentence) && /れば/.test(sentence)) {
+          report(node, new RuleError(
+            `「たら」と「れば」が1文にあります。仮定の中に仮定を入れず、前提を前の文に分けるか「…した時点で」と書いてください (スタイルガイドの Japanese writing を参照): "${excerpt(sentence)}"`));
+        }
+        if (on("short-comma")) {
+          for (const m of sentence.matchAll(SHORT_COMMA)) {
+            report(node, new RuleError(
+              `短い述語の前に読点を打たないでください (スタイルガイドの Japanese writing を参照): "…${m[0]}"`));
+          }
+        }
+      }
+    },
+  };
+};
