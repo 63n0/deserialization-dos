@@ -1,7 +1,7 @@
 ---
 title: Java の jdk における Turtles all the way down
 linkTitle: jdk
-source-commit: 6b399b700ab5
+source-commit: cfa6d2de7e84
 ---
 
 識別子：`java/jdk/turtles`
