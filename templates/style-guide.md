@@ -118,7 +118,7 @@ The rules that a pattern can check are enforced by `banned-words` in [`.textlint
 
 ### Name the thing instead of pointing back to it
 
-Don't refer to something in an earlier sentence or clause with a demonstrative (その, それ, そのような, このため). Repeat the noun, or a shorter noun for the same thing. A demonstrative makes the reader search for what it points to, and in technical text the nearest candidate is often the wrong one. Demonstratives whose target is clear without searching are fine: ここでは and ここで to set the scope of a passage, そのまま, その後, このページ, and このリポジトリ.
+Don't refer to something in an earlier sentence or clause with a demonstrative (その, それ, そのような, このため). Repeat the noun, or a shorter noun for the same thing. A demonstrative makes the reader search for what it points to, and in technical text the nearest candidate is often the wrong one. Demonstratives whose target is clear without searching are fine: ここでは and ここで to set the scope of a passage, そのまま, その後, このページ, and このリポジトリ. A sentence doesn't start with このページでは, though; see [Don't open a sentence with このページでは](#dont-open-a-sentence-with-このページでは).
 
 | Avoid | Write |
 |---|---|
@@ -149,6 +149,17 @@ Left to review.
 A count that a reader can't take at face value is defined where it first appears: write what is counted and who counts it (フィルタが `maxrefs` と比べる参照数), then use the short name. Add a qualifier such as 内部 only when the page uses two counts of the same name; a bare 内部参照数 doesn't tell the reader what 内部 means.
 
 Left to review.
+
+### Link what 上述 and 前述 point to
+
+When 上述, 前述, 上記, or (の場合)と変わりません points back to something, put a link to the section it means in the same sentence ([増幅](#増幅)で述べた測定結果). Where no link is possible, name the thing instead. These words make the reader search the page, for the same reason as その and この; a link ends the search without making the sentence longer. A sentence with a link, such as SerialDOS の場合と変わりません ([時間を制限する](…)を参照), is fine.
+
+| Avoid | Write |
+|---|---|
+| 上述の測定結果のとおり増幅されます。 | [前述](#増幅)の測定結果のとおり増幅されます。 |
+| 時間の制限が働く条件は SerialDOS の場合と変わりません。 | 時間の制限が働く条件は SerialDOS の場合と変わりません ([時間を制限する](../serialdos/README.ja.md#時間を制限する)を参照)。 |
+
+The local rule `pointing-back` reports a sentence with one of these words and no link.
 
 ### Make a process or an actor the subject, not an abstract noun
 
@@ -189,7 +200,7 @@ A word used in a meaning of the page's own (ノード, 増幅対象の部分グ�
 
 | Avoid | Write |
 |---|---|
-| …は、自分自身を参照するノードを逆直列化させ、…攻撃手法です。ノードは、…オブジェクトで、… | …は、自分自身を参照するオブジェクトを逆直列化させ、…攻撃手法です。このページでは、…オブジェクトを *ノード* と呼びます。 |
+| …は、自分自身を参照するノードを逆直列化させ、…攻撃手法です。ノードは、…オブジェクトで、… | …は、自分自身を参照するオブジェクトを逆直列化させ、…攻撃手法です。…オブジェクトを *ノード* と呼びます。 |
 
 A word that is neither in the term tables nor in an official document counts as page-specific. The number of words in a compound doesn't decide whether it needs a definition: 循環経路上のノード数 is long but defined, and 重い要素 was short but vague.
 
@@ -291,6 +302,17 @@ A contrast with two は is fine when it is a real contrast: its two predicates u
 | X は A を拒否し、Y は B を通します。 | X は A を拒否し、Y は A を受け付けます。 |
 
 The local rule `sentence-hints` warns, without failing the lint, about a sentence with two は other than には, とは, からは, までは, and ではない; a sentence with 一方 or が、 is taken as a contrast and skipped. Whether a contrast or a parallel is right is left to review.
+
+### Don't open a sentence with このページでは
+
+Don't start a sentence with このページでは. Rewrite it with a subject of its own. A term is introduced where it is used, with …を *X* と呼びます, not by a statement about the whole page. ここで、 to move to another topic is fine, because it doesn't read as a remark about the page.
+
+| Avoid | Write |
+|---|---|
+| このページでは、…オブジェクトを *ノード* と呼びます。 | …オブジェクトを *ノード* と呼びます。 |
+| このページでは、Java での SerialDOS のうち、処理系だけで決まる部分を扱います。 | Java での SerialDOS のうち、処理系だけで決まる部分は、ノードになるクラスと…です。 |
+
+Checked by `banned-words` for このページでは at the start of a sentence. The message asks for a subject and suggests no replacement.
 
 ### Use 以下 only for a figure, a table, or a list that follows
 
