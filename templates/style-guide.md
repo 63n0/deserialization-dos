@@ -596,6 +596,16 @@ Name at most four system names, such as classes, methods, configuration keys, co
 
 Left to review. The limit of four is a working value.
 
+### Open a serializer's Mitigation with its scope and a table
+
+On a serializer page, the Mitigation section starts with one sentence that says it details the measures that concern this serializer (この節では、手法の対策のうち、シリアライザ `jdk` に関わるものを詳しく述べます。). The measures that concern the runtime or the application are discussed on the runtime page. A sentence that introduces the table follows, and the table has a column for where each measure applies: the serializer (シリアライザ), the application's classes (アプリケーションのクラス), the application (アプリケーション), or the runtime (処理系). The reader then sees which measures belong to the serializer before reading them. [`templates/technique/runtime/serializer.md`](technique/runtime/serializer.md) has the form.
+
+| Avoid | Write |
+|---|---|
+| (the section opens with the table, whose columns are 手法の対策 and `jdk` での扱い) | この節では、手法の対策のうち、シリアライザ `jdk` に関わるものを詳しく述べます。 (then the introducing sentence, and a table with 手法の対策, 対策する箇所, and `jdk` での扱い) |
+
+Left to review.
+
 ## Technical content
 
 These rules are about what a page claims and how its content is organized, rather than how its sentences are written. They apply to both languages; the examples come from reviews of the Japanese documents. They are kept in this guide so that a reviewer without context sees them; they may move to a separate technical review later.
