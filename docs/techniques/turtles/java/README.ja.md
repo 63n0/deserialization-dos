@@ -1,7 +1,7 @@
 ---
 title: Java における Turtles all the way down
 linkTitle: Java
-source-commit: 721393d310aa
+source-commit: ddd60b8058ed
 ---
 
 Java における Turtles all the way down のうち、処理系だけで決まる部分を説明します。ノードになるクラス、循環参照を含むグラフの組み立て方、増幅のほか、エラーハンドリングのような、シリアライザに依存しない対策を述べます。トランポリン、ペイロードの形式、シリアライザ自身の対策は、シリアライザごとの文書に書きます。
@@ -39,9 +39,9 @@ self.add(self);
 
 ### 増幅
 
-`AbstractList.hashCode()` と `AbstractSet.hashCode()` は、イテレータが返す順に要素をたどります[[2]](#参考文献) [[3]](#参考文献)。したがって、[増幅](../README.ja.md#増幅)で述べたとおり、再帰呼び出しのたびに、List が自身への参照より前に参照する要素のハッシュ値が求め直されます。
+`AbstractList.hashCode()` と `AbstractSet.hashCode()` は、イテレータが返す順に要素をたどります[[2]](#参考文献) [[3]](#参考文献)。したがって、[増幅](../README.ja.md#増幅)で述べたとおり、再帰呼び出しのたびに、List が自己参照より前に参照する要素のハッシュ値が求め直されます。
 
-[`examples/java/stack-overflow-handling`](../../../../examples/java/stack-overflow-handling/README.md) で、要素数 100 万の List を増幅対象の部分グラフにして検証しました。循環経路上の List は、自身への参照より前に、同じ `Integer` への参照 100 万個からなる List を参照します。ルートオブジェクトは `HashSet` で、環境は 1 CPU とヒープ 256 MiB、版は Java 8～25 です。逆直列化に掛かる時間は次のとおりで、List のハッシュ値を1回求める時間の約 9,000～28,000 倍でした。
+[`examples/java/stack-overflow-handling`](../../../../examples/java/stack-overflow-handling/README.md) で、要素数 100 万の List を増幅対象の部分グラフにして検証しました。循環経路上の List は、自己参照より前に、同じ `Integer` への参照 100 万個からなる List を参照します。ルートオブジェクトは `HashSet` で、環境は 1 CPU とヒープ 256 MiB、版は Java 8～25 です。逆直列化に掛かる時間は次のとおりで、List のハッシュ値を1回求める時間の約 9,000～28,000 倍でした。
 
 - List のハッシュ値を1回求める時間 (循環を含まない処理)：0.9～1.5 ms
 - 循環を含むペイロード (約 5 MB) の逆直列化：14～25 s
@@ -52,7 +52,7 @@ self.add(self);
 - **SerialDOS のグラフ (`hashCode()`)**：約 1 KB (870～1,003 B) のペイロードで 4.7～16.8 s 掛かる。循環のない同じグラフは 41～88 ms で終わる ([Java における SerialDOS](../../serialdos/java/README.ja.md#循環による増幅)を参照)
 - **長い文字列 (`toString()`)**：ヒープの使用量が増幅される。組み立て中の文字列は、再帰呼び出しが終わるまで解放されない。[`examples/java/stack-overflow-handling`](../../../../examples/java/stack-overflow-handling/README.md) での再現では、ヒープがスタック上限より先に枯渇した
 
-`toString()` の実装の多くは、自分自身を指す要素を特別扱いします。例えば `AbstractCollection.toString()` は、自身を指す要素を `(this Collection)` と書きます[[5]](#参考文献)。`CopyOnWriteArrayList` などは例外で、自身を指す要素を検査しません[[6]](#参考文献)。`CopyOnWriteArrayList` を使うか、ほかのコレクションを経由して自身に戻るグラフで、コレクションが自身への参照より前に長い文字列を参照するとします。`toString()` は、長い文字列を保持したまま再帰呼び出しを続け、ヒープが枯渇します。再現では、どちらも 0.1～0.3 s で `OutOfMemoryError` になりました。
+`toString()` の実装の多くは、自分自身を指す要素を特別扱いします。例えば `AbstractCollection.toString()` は、自身を指す要素を `(this Collection)` と書きます[[5]](#参考文献)。`CopyOnWriteArrayList` などは例外で、自身を指す要素を検査しません[[6]](#参考文献)。`CopyOnWriteArrayList` を使うか、ほかのコレクションを経由して自身に戻るグラフで、コレクションが自身に戻る参照より前に長い文字列を参照するとします。`toString()` は、長い文字列を保持したまま再帰呼び出しを続け、ヒープが枯渇します。再現では、どちらも 0.1～0.3 s で `OutOfMemoryError` になりました。
 
 `toString()` の測定では、`toString()` を直接呼んでいます。逆直列化の途中で `toString()` を呼ぶクラスは、`toString()` のトランポリンになります。
 
@@ -64,7 +64,7 @@ self.add(self);
 
 アプリケーション独自のクラスは、ノードとして利用できないように書けます。方法は、`hashCode()` や `toString()` のような再帰的なメソッドで処理中であることを記録するか、コレクションを参照するフィールドを再帰的なメソッドの処理から外すことです。記録のあるオブジェクトに再び到達した時点で再帰呼び出しが終わるので、循環参照があっても、メソッドは同じ経路をたどり続けません。
 
-> **注記：** 処理中のオブジェクトだけを記録する方法では、SerialDOS は止まりません ([Java における SerialDOS](../../serialdos/java/README.ja.md) を参照)。
+> **注記：** 処理中のオブジェクトだけを記録する方法では、SerialDOS は防げません ([Java における SerialDOS](../../serialdos/java/README.ja.md) を参照)。
 
 標準のコレクションの場合、`HashSet` や `ArrayList` など、多くのコレクションのハッシュ計算は循環を検出せず[[2]](#参考文献) [[3]](#参考文献)、アプリケーションからは実装を変更できません。標準クラスにはノードとして利用できるものが多く含まれるので、シリアライザで対象のクラスを拒否する必要があります。
 
@@ -78,7 +78,7 @@ self.add(self);
 
 `StackOverflowError` を捕捉しないアプリケーションでは、ペイロードごとにスレッドが終了し、ログにスタックトレースが記録されます。[`examples/java/stack-overflow-handling`](../../../../examples/java/stack-overflow-handling/README.md) で試したところ、`ThreadPoolExecutor` はワーカスレッドを新しいスレッドに置き換えました。`printStackTrace()` は、ペイロードごとに約 60,000 文字を書き出しました。`ThreadPoolExecutor` がワーカを置き換えるのは、タスクが投げたエラーでワーカが異常終了するからです[[9]](#参考文献)。Dietrich らの *SecureObjectInputStream* は、executor フレームワークのワーカスレッドで逆直列化します。`Future` は `StackOverflowError` を `ExecutionException` でラップします。*SecureObjectInputStream* は、`ExecutionException` をセキュリティ例外に変換します[[1]](#参考文献)。
 
-増幅を使うペイロードの場合、`StackOverflowError` を捕捉しても、エラーの発生前に生じる負荷は抑えられません。Java 8～25 で検証したところ、エラーを捕捉できたのは、14～25 s のハッシュ計算を終えた後でした ([増幅](#増幅)を参照)。`toString()` を再帰的に呼び出す場合は、ヒープがスタック上限より先に枯渇し、逆直列化と無関係のスレッドでも `OutOfMemoryError` が発生します。[クラスの制限](../README.ja.md#クラスを制限する)でトランポリンのクラスを全て拒否すれば、増幅による負荷とヒープ枯渇の両方を防げます。クラスを制限できない場合、増幅による負荷は[時間の制限](#時間を制限する)で抑え、ヒープ枯渇の影響は[隔離した逆直列化](#隔離して逆直列化する)でアプリケーションから切り離します。
+増幅を使うペイロードの場合、`StackOverflowError` を捕捉しても、エラーの発生前に生じる負荷は抑えられません。Java 8～25 で検証したところ、エラーを捕捉できたのは、14～25 s のハッシュ計算を終えた後でした ([増幅](#増幅)を参照)。`toString()` を再帰的に呼び出す場合は、ヒープがスタック上限より先に枯渇し、逆直列化と無関係のスレッドでも `OutOfMemoryError` が発生します。エラーの捕捉で防げないこれらの影響は、ほかの対策で補います。[クラスの制限](../README.ja.md#クラスを制限する)でトランポリンのクラスを全て拒否すれば、増幅による負荷とヒープ枯渇の両方を防げます。クラスを制限できない場合は、増幅による負荷を[時間の制限](#時間を制限する)で抑え、ヒープ枯渇の影響を[隔離した逆直列化](#隔離して逆直列化する)でアプリケーションから切り離します。
 
 ### 時間を制限する
 
