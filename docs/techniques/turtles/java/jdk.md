@@ -79,7 +79,7 @@ Once the hash code computation of the list dominated the time, the time grew in 
 
 ## Mitigation
 
-This section details the measures that concern the serializer `jdk`. The measures that concern the runtime or the application are detailed in [Turtles all the way down on Java](README.md#mitigation).
+This section details the measures that concern the serializer `jdk`.
 
 Besides [not deserializing untrusted data](../README.md#not-deserializing-untrusted-data), the measures for `jdk` are as follows:
 
