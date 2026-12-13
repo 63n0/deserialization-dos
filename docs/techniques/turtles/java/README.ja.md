@@ -1,7 +1,7 @@
 ---
 title: Java における Turtles all the way down
 linkTitle: Java
-source-commit: ae6433ec8969
+source-commit: 2a3ed273a52a
 ---
 
 Java における Turtles all the way down のうち、処理系だけで決まる部分を説明します。ノードになるクラス、循環参照を含むグラフの組み立て方、増幅のほか、エラーハンドリングのような、シリアライザに依存しない対策を述べます。トランポリン、ペイロードの形式、シリアライザ自身の対策は、シリアライザごとのページに書きます。
@@ -68,7 +68,7 @@ self.add(self);
 
 ### 同一性で比較するハッシュテーブルを使う
 
-`IdentityHashMap` の `readObject` はキーのメソッドを呼ばないので、`IdentityHashMap` はトランポリンになりません。ただし、`IdentityHashMap` は、キーを等価性ではなく同一性で比較するので、`Map` の一般的な契約を意図的に破っています[[7]](#参考文献)。したがって、既存の型のフィールドにある `HashMap` などを、動作を変えずに `IdentityHashMap` へ置き換えることはできません ([Java における SerialDOS](../../serialdos/java/README.ja.md#同一性で比較するハッシュテーブルを使う)も参照)。
+`IdentityHashMap` の `readObject` はキーのメソッドを呼ばないので、`IdentityHashMap` はトランポリンになりません。ただし、`IdentityHashMap` は、キーを等価性ではなく同一性で比較するので、`Map` の一般的な契約を意図的に破っています[[7]](#参考文献)。したがって、既存の型のフィールドにある `HashMap` などを、動作を変えずに `IdentityHashMap` へ置き換えることはできません ([Java における SerialDOS](../../serialdos/java/README.ja.md#同一性で比較するハッシュテーブルを使う)も参照)。標準のハッシュに基づくコレクションはトランポリンのままなので、シリアライザでクラスを制限する必要もあります。
 
 ### スタック上限によるエラーを捕捉する
 
