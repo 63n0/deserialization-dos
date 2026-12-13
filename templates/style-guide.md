@@ -161,6 +161,17 @@ When 上述, 前述, 上記, or (の場合)と変わりません points back to 
 
 The local rule `pointing-back` reports a sentence with one of these words and no link.
 
+### Don't open a sentence with 同じ
+
+Don't start a sentence with 同じ to point to something in the previous sentence. Use この, 同, or 当該 instead, as Japanese usually does. 当該 points to something the previous sentence singled out (当該のクラス). この still names the thing it points to (この検証の環境), as [Name the thing instead of pointing back to it](#name-the-thing-instead-of-pointing-back-to-it) asks.
+
+| Avoid | Write |
+|---|---|
+| 同じ処理系で、… | この検証の環境で、… |
+| 同じクラスを許可リストから外すと、… | 当該のクラスを許可リストから外すと、… |
+
+The local rule `sentence-hints` warns about a sentence that starts with 同じ and suggests この, 同, and 当該.
+
 ### Make a process or an actor the subject, not an abstract noun
 
 Don't make an abstract noun such as 再帰, 循環, or 計算 the bare subject of a sentence. Write the process (再帰処理, 再帰呼び出し, ハッシュ計算), or the actor that does something (メソッド, 処理系, シリアライザ, 攻撃者). A bare abstract noun hides who does what, and the reader can't tell which computation or which structure is meant.
@@ -390,13 +401,25 @@ Checked by `banned-words`, which covers [Don't open a sentence with このペー
 
 ### Put 倍 only after a number
 
-Put 倍 only after a number (約 15,000 倍). Don't attach it to a variable or a noun (再帰の深さ倍); write what is multiplied by what (再帰の深さを掛けた量, 再帰の深さと同じ回数だけ繰り返す).
+Put 倍 only after a number (約 15,000 倍). Don't attach it to a variable or a noun (再帰の深さ倍); say what the quantity is proportional to instead, as [Write a product as a proportion](#write-a-product-as-a-proportion) describes.
 
 | Avoid | Write |
 |---|---|
-| 処理時間は増幅対象の部分グラフの処理時間の再帰の深さ倍です。 | 処理時間は、増幅対象の部分グラフの処理時間に再帰の深さを掛けた量です。 |
+| 処理時間は増幅対象の部分グラフの処理時間の再帰の深さ倍です。 | 処理時間は、増幅対象の部分グラフ1回分の処理時間と再帰の深さの両方に比例します。 |
 
 The local rule `sentence-hints` warns about 倍 that doesn't follow a number.
+
+### Write a product as a proportion
+
+Don't write a product of quantities with 掛かる or 掛ける (処理量に再帰の深さが掛かる). Say what the quantity is proportional to. For a concrete value, use 倍 after the number, as [Put 倍 only after a number](#put-倍-only-after-a-number) says. 掛かる for time (4.7 s 掛かる) and 時間を掛ける aren't products and stay.
+
+| Avoid | Write |
+|---|---|
+| 処理量は、部分グラフ1回分の処理量に再帰の深さを掛けたものです。 | 処理量は、部分グラフ1回分の処理量と再帰の深さの両方に比例します。 |
+| 循環の増幅が掛かります。 | 処理量は、循環経路上のノード数に比例して増えます。 |
+| (a measured ratio) 処理時間に約 15,000 が掛かりました。 | 処理時間は約 15,000 倍になりました。 |
+
+Left to review, because 掛かる for time is common and correct.
 
 ### Link dsdos every time
 
@@ -419,6 +442,29 @@ Use しかし only where the sentence draws a conclusion contrary to what the pr
 
 Left to review.
 
+### Use 止まる and 止める only for processing
+
+Use 止まる and 止める only for processing, such as a hash computation or a recursive call. For a payload or a technique, say what happens instead: deserialization fails, a filter rejects, a measure prevents.
+
+| Avoid | Write |
+|---|---|
+| ペイロードは止まります。 | 逆直列化は例外で失敗します。 |
+| フィルタはペイロードを止めません。 | フィルタはペイロードを拒否しません。 |
+| SerialDOS は止まりません。 | SerialDOS は防げません。 |
+| (processing) | 再帰呼び出しはノードに再び到達した時点で止まります。 |
+
+The local rule `sentence-hints` warns about 止ま or 止め in a sentence that also names a payload (ペイロード) or a technique (SerialDOS, Turtles, Pufferfish, 手法). Whether the verb applies to processing is left to review.
+
+### Don't drop the subject of a result
+
+A sentence that reports a measurement or a test says what did what. A sentence without a subject leaves the reader to guess which method, error, or process it is about. Use this together with the past tense and the range that [Give a quantity its measurement and its baseline](#give-a-quantity-its-measurement-and-its-baseline) asks for.
+
+| Avoid | Write |
+|---|---|
+| 検証では 51 ms 以内にエラーで終わりました。 | 検証で、`readObject` は 51 ms 以内に `StackOverflowError` を投げました。 |
+
+Left to review.
+
 ### Use conjunctions and particles in one meaning
 
 Use the conjunctions and the frequent particles below only in the meaning the table gives. Looking up a word each time lets its meaning drift from one document to another. Before using a conjunction that isn't in the table, add it with its meaning.
@@ -428,7 +474,7 @@ Use the conjunctions and the frequent particles below only in the meaning the ta
 | しかし | 逆接 | 前の文から予想される結論と反対の結論を述べる |
 | ただし | 例外・条件 | 前の文が成り立たない場合や、成り立つための条件を補う |
 | また | 並列 | 前の文と同じ種類の事柄を加える |
-| そのため | 因果 | 前の文が理由で、後の文が結果である |
+| したがって | 因果 | 前の文が理由で、後の文が結果である |
 | なお | 補足 | 本筋から外れる情報を付け足す |
 | は (係助詞) | 主題・対比 | 文が何について述べるかを示す。ほかと比べる場合にも使う。1つの文で主題の「は」は1回にする |
 | が (格助詞) | 主語 | 動作や状態の主体を示す。主題には「は」、手段や範囲には「で」を使う |
@@ -494,6 +540,7 @@ These terms apply to the Japanese documents in addition to the table in [Japanes
 | エラーの扱い | エラーハンドリング | The established term (prh) |
 | (処理中のオブジェクトに再び) 達する | 到達する | One verb for reaching a node again; スタック上限に達する stays |
 | 捕捉されないエラー | 未捕捉のエラー | One term for one notion (prh) |
+| 自分自身への参照, (ノード) 自身への参照 | 自己参照; 自身に戻る参照 for a path through other objects | 自己参照 is the established term for an object that refers to itself directly (prh for 自分自身への参照, `banned-words` for the rest) |
 | ハッシュ計算を呼び出す, ハッシュ計算する, ハッシュ計算し直す | ハッシュ関数を呼び出す, ハッシュ値を求め直す | A method is called; ハッシュ計算 names the processing itself (ハッシュ計算は…で終わります) |
 | ルート, ルートの下に, ルートノード | ルートオブジェクト, or the role (トランポリン) | ルート alone doesn't say what it is, and ノード is reserved for an object with a child-recursive method |
 
@@ -601,6 +648,27 @@ When a document on one technique touches another one, such as SerialDOS, put wha
 |---|---|
 | (no mention) 処理中のオブジェクトを記録するメソッドでは、循環をたどる再帰呼び出しはノードに再び到達した時点で終わります。 | (the same paragraph, then) > **注記：** 処理中のオブジェクトの記録では、共有参照による [SerialDOS](../serialdos/README.ja.md) は止まりません。 |
 | 対策の本文で、SerialDOS のグラフに対する効果を例を挙げて説明する | 仕組みに関わる部分 (増幅対象の部分グラフとしての SerialDOS のグラフ) だけを本文に書き、対策の限界は注記にする |
+
+Left to review.
+
+### Say how one measure complements another
+
+Where a measure leaves something that another measure covers, say so in one sentence before naming the other measure. Do the same where one measure can replace another. Otherwise the reader sees two measures side by side and can't tell that one is needed because of the other. Write the sentence as a need, as [Present a measure as a need or a possibility](#present-a-measure-as-a-need-or-a-possibility) says.
+
+| Avoid | Write |
+|---|---|
+| エラーを捕捉しても、スレッドは終わります。時間を制限できます。 | エラーの捕捉で防げないこれらの影響は、ほかの対策で補う必要があります。例えば、… |
+
+Left to review.
+
+### Present a measure as a need or a possibility
+
+A Mitigation section describes measures; it doesn't say that the reader applies them. Write a measure with 〜する必要があります, 〜できます, or 〜すれば、〜を防げます, not as an action that is done (補います, 切り離します). How a measure works (フィルタがクラスを拒否します) and what a test observed aren't affected.
+
+| Avoid | Write |
+|---|---|
+| ほかの対策で補います。逆直列化を別のプロセスに切り離します。 | ほかの対策で補う必要があります。逆直列化を別のプロセスに切り離せば、アプリケーションのスレッドは影響を受けません。 |
+| ログには、スタックトレースの要約を記録します。 | ログには、スタックトレースの要約を記録する必要があります。 |
 
 Left to review.
 
