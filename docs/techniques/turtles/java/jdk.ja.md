@@ -1,7 +1,7 @@
 ---
 title: Java の jdk における Turtles all the way down
 linkTitle: jdk
-source-commit: 344ba7a8baca
+source-commit: d5e76c23187c
 ---
 
 識別子：`java/jdk/turtles`
@@ -24,7 +24,7 @@ Java に組み込まれたシリアライザ `jdk` (`java.io.ObjectInputStream`)
 
 トランポリンのクラスは [jdk における SerialDOS](../../serialdos/java/jdk.ja.md#トランポリン) と共通です。`HashSet`、`HashMap`、`ConcurrentHashMap` などの `readObject` メソッドは、トランポリンになり得ます。ハッシュに基づく Set や Map をフィールドに持つクラスも、トランポリンになり得ます。これらのクラスは、要素 (又はキー) をハッシュテーブルに入れるので、要素の `hashCode()` を呼びます。
 
-`toString()` を呼ぶトランポリンもあります。`javax.swing.event.EventListenerList` の `readObject` メソッドは、読み込んだリスナを `add` メソッドに渡します。リスナがストリーム中のリスナ型のインスタンスでない場合、`add` は例外のメッセージにリスナを埋め込むので、リスナの `toString()` を呼びます[[3]](#参考文献)。
+`toString()` を呼ぶトランポリンもあります。`XString` (`com.sun.org.apache.xpath.internal.objects.XString`) は `java.xml` モジュールのクラスです。`XString.equals(Object)` は `str().equals(obj.toString())` を返すので、相手の `toString()` を呼びます[[3]](#参考文献)。ハッシュに基づくコレクションは、ハッシュ値が等しい2つの要素 (又はキー) を `equals()` で比べます。例えば、`HashMap.readObject` がハッシュ値の等しい2つの Map を入れるとき、`AbstractMap.equals` が2つの Map の値を比べます。片方の値が `XString` で、もう片方がノードなら、`XString.equals` がノードの `toString()` を呼びます。このノードには、要素をたどる `toString()` と、要素をたどらない `hashCode()` が必要です。`ArrayDeque` は両方を満たします。
 
 トランポリンは、通常は循環経路の外に置きます ([循環](../README.ja.md#循環)を参照)。
 
@@ -123,4 +123,4 @@ List のハッシュ計算が時間の大半を占めるようになると、時
 
 1. *Java Object Serialization Specification*, section 6.4, *Grammar for the Stream Format*: <https://docs.oracle.com/en/java/javase/21/docs/specs/serialization/protocol.html>
 2. `java.io.ObjectInputFilter` (Java SE API): <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/io/ObjectInputFilter.html>
-3. `javax.swing.event.EventListenerList` source (OpenJDK), methods `readObject` and `add`: <https://github.com/openjdk/jdk/blob/master/src/java.desktop/share/classes/javax/swing/event/EventListenerList.java>
+3. `com.sun.org.apache.xpath.internal.objects.XString` source (OpenJDK): <https://github.com/openjdk/jdk/blob/master/src/java.xml/share/classes/com/sun/org/apache/xpath/internal/objects/XString.java>
