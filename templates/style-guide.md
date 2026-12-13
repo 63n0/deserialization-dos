@@ -118,7 +118,7 @@ The rules that a pattern can check are enforced by `banned-words` in [`.textlint
 
 ### Name the thing instead of pointing back to it
 
-Don't refer to something in an earlier sentence or clause with a demonstrative (その, この, それ, これ, そのような, そうした, こうした, ここ, そこ, そう). Repeat the noun, or a shorter noun for the same thing. A demonstrative makes the reader search for what it points to, and in technical text the nearest candidate is often the wrong one. The exceptions are このページ and このリポジトリ, which point to nothing earlier.
+Don't refer to something in an earlier sentence or clause with a demonstrative (その, それ, そのような, このため). Repeat the noun, or a shorter noun for the same thing. A demonstrative makes the reader search for what it points to, and in technical text the nearest candidate is often the wrong one. Demonstratives whose target is clear without searching are fine: ここでは and ここで to set the scope of a passage, そのまま, その後, このページ, and このリポジトリ.
 
 | Avoid | Write |
 |---|---|
@@ -127,7 +127,7 @@ Don't refer to something in an earlier sentence or clause with a demonstrative (
 | その場合に影響を左右するのは、アプリケーションがそのエラーをどう扱うかです。 | サービス拒否になるかどうかは、アプリケーションが `StackOverflowError` をどう扱うかで決まります。 |
 | そのため、 | したがって、 or restructure into one sentence with ので |
 
-Checked by `banned-words`. それぞれ isn't matched.
+Checked by `banned-words` for その, それ, and このため; そのまま, その後, and それぞれ aren't matched. Other demonstratives (この, これ, そう, こうした) are left to review, because a pattern can't tell whether they point back.
 
 〜と同じです, 同じ点, 同じ再現で, 前者, and 後者 point back the same way: they leave the reader to look up what is the same, or which one is meant. Say what is the same, or name the thing. 〜と同じく followed by the statement itself in the same sentence is fine.
 
