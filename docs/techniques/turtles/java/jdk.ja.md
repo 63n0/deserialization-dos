@@ -1,12 +1,12 @@
 ---
 title: Java の jdk における Turtles all the way down
 linkTitle: jdk
-source-commit: 34b4e7737d11
+source-commit: 471c1982233f
 ---
 
 識別子：`java/jdk/turtles`
 
-Java に組み込まれたシリアライザ `jdk` (`java.io.ObjectInputStream`) で Turtles all the way down を実現する方法を説明します。ノードのクラス、循環参照を含むグラフの組み立て方、増幅、`StackOverflowError` の扱いは処理系だけで決まります。[Java における Turtles all the way down](README.ja.md) を参照してください。
+Java に組み込まれたシリアライザ `jdk` (`java.io.ObjectInputStream`) で Turtles all the way down を実現する方法を説明します。ノードのクラス、循環参照を含むグラフの組み立て方、増幅、エラーハンドリングは処理系だけで決まります。[Java における Turtles all the way down](README.ja.md) を参照してください。
 
 ## 実現方法
 
@@ -20,13 +20,13 @@ Java に組み込まれたシリアライザ `jdk` (`java.io.ObjectInputStream`)
 
 ### トランポリン
 
-トランポリンのクラスは [jdk における SerialDOS](../../serialdos/java/jdk.ja.md#トランポリン) と共通です。`java.util` のハッシュに基づく Set と Map の `readObject` メソッドと、ハッシュに基づく Set や Map をフィールドに持つクラスがトランポリンになります。例えば `HashSet`、`HashMap`、`ConcurrentHashMap` です。Java 21 で、6種類のノードと6種類のトランポリンの組み合わせを全て試したところ、36 通りの全てが `StackOverflowError` で終わりました。ノードは `HashSet`、`LinkedHashSet`、`ArrayList`、`LinkedList`、`Vector`、`CopyOnWriteArrayList` です。トランポリンは `HashSet`、`LinkedHashSet`、`HashMap`、`LinkedHashMap`、`Hashtable`、`ConcurrentHashMap` です。
+トランポリンのクラスは [jdk における SerialDOS](../../serialdos/java/jdk.ja.md#トランポリン) と共通です。`java.util` と `java.util.concurrent` のハッシュに基づく Set と Map の `readObject` メソッドは、トランポリンになります。ハッシュに基づく Set や Map をフィールドに持つクラスもトランポリンになります。例えば `HashSet`、`HashMap`、`ConcurrentHashMap` です。Java 21 で、6種類のノードと6種類のトランポリンの組み合わせを全て試したところ、36 通りの全てが `StackOverflowError` で終わりました。ノードは `HashSet`、`LinkedHashSet`、`ArrayList`、`LinkedList`、`Vector`、`CopyOnWriteArrayList` です。トランポリンは `HashSet`、`LinkedHashSet`、`HashMap`、`LinkedHashMap`、`Hashtable`、`ConcurrentHashMap` です。
 
-トランポリンは、循環経路の外に置く必要があります。`ObjectInputStream` は参照を深さ優先で復元し、ハッシュに基づくコレクションは要素を1つ読むたびにハッシュテーブルへ入れます。循環経路上のハッシュに基づくコレクションが要素のハッシュ値を求める時点では、循環経路上で最初に読み始めたコレクションはまだ要素を持たないので、ハッシュ計算は終わります。トランポリンは、循環経路上の全ての参照を読んだ後で、最初のコレクションのハッシュ値を求めます。Java 21 で試したところ、次の2つのペイロードはエラーなく逆直列化されました。1つは `HashSet` が `ArrayList` を参照し、`ArrayList` が元の `HashSet` を参照するペイロード、もう1つは自分自身を参照する `HashSet` です。どちらもトランポリン自身が循環経路上にあり、トランポリンが要素のハッシュ値を求める時点で、トランポリンはまだ空です。
+トランポリンは、循環経路の外に置く必要があります。`ObjectInputStream` は参照を深さ優先で復元し、ハッシュに基づくコレクションは要素を1つ読むたびにハッシュテーブルへ入れます。循環経路上のハッシュに基づくコレクションが要素のハッシュ値を求める時点では、循環経路上で最初に読み始めたコレクションはまだ要素を持たないので、ハッシュ計算は終わります。トランポリンは、循環経路上の全ての参照を読んだ後で、最初のコレクションのハッシュ値を求めます。Java 21 で試したところ、次の2つのペイロードはエラーなく逆直列化されました。1つは `HashSet` が `ArrayList` を参照し、`ArrayList` が元の `HashSet` を参照するペイロード、もう1つは自分自身を参照する `HashSet` です。どちらもトランポリン自身が循環経路上にあり、要素のハッシュ値を求める時点でトランポリンがまだ空だからです。
 
 ### ペイロードの書き出し
 
-[Java における Turtles all the way down](README.ja.md#循環の組み立て) のグラフは、`new ObjectOutputStream(out).writeObject(root)` で書き出します。自分自身を参照するコレクションは1回だけ書き出され、コレクションの要素は、コレクション自身への後方参照になります。`HashSet` の下の `ArrayList` ではストリームは 112 B、`HashSet` の下の `HashSet` では 79 B です。Dietrich らの論文のペイロードは、自分自身を参照する `ArrayList` を `HashMap` のキーにしたもので[[3]](#参考文献)、144 B です。
+[Java における Turtles all the way down](README.ja.md#循環の組み立て) のグラフは、`new ObjectOutputStream(out).writeObject(root)` で書き出します。自分自身を参照するコレクションは1回だけ書き出され、コレクションの要素は、コレクション自身への後方参照になります。`HashSet` の下の `ArrayList` ではストリームは 112 B、`HashSet` の下の `HashSet` では 79 B です。Dietrich らの論文のペイロードは、自分自身を参照する `ArrayList` を `HashMap` のキーにしたものです[[3]](#参考文献)。同じグラフを `ObjectOutputStream` で書き出して測ると、144 B でした。
 
 増幅を使うペイロード ([増幅](README.ja.md#増幅)を参照) では、増幅対象の部分グラフは同じ `Integer` への多数の参照からなる List です。循環経路上の最初のコレクションは、循環経路上の次のコレクション (コレクションが1つなら自分自身) への参照より前に、増幅対象の部分グラフを参照します。`Integer` は1回だけ書き出され、2回目からは後方参照になるので、要素1つ当たり、ストリームは 5 B 増えます。[トランポリン](#トランポリン)は要素のハッシュ値を求めるので、ペイロードで増幅できるのは `hashCode()` の処理量です。
 
@@ -47,7 +47,7 @@ dsdos のパラメータは [dsdos for Java](../../../../tools/java/README.md#pa
 
 ## 影響
 
-循環だけのペイロードでは、`readObject` は 51 ms 以内に `StackOverflowError` を投げ、循環経路上のノードを 100 個にしても時間はほぼ変わりません。サービス拒否になるかどうかは、アプリケーションのエラーハンドリングで決まります ([スタック上限によるエラーを扱う](README.ja.md#スタック上限によるエラーを扱う)を参照)。増幅を使うペイロードでは、時間は List の要素数と再帰の深さの積に比例して延び、要素数 100 万の List ではエラーまでの時間は 13.6 s です。
+循環だけのペイロードでは、`readObject` は 51 ms 以内に `StackOverflowError` を投げ、循環経路上のノードを 100 個にしても時間はほぼ変わりません。サービス拒否になるかどうかは、アプリケーションのエラーハンドリングで決まります ([スタック上限によるエラーを扱う](README.ja.md#スタック上限によるエラーを扱う)を参照)。増幅を使うペイロードでは、時間は List の要素数にほぼ比例して延び、要素数 100 万の List ではエラーまでの時間は 13.6 s です。
 
 ### 観測結果
 
@@ -74,23 +74,19 @@ OpenJDK 21.0.13 (Temurin) で、`HashSet` のトランポリンの下に `ArrayL
 | 100,000 | 500,201 | `StackOverflowError` | 980～982 |
 | 1,000,000 | 5,000,201 | `StackOverflowError` | 13,638～13,675 |
 
-List のハッシュ計算が時間の大半を占めるようになると、時間は List の要素数に比例して延びました。同じ処理系で、要素数 100 万の List を1回ハッシュ計算する時間は約 0.9 ms でした。`ArrayList` 自身への参照によって、List のハッシュ計算の時間は約 15,000 倍になりました。
+List のハッシュ計算が時間の大半を占めるようになると、時間は List の要素数に比例して延びました。同じ処理系で、要素数 100 万の List を1回ハッシュ計算する時間は約 0.9 ms でした。逆直列化の時間は、List を1回ハッシュ計算する時間の約 15,000 倍になりました。
 
 ## 対策
 
-`jdk` では、信頼できないデータを逆直列化しなければ、Turtles all the way down は起きません。クラスの許可リストも、ノード又はトランポリンを受け付けなければペイロードを止めます。グラフの深さの制限で止めるには、入れ子構造を持つ通常のデータも拒否する値にする必要があります。フィルタは循環参照を含むグラフを拒否できません。参照数と配列の制限は要素数の多い List による増幅を抑えますが、SerialDOS のグラフによる増幅は抑えません。`StackOverflowError` の捕捉は、どちらの増幅も抑えません。処理系に関わる対策、特に `StackOverflowError` の扱いは、[Java における Turtles all the way down](README.ja.md#対策) で検討します。
-
-### 信頼できないデータを逆直列化しない
-
-[jdk における SerialDOS](../../serialdos/java/jdk.ja.md#信頼できないデータを逆直列化しない) と同じく、信頼できない入力に `ObjectInputStream` を使わないことは、ペイロードの形に左右されない唯一の対策です。
+[信頼できないデータを逆直列化しない](../README.ja.md#信頼できないデータを逆直列化しない)ことのほかに、`jdk` で使える対策を述べます。クラスの許可リストは、ノード又はトランポリンを受け付けなければペイロードを止めます。グラフの深さの制限で止めるには、入れ子構造を持つ通常のデータも拒否する値にする必要があります。フィルタは、循環参照を含むグラフだけを選んで拒否できません。参照数と配列の制限は要素数の多い List による増幅を抑えますが、SerialDOS のグラフによる増幅は抑えません。`StackOverflowError` の捕捉は、どちらの増幅も抑えません。処理系に関わる対策、特にエラーハンドリングは、[Java における Turtles all the way down](README.ja.md#対策) で検討します。
 
 ### クラスを制限する
 
-[jdk における SerialDOS](../../serialdos/java/jdk.ja.md#クラスを制限する) と同じく、`ObjectInputFilter` の許可リストでペイロードを止められるのは、ノードとトランポリンの組み合わせを1つも受け付けない場合だけです。SerialDOS を通す許可リストは、Turtles all the way down のペイロードも通します。1つのクラスがノードとトランポリンを兼ねることもあります。Java 21 で、自分自身を参照する `HashSet` を `HashSet` のルートの下に置いて試しました。許可リスト `java.util.HashSet;java.util.Map$Entry;!*` はペイロードを通し、逆直列化は `StackOverflowError` で終わりました。
+[jdk における SerialDOS](../../serialdos/java/jdk.ja.md#クラスを制限する) と同じく、`ObjectInputFilter` の許可リストでペイロードを止められるのは、ノードとトランポリンの組み合わせを1つも受け付けない場合だけです。SerialDOS を通す許可リストは、Turtles all the way down のペイロードも通し得ます。1つのクラスがノードとトランポリンを兼ねることもあります。Java 21 で、自分自身を参照する `HashSet` を `HashSet` のルートの下に置いて試しました。許可リスト `java.util.HashSet;java.util.Map$Entry;!*` はペイロードを通し、逆直列化は `StackOverflowError` で終わりました。
 
 ### グラフの大きさを制限する
 
-通常のデータを通す `maxrefs` の値ではペイロードは止まらず、`maxdepth` でペイロードが止まるのは 2 以下のときだけです。フィルタは元のノードに戻る参照を、参照を保持するコレクションの1段下に数えます。したがって、最小のペイロードの入れ子は3段で、参照数は `HashSet` のノードでは4、`ArrayList` のノードでは5です。Java 21 で試したところ、`maxdepth=3;maxrefs=5` は循環経路上のコレクションが1つのペイロードを通し、`maxrefs=4` は `HashSet` のノードのペイロードを通しました。`maxdepth=2` は `java/jdk/turtles` の全てのペイロードを拒否しました。ただし、`maxdepth=2` は、ルートの参照するコレクションが更にコレクションを参照するストリームを全て拒否します。例えば、値が数値の List である Map も拒否されます。
+通常のデータを通す `maxrefs` の値では、ペイロードが止まりません。`maxdepth` でペイロードを止めるには、2 以下にする必要があります。フィルタは元のノードに戻る参照を、参照を保持するコレクションの1段下に数えます。したがって、最小のペイロードの入れ子は3段で、参照数は `HashSet` のノードでは4、`ArrayList` のノードでは5です。Java 21 で試したところ、`maxdepth=3;maxrefs=5` は循環経路上のコレクションが1つのペイロードを通し、`maxrefs=4` は `HashSet` のノードのペイロードを通しました。`maxdepth=2` は `java/jdk/turtles` の全てのペイロードを拒否しました。ただし、`maxdepth=2` は、ルートの参照するコレクションが更にコレクションを参照するストリームを全て拒否します。例えば、値が数値の List である Map も拒否されます。
 
 循環経路上のコレクションが1つ増えるごとに、入れ子は1段深くなります。攻撃者はコレクション1つで、入れ子の深さが3の循環を作れます。グラフの深さの制限が3以上なら、ペイロードは通ります。最小のペイロードは 79 B と 112 B なので、ストリームの大きさの制限でも止まりません。
 
@@ -113,7 +109,7 @@ List のハッシュ計算が時間の大半を占めるようになると、時
 
 **[child-recursive なメソッドを循環から守る](README.ja.md#child-recursive-なメソッドを循環から守る)** と、アプリケーション独自のクラスはノードとして利用できなくなります。標準のコレクションには適用できないので、標準のコレクションのノードは、フィルタがクラスを制限しなければ止まりません。
 
-**[同一性で比較するハッシュテーブルを使う](README.ja.md#同一性で比較するハッシュテーブルを使う)** と、`IdentityHashMap` を使ったアプリケーション独自のフィールドはトランポリンにならなくなります。ただし、`java.util` のハッシュに基づくコレクションは変わりません。
+**[同一性で比較するハッシュテーブルを使う](README.ja.md#同一性で比較するハッシュテーブルを使う)** と、ハッシュに基づくコレクションの代わりに `IdentityHashMap` をフィールドに使うアプリケーション独自のクラスは、トランポリンにならなくなります。ただし、`java.util` のハッシュに基づくコレクションは変わりません。
 
 **[スタック上限によるエラーを扱う](README.ja.md#スタック上限によるエラーを扱う)** 対策では、`readObject` の周りで `StackOverflowError` を捕捉します。循環だけのペイロードでは、スレッドを終了させずに逆直列化の失敗として扱えます。増幅を使うペイロードでは、処理の大半がエラーより前に行われるので、捕捉してもエラーの発生前に生じる負荷は抑えられません。
 
