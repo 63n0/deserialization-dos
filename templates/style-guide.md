@@ -195,6 +195,14 @@ A word that is neither in the term tables nor in an official document counts as 
 
 The local rule `undefined-compound` warns, without failing the lint, about a run of three or more nouns that the page doesn't define with *…* と呼びます and that isn't in its `allow` option or in `prh.ja.yml`. The warning is a prompt for the review: define the word, rewrite it, or add an ordinary compound to `allow`.
 
+Define a page-specific term in one place only, and use it without a definition after that. A second definition in other words makes the reader wonder whether it is a second notion. A section far from the definition can link to it instead.
+
+| Avoid | Write |
+|---|---|
+| 概要で「…部分グラフを *増幅対象の部分グラフ* と呼びます」、増幅の節で再び「…を増幅対象の部分グラフと呼びます」 | 定義は概要の1か所だけにし、増幅の節は「増幅対象の部分グラフになるのは、…」と使うだけにする |
+
+Left to review: the lint can count *…* と呼びます, but not a definition in other words.
+
 ### Say whose point of view a sentence takes
 
 Write each sentence so that the reader can tell who needs, does, or observes what it says. A sentence that only states a condition and an outcome (〜だけなら〜済みます) leaves the reader guessing whether it describes the attacker, the application, or the runtime.
@@ -241,6 +249,12 @@ A figure doesn't use the same label for two nodes, even in two separate graphs: 
 
 Each figure's text states what its arrows, numbers, and dashed arrows mean, even when an earlier figure used the same key: readers often reach a section through a link and haven't read the earlier figure. The numbers in a figure stand for one order only, such as the order in which the serializer restores the references. When the text uses them for another order, such as the order in which a method follows the references, it says that the two orders coincide in that figure.
 
+Introduce a figure with one sentence, 以下の図は、…を示します。, then place the figure, then explain its labels, arrows, and numbers after it. A term that names a part of the figure, such as トランポリン, is defined in that explanation. The reader then doesn't have to remember a key before seeing what it describes.
+
+| Avoid | Write |
+|---|---|
+| 次の図に2つの例を示します。左のノード s は…。矢印は参照を…。ルートの r₁ と r₂ はトランポリンです。(figure) | 以下の図は、自分自身を参照するノードの2つの例を示します。(figure) 左のノード s は…。矢印は参照を…。 |
+
 Left to review.
 
 ### Write units as symbols
@@ -262,6 +276,83 @@ Don't end two adjacent sentences or clauses in a paragraph with the same verb. M
 | Avoid | Write |
 |---|---|
 | 矢印は参照を表し、番号は…順序を表します。 | 矢印は参照を、番号は…順序を表します。 |
+
+Left to review.
+
+### Put one topic は in a sentence
+
+Don't use the topic marker は twice in one sentence, unless the sentence contrasts two things. Split the sentence, or turn the second topic into が or a modifier. Two topics blur what the sentence is about. This includes an opening such as 〇〇では、〇〇は、, 〇〇の場合、〇〇は、, or 〇〇のとき、〇〇は、.
+
+A contrast with two は is fine when it is a real contrast: its two predicates use the same verb or antonyms (X は A を拒否し、Y は A を受け付けます). A parallel with two は is fine when the relation between the things it lists is clear; it doesn't need the same verb.
+
+| Avoid | Write |
+|---|---|
+| オブジェクトグラフは浅いまま、再帰呼び出しはスタック上限まで深くなります。 | ノードが1つだけの浅いオブジェクトグラフでも、再帰呼び出しはスタック上限まで深くなります。 |
+| X は A を拒否し、Y は B を通します。 | X は A を拒否し、Y は A を受け付けます。 |
+
+The local rule `sentence-hints` warns, without failing the lint, about a sentence with two は other than には, とは, からは, までは, and ではない; a sentence with 一方 or が、 is taken as a contrast and skipped. Whether a contrast or a parallel is right is left to review.
+
+### Use 以下 only for a figure, a table, or a list that follows
+
+Use 以下 only to point to the figure, table, or list right after the sentence. Don't announce what a paragraph or a section will explain (以下では、…を説明します); start the explanation instead. 以下 for a number (100 以下) is a different word and stays.
+
+| Avoid | Write |
+|---|---|
+| …検出しないことです。以下では、ハッシュ計算を例に説明します。 | …検出しないことです。ハッシュ計算を例に説明します。 |
+| (a table with no sentence before it) | 各対策と、対策が作用する対象は以下の表のとおりです。 |
+
+The local rule `sentence-hints` warns about 以下 that isn't followed by の図, の表, のとおり, or の各. Whether a list or a table follows 以下のとおり is left to review, as is 以下の各節, which points to sections.
+
+### State a limiting condition by its contrapositive
+
+Write a limitation such as X は Y の場合だけです or X が成立するのは Y のときだけです by its contrapositive: Y でない場合、X は成立しません. The reader can't easily tell whether a limiting だけ narrows the thing or the condition, and the contrapositive puts the condition first.
+
+Two kinds of だけ are out of scope: a sentence that names what met a condition among the cases tried (全てのペイロードを止めたのは maxdepth=1 だけでした), where the contrapositive would have to list what was tried again, and だけ for an amount or a count (1回だけ書き出され).
+
+| Avoid | Write |
+|---|---|
+| 手法が成立するのは、3つの要件が全てそろったときだけです。 | 3つの要件のいずれかが欠けると、手法は成立しません。 |
+| クラスの許可リストは、ノード又はトランポリンを受け付けなければペイロードを止めます。 | 許可リストが、ノードのクラスとトランポリンのクラスのどちらか一方でも受け付けない場合、ペイロードは止まります。 |
+
+Left to review: 場合にだけ and ときだけ are often right, so they aren't linted.
+
+### Say where in the code, not 周り
+
+Don't use 周り. Name the position: 呼び出し箇所, 前後, or を囲む `try` 文.
+
+| Avoid | Write |
+|---|---|
+| `readObject` の周りで捕捉する | `readObject` の呼び出し箇所で捕捉する |
+
+Checked by `banned-words`.
+
+### Don't put a condition inside a condition
+
+Don't put a condition (たら, れば, 場合) inside another one in the same sentence. State the premise in the sentence before, or turn it into a point in time (…した時点で). Nested conditions leave the reader unsure which condition leads to which result.
+
+| Avoid | Write |
+|---|---|
+| 記録済みのオブジェクトに達したら再帰呼び出しをやめれば | 記録済みのオブジェクトに到達した時点で再帰呼び出しを中断する場合 |
+
+The local rule `sentence-hints` warns about a sentence with both たら and れば; it also matches れば inside words such as あれば. Nesting with 場合 is left to review.
+
+### Don't put a comma before a short predicate
+
+Don't put 、 after the topic or subject (は, が, も) when only a short predicate, up to six characters before 。, follows. This holds even when the subject is long. A comma marks a place where the reader needs to pause, and a short predicate isn't one.
+
+| Avoid | Write |
+|---|---|
+| 処理中のオブジェクトを記録しないメソッドの再帰呼び出しは、止まりません。 | 処理中のオブジェクトを記録しないメソッドの再帰呼び出しは止まりません。 |
+
+The local rule `sentence-hints` warns about は、, が、, or も、 followed by up to six characters and 。. The limit is six because at eight it also matches sentences where the comma helps, such as …コレクションは、ノードになります。
+
+### Add something new instead of repeating
+
+Don't repeat a conclusion that follows from the previous sentence with another example. Use a restatement or an example only where it helps the reader understand, and mark it with a conjunction such as つまり or 例えば, so that the reader doesn't take it for a new claim. Where another example is given, say what it adds, such as how efficient the attack becomes or how far the effect reaches.
+
+| Avoid | Write |
+|---|---|
+| SerialDOS のグラフを増幅対象の部分グラフにした場合も、ハンドラは処理の後でしかエラーを捕捉しません。 | SerialDOS のグラフを増幅対象の部分グラフにすると、約 1 KB のペイロードで 4.7～16.8 s 掛かります。攻撃者は、要素数の多い List を使うペイロードの千分の一以下の大きさで、同じ程度の処理をさせられます。 |
 
 Left to review.
 
@@ -297,10 +388,63 @@ These terms apply to the Japanese documents in addition to the table in [Japanes
 | (グラフについて) 深さの制限 | グラフの深さの制限, 入れ子の深さの制限 | Says which depth is limited |
 | 重い (処理が重い, 重い要素) | 高負荷, 処理量が多い, 時間が掛かる; 増幅対象の部分グラフ | 重い is colloquial; see the note below the table |
 | (片方だけを挙げて) 区別する | 検出する (X かどうかを検出する) | 区別する names two alternatives (X か Y かを区別する); with one alone it implies the other |
+| スタック上限でのエラー | スタック上限によるエラー | One name for one error, saying what causes it (prh) |
+| ヒープが尽きたエラー | ヒープ枯渇によるエラー | One name for one error, saying what causes it (prh) |
+| エラーの扱い | エラーハンドリング | The established term (prh) |
+| (処理中のオブジェクトに再び) 達する | 到達する | One verb for reaching a node again; スタック上限に達する stays |
+| 捕捉されないエラー | 未捕捉のエラー | One term for one notion (prh) |
 
 Replace any everyday word with several meanings, such as 重い, 軽い, 長い, or 深い, with a term that has one meaning in the text. An everyday word lets each reader fill in a different meaning.
 
-Checked by `banned-words`, including 重い, 増幅したペイロード, and 深さの制限, except 再帰, 段数, 深さ, 記憶, 言語, and 区別 in other senses, which are left to review.
+Checked by `banned-words` (including 重い, 増幅したペイロード, 深さの制限, and に再び達) and by prh for the names of errors, except 再帰, 段数, 深さ, 記憶, 言語, and 区別 in other senses, which are left to review.
+
+## Structure
+
+These rules are about how a page, a section, and a list are arranged. They apply to both languages; the examples come from reviews of the Japanese documents.
+
+### Keep a section to the point its heading names
+
+Every paragraph explains the point that its heading names. A point of its own, such as limiting memory in a section on limiting time, gets its own heading. A reader who scans the headings then finds every measure.
+
+| Avoid | Write |
+|---|---|
+| 「時間を制限する」の最後に「別のプロセスのヒープを制限すれば、`toString()` によるヒープ使用量の増幅も別のプロセスの中に閉じ込められます。」 | 「メモリを制限する」の節を立て、時間の制限では抑えられないヒープの増幅をそこで説明する |
+
+A point that has only one sentence to say needs a judgment: give it a heading, or mention it in the section above. Left to review.
+
+### Open a limited measure with the case it applies to
+
+When a measure works differently depending on the payload, start its paragraphs with the case (循環だけのペイロードの場合、…, 増幅を使うペイロードの場合、…). Say where it works first, then where it doesn't, with しかし、…の場合は…. Don't add the case where it doesn't work as ただし at the end of a paragraph. This adds the form of the opening to the rule in AGENTS.md that a measure isn't introduced by its limits.
+
+| Avoid | Write |
+|---|---|
+| シリアライザの呼び出し箇所でエラーを捕捉すると、循環だけのペイロードがアプリケーションに及ぼす影響を抑えられます。ただし、増幅を使うペイロードの処理量は抑えられません。 | 循環だけのペイロードの場合、シリアライザの呼び出し箇所でエラーを捕捉すると、アプリケーションに及ぶ影響を抑えられます。(…) 増幅を使うペイロードの場合、エラーを捕捉しても、処理量は抑えられません。 |
+
+Left to review: check how each paragraph of a Mitigation section opens.
+
+### Keep the reasons out of list items
+
+A list item states a claim only. Give the reasons in one of these forms, by their length:
+
+1. Every item's reason fits in a phrase and a citation: a table with the item, the claim, and the reason. If any reason doesn't fit in a phrase, don't use a table, because a cell that is cut to fit the width loses the reason.
+2. A reason of one or two sentences is needed for some items: a paragraph after the list.
+3. Every item needs a long reason: a subsection for each item, with paragraphs.
+
+| Avoid | Write |
+|---|---|
+| - 循環：ストリームの文法に従い、`ObjectInputStream` はオブジェクトの要素やフィールドを読む前に、オブジェクトへハンドルを割り当てる[1]。したがって、コレクションの要素は、読み込み途中のコレクション自身を後方参照で指せる | - 循環：コレクションの要素は、読み込み途中のコレクション自身を後方参照で指せる (and after the list) ストリームの文法では、`ObjectInputStream` はオブジェクトの要素やフィールドを読む前に、オブジェクトへハンドルを割り当てます[1]。 |
+
+Left to review: look again at a list item of two or more sentences.
+
+### Put a long enumeration of system names in a code block
+
+Name at most four system names, such as classes, methods, configuration keys, commands, or file paths, in one sentence. Where more are needed, put them in a code block with one name per line. Write a class with its fully qualified name in the code block; in a sentence, drop the package unless two classes of the same name need to be told apart. The sentence stays short, and the list can be copied.
+
+| Avoid | Write |
+|---|---|
+| ハッシュテーブルを再構築するクラスには、`java.util.HashMap`、`java.util.HashSet`、`java.util.Hashtable`、`java.util.LinkedHashMap`、`java.util.LinkedHashSet` があります。 | ハッシュテーブルを再構築するクラスには、次のものがあります。 (followed by a code block with `java.util.HashMap`, `java.util.HashSet`, … one per line) |
+
+Left to review. The limit of four is a working value.
 
 ## Technical content
 
@@ -336,6 +480,16 @@ Check these claims in particular, because they are the ones that were stated gen
 
 Left to review.
 
+### Classify measures by what they depend on
+
+On a runtime or serializer page, group the measures by what they depend on: the runtime, or the serializer. A measure that depends on neither, such as not deserializing untrusted data, isn't presented as a measure of the runtime or of the serializer. Mention it in one sentence at the start of every Mitigation section instead. The grouping then tells the reader at which layer each measure works.
+
+| Avoid | Write |
+|---|---|
+| 「シリアライザによる対策」の1項目目に「信頼できないデータを逆直列化しない」を置き、`jdk` のページへリンクする | 「対策」の冒頭で「処理系やシリアライザによらず、信頼できないデータを逆直列化しなければ Turtles all the way down を防げます」と書き、それができない場合にほかの対策を使うと続ける |
+
+Left to review.
+
 ### Give a quantity its measurement and its baseline
 
 Don't write a quantity without a basis (数 KB, 数秒), or modifiers that cancel each other (小さい重い要素). Give the measured value with its unit, and the baseline that makes it large or small: 1,003 B のペイロードで 16.8 s (循環のない同じグラフでは 88 ms). A relative phrase with its basis stated (要素数 1,000 程度の小さい List) is fine.
@@ -350,7 +504,35 @@ A general statement doesn't carry the numbers of one measurement, because they r
 
 When pages state the same measured quantity, they use the same bound and the same expression (51 ms 以内). Don't round a value into 程度 on the page that holds the measurement, where the estimate would contradict the data next to it.
 
-Checked by `banned-words` for 数 before a unit (数キロバイト, 数 KB, 数十 ms), together with the unit rule in [Write units as symbols](#write-units-as-symbols). Whether a general statement carries measured numbers is left to review.
+Start a section or a paragraph with the general claim, and put the measurement after it as support (実際、…で計測した結果). State one measurement on one page; other pages link to it, or say how their environment differs when they give their own value. Two pages that give 14～25 s and 13.6 s for the same thing without naming the environments leave the reader with a contradiction.
+
+| Avoid | Write |
+|---|---|
+| (a section that opens with) Java 21 で計測した結果、逆直列化は 51 ms 以内に…。 | 攻撃者は小さいペイロードで逆直列化をエラーで終わらせられます。実際、Java で計測した結果、… |
+
+A ratio derived from measured ranges holds at both ends of the ranges. Compute it from the combinations of the ends, and give a value or a range that covers all of them, or give only the ratio of values measured together. Otherwise the reader can't check the ratio against the measurements next to it.
+
+| Avoid | Write |
+|---|---|
+| (14～25 s and 0.9～1.5 ms) List を1回ハッシュ計算する時間の約1万倍である | List を1回ハッシュ計算する時間の約1万～3万倍である, or the ratio of one version's pair (約 15,000 倍) |
+
+Checked by `banned-words` for 数 before a unit (数キロバイト, 数 KB, 数十 ms), together with the unit rule in [Write units as symbols](#write-units-as-symbols). Whether a general statement carries measured numbers, the order of claim and measurement, and ratios are left to review.
+
+### Cite a source for what it supports
+
+A citation number supports the sentence it is attached to. Don't attach a source that says something else, such as an API document that only states a class hierarchy, to a claim about applications. Split the sentence and put the citation where it belongs.
+
+| Avoid | Write |
+|---|---|
+| 多くのアプリケーションは `Exception` を捕捉するので、`StackOverflowError` は漏れることがあります[7]。 ([7] only says that it is a subclass of `Error`) | `StackOverflowError` は `Error` のサブクラスです[7]。`Exception` だけを捕捉するアプリケーションでは、… |
+
+A finding that many people have pointed out isn't presented as the discovery of the one source cited for it. Write X などが指摘しているように.
+
+| Avoid | Write |
+|---|---|
+| Trail of Bits によれば、… | Trail of Bits などが指摘しているように、… |
+
+Left to review: the reviewer opens every cited source and checks it against the sentence.
 
 ### Base a detection on a comparison that changes one thing
 

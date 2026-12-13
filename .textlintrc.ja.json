@@ -295,6 +295,17 @@
           "paths": [
             "docs/techniques/turtles/"
           ]
+        },
+        {
+          "pattern": "周り",
+          "message": "位置を具体的に書いてください (呼び出し箇所、前後、を囲む try 文など) (スタイルガイドの Japanese writing を参照)。"
+        },
+        {
+          "pattern": "に再び達",
+          "message": "処理中のオブジェクトには「再び到達する」と書いてください。「スタック上限に達する」はそのまま使えます (スタイルガイドの Japanese writing を参照)。",
+          "paths": [
+            "docs/techniques/turtles/"
+          ]
         }
       ]
     },
@@ -319,6 +330,12 @@
       "allow": [
         "データ交換形式",
         "再帰処理一般"
+      ]
+    },
+    "sentence-hints": {
+      "severity": "warning",
+      "paths": [
+        "docs/techniques/turtles/"
       ]
     },
     "tool-in-reproduction": {

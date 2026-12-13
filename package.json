@@ -31,6 +31,7 @@
     "textlint-rule-no-taigendome": "file:textlint-rules/no-taigendome",
     "textlint-rule-preset-ja-technical-writing": "12.1.0",
     "textlint-rule-prh": "6.1.1",
+    "textlint-rule-sentence-hints": "file:textlint-rules/sentence-hints",
     "textlint-rule-sentence-length": "^5.2.1",
     "textlint-rule-table-size": "file:textlint-rules/table-size",
     "textlint-rule-terminology": "^5.2.16",
