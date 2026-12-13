@@ -1,7 +1,7 @@
 ---
 title: Java の jdk における Turtles all the way down
 linkTitle: jdk
-source-commit: ddd60b8058ed
+source-commit: b420bdabcadf
 ---
 
 識別子：`java/jdk/turtles`
@@ -80,7 +80,7 @@ List のハッシュ計算が時間の大半を占めるようになると、時
 
 ## 対策
 
-この節では、手法の対策のうち、シリアライザ `jdk` に関わるものを詳しく述べます。処理系又はアプリケーションに関わる対策の詳細は、[Java における Turtles all the way down](README.ja.md#対策) で検討します。
+この節では、手法の対策のうち、シリアライザ `jdk` に関わるものを詳しく述べます。
 
 [信頼できないデータを逆直列化しない](../README.ja.md#信頼できないデータを逆直列化しない)ことのほかに、`jdk` で使える対策は以下のとおりです。
 
