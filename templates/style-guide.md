@@ -419,6 +419,32 @@ Use しかし only where the sentence draws a conclusion contrary to what the pr
 
 Left to review.
 
+### Use conjunctions and particles in one meaning
+
+Use the conjunctions and the frequent particles below only in the meaning the table gives. Looking up a word each time lets its meaning drift from one document to another. Before using a conjunction that isn't in the table, add it with its meaning.
+
+| 語 | 意味 | 使う場面 |
+|---|---|---|
+| しかし | 逆接 | 前の文から予想される結論と反対の結論を述べる |
+| ただし | 例外・条件 | 前の文が成り立たない場合や、成り立つための条件を補う |
+| また | 並列 | 前の文と同じ種類の事柄を加える |
+| そのため | 因果 | 前の文が理由で、後の文が結果である |
+| なお | 補足 | 本筋から外れる情報を付け足す |
+| は (係助詞) | 主題・対比 | 文が何について述べるかを示す。ほかと比べる場合にも使う。1つの文で主題の「は」は1回にする |
+| が (格助詞) | 主語 | 動作や状態の主体を示す。主題には「は」、手段や範囲には「で」を使う |
+| を (格助詞) | 対象 | 動作の対象を示す。1つの述語に「を」は1つにする |
+| に (格助詞) | 相手・到達点・時点 | 動作の相手や行き先、起きる時点を示す |
+| で (格助詞) | 手段・範囲 | 「Java 8～25 で検証した」のように、方法や条件を示す |
+| の (格助詞) | 連体修飾 | 名詞と名詞をつなぐ。「A の B の C」のように3つ以上続けない |
+
+| Avoid | Write |
+|---|---|
+| Java 8～25 が検証した結果、… | Java 8～25 で検証した結果、… |
+| 時間の制限は CPU 時間を抑えます。なお、時間の制限はヒープ使用量を抑えません。 (a limit of the measure, not a side note) | 時間の制限は CPU 時間を抑えます。ただし、ヒープ使用量は抑えません。 |
+| 処理中のオブジェクトの記録の方法の限界 | 処理中のオブジェクトを記録する方法の限界 |
+
+Left to review, except the topic は, which `sentence-hints` warns about (see [Put one topic は in a sentence](#put-one-topic-は-in-a-sentence)). This table also fixes the meanings that [Use しかし only for a contrary conclusion](#use-しかし-only-for-a-contrary-conclusion) relies on.
+
 ### Don't put part of an ordinary word in code format
 
 Write an ordinary word, such as try–catch, as text. Use code format only for an identifier, a command, or other text that has to be typed exactly as shown.
