@@ -79,7 +79,7 @@ For a payload that uses amplification, catching `StackOverflowError` doesn't lim
 
 ### Limiting the time
 
-A payload that uses amplification can be limited in time (in the same way as for [SerialDOS on Java](../../serialdos/java/README.md#limiting-the-time)). `hashCode()` doesn't check the interrupt flag of the thread, so a timeout that only interrupts the deserializing thread doesn't stop it. If the deserialization runs in a separate process that is ended after the time limit, the hash code computation stops too.
+For a payload that uses amplification, the application can limit the time that deserialization takes, in the same way as for [SerialDOS on Java](../../serialdos/java/README.md#limiting-the-time). `hashCode()` doesn't check the interrupt flag of the thread, so a timeout that only interrupts the deserializing thread doesn't stop it. If the deserialization runs in a separate process that is ended after the time limit, the hash code computation stops too.
 
 ### Isolating the deserialization
 
