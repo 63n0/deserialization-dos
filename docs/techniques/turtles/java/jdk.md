@@ -79,22 +79,24 @@ Once the hash code computation of the list dominated the time, the time grew in 
 
 ## Mitigation
 
+This section details the measures that concern the serializer `jdk`. The measures that concern the runtime or the application are detailed in [Turtles all the way down on Java](README.md#mitigation).
+
 Besides [not deserializing untrusted data](../README.md#not-deserializing-untrusted-data), the measures for `jdk` are as follows:
 
-| Measure of the technique | With `jdk` |
-|---|---|
-| Restricting the classes | reject every trampoline class or every node class |
-| Limiting the size of the graph | impractical against a payload that is only a cycle; has some effect against amplification |
-| Rejecting references to objects under reconstruction | not available |
-| Guarding child-recursive methods against cycles | works only for the application's own classes |
-| Keying hash tables by identity | works only for the application's own classes |
-| Handling the error at the stack limit | keeps a payload that is only a cycle from ending threads; doesn't work against amplification |
-| Limiting the time | bounds the load of amplification; the limit needs a separate process |
-| Isolating the deserialization | keeps an exhausted heap away from the application |
+| Measure of the technique | Where it applies | With `jdk` |
+|---|---|---|
+| Restricting the classes | serializer | reject every trampoline class or every node class |
+| Limiting the size of the graph | serializer | impractical against a payload that is only a cycle; has some effect against amplification |
+| Rejecting references to objects under reconstruction | serializer | not available |
+| Guarding child-recursive methods against cycles | application classes | works only for the application's own classes |
+| Keying hash tables by identity | application classes | works only for the application's own classes |
+| Handling the error at the stack limit | application | keeps a payload that is only a cycle from ending threads; doesn't work against amplification |
+| Limiting the time | runtime | bounds the load of amplification; the limit needs a separate process |
+| Isolating the deserialization | runtime | keeps an exhausted heap away from the application |
 
 ### Restricting the classes
 
-If `ObjectInputFilter` rejects either every trampoline class or every node class, the payload is stopped (see also [SerialDOS with jdk](../../serialdos/java/jdk.md#restricting-the-classes)). The conditions on the child-recursive method differ between SerialDOS and Turtles all the way down. A filter chosen to reject only the nodes of SerialDOS doesn't necessarily reject the nodes of Turtles all the way down. Some classes, such as `HashSet`, serve as both a node and a trampoline. So a filter that accepts `HashSet` doesn't stop the payload, even if it rejects every other class.
+If `ObjectInputFilter` rejects either every trampoline class or every node class, the deserialization fails with an exception before any child-recursive method is called (see also [SerialDOS with jdk](../../serialdos/java/jdk.md#restricting-the-classes)). The conditions on the child-recursive method differ between SerialDOS and Turtles all the way down. A filter chosen to reject only the nodes of SerialDOS doesn't necessarily reject the nodes of Turtles all the way down. Some classes, such as `HashSet`, serve as both a node and a trampoline. So a filter that accepts `HashSet` can't reject a payload made only of `HashSet` instances, even if it rejects every other class.
 
 ### Limiting the size of the graph
 
@@ -118,7 +120,7 @@ Five measures of the technique concern the classes of the runtime or the applica
 
 **[Handling the error at the stack limit](README.md#handling-the-error-at-the-stack-limit)** catches `StackOverflowError` where `readObject` is called. For a payload that is only a cycle, the error can then be handled as a failed deserialization without ending a thread. For a payload that uses amplification, most of the work comes before the error, so catching it doesn't limit the load that occurs before the error.
 
-**[Limiting the time](README.md#limiting-the-time)** stops a payload that uses amplification without waiting for the error. In the tests, a payload that is only a cycle ended with an error within 51 milliseconds, so a time limit doesn't apply to it.
+**[Limiting the time](README.md#limiting-the-time)** stops a payload that uses amplification without waiting for the error. For a payload that is only a cycle, `readObject` threw `StackOverflowError` within 51 milliseconds in the tests, so such a payload needs no time limit.
 
 **[Isolating the deserialization](README.md#isolating-the-deserialization)** deserializes in a separate process with a limited heap. If the amplified heap usage of `toString()` causes `OutOfMemoryError`, the error doesn't reach the process of the application.
 
