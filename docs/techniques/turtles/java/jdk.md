@@ -14,14 +14,18 @@ With `jdk`, the payload is the cycle of [Turtles all the way down on Java](READM
 The [requirements](../README.md#requirements) are met as follows:
 
 - **Cycle**: the elements of a collection can point to the collection under reconstruction with a back-reference.
-- **Child-recursive method**: the `hashCode()` of the [node class](README.md#nodes).
-- **Trampoline**: the `readObject` method of a hash-based collection, which puts the elements (or keys) into a hash table and so calls their `hashCode()`.
+- **Child-recursive method**: the `hashCode()` or `toString()` of the [node class](README.md#nodes).
+- **Trampoline**: a `readObject` method that calls `hashCode()` or `toString()` on an object it reads. See [Trampolines](#trampolines).
 
 The stream grammar has `ObjectInputStream` assign a handle to an object before it reads the elements or fields of the object [[1]](#references). So an element can point to the collection under reconstruction with a back-reference.
 
 ### Trampolines
 
-The trampolines are the same as for [SerialDOS with jdk](../../serialdos/java/jdk.md#trampolines). The `readObject` methods of classes such as `HashSet`, `HashMap`, and `ConcurrentHashMap` can serve as trampolines. A class that holds a hash-based set or map in a field can serve as a trampoline too. The trampoline normally lies outside the cycle (see [Cycle](../README.md#cycle)).
+The trampolines are the same as for [SerialDOS with jdk](../../serialdos/java/jdk.md#trampolines). The `readObject` methods of classes such as `HashSet`, `HashMap`, and `ConcurrentHashMap` can serve as trampolines. A class that holds a hash-based set or map in a field can serve as a trampoline too. These put the elements (or keys) into a hash table and so call their `hashCode()`.
+
+There are trampolines for `toString()` too. The `readObject` method of `javax.swing.event.EventListenerList` passes each listener it reads to the `add` method. If the listener isn't an instance of the listener type in the stream, `add` puts the listener into the message of an exception and so calls its `toString()` [[3]](#references).
+
+The trampoline normally lies outside the cycle (see [Cycle](../README.md#cycle)).
 
 ### Writing the payload
 
@@ -34,7 +38,7 @@ out.writeObject(root);
 
 The collection that contains itself is written once, and its element is a back-reference to it. For example, the stream with an `ArrayList` that contains itself under a `HashSet` has 112 bytes.
 
-For a payload that uses amplification (see [Amplification](README.md#amplification)), the first collection on the cycle refers to the amplified subgraph before the next collection on the path (the collection itself if the cycle has one collection). In dsdos, the amplified subgraph is a list of many references to the same `Integer`. The `Integer` is written once and then as back-references, so each element adds 5 bytes to the stream. The [trampolines](#trampolines) hash their elements, so the payload amplifies the work of `hashCode()`.
+For a payload that uses amplification (see [Amplification](README.md#amplification)), the first collection on the cycle refers to the amplified subgraph before the next collection on the path (the collection itself if the cycle has one collection). In dsdos, the amplified subgraph is a list of many references to the same `Integer`. The `Integer` is written once and then as back-references, so each element adds 5 bytes to the stream. The trampolines of dsdos are hash-based collections that hash their elements, so the payload amplifies the work of `hashCode()`.
 
 ## Reproduction
 
@@ -118,3 +122,4 @@ Five measures of the technique concern the classes of the runtime or the applica
 
 1. *Java Object Serialization Specification*, section 6.4, *Grammar for the Stream Format*: <https://docs.oracle.com/en/java/javase/21/docs/specs/serialization/protocol.html>
 2. `java.io.ObjectInputFilter` (Java SE API): <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/io/ObjectInputFilter.html>
+3. `javax.swing.event.EventListenerList` source (OpenJDK), methods `readObject` and `add`: <https://github.com/openjdk/jdk/blob/master/src/java.desktop/share/classes/javax/swing/event/EventListenerList.java>
