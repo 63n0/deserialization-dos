@@ -87,7 +87,7 @@ With a payload that is only a cycle, the serializer makes the recursive calls up
 
 Where the error is caught and the thread goes on, the CPU time of one payload is only that of the recursive calls up to the stack limit. The smaller the stack limit of the runtime, the less CPU time one payload costs the server.
 
-In the case studies of Dietrich et al. on Jenkins and JBoss, payloads that were only a cycle had little effect on the response times of other requests. The threads that handled the payloads ended with a stack overflow, and the servers replaced them with new threads [[1]](#references). Dietrich et al. also note that the replacement of threads and the logging of errors could cause a measurable delay when the server is under a high load.
+In the case studies of Dietrich et al. on Jenkins and JBoss, payloads that were only a cycle had little effect on the response times of other requests. The threads that handled the payloads ended with a stack overflow, and the servers replaced them with new threads [[1]](#references). Dietrich et al. also note that the effect could become measurable if the replacement of threads and the logging of errors added to the work of the server. The effect wasn't observable in their experimental setup [[1]](#references).
 
 ## Detection
 
