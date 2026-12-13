@@ -76,7 +76,7 @@ self.add(self);
 
 `StackOverflowError` を捕捉しないアプリケーションでは、ペイロードごとにスレッドが終了し、ログにスタックトレースが記録されます。[`examples/java/stack-overflow-handling`](../../../../examples/java/stack-overflow-handling/README.md) で試したところ、`ThreadPoolExecutor` はワーカスレッドを新しいスレッドに置き換えました。`printStackTrace()` は、ペイロードごとに約 60,000 文字を書き出しました。`ThreadPoolExecutor` がワーカを置き換えるのは、タスクが投げたエラーでワーカが異常終了するからです[[9]](#参考文献)。Dietrich らの *SecureObjectInputStream* は、executor フレームワークのワーカスレッドで逆直列化します。`Future` は `StackOverflowError` を `ExecutionException` でラップします。SecureObjectInputStream は、`ExecutionException` をセキュリティ例外に変換します[[1]](#参考文献)。
 
-増幅を使うペイロードの場合、`StackOverflowError` を捕捉しても、エラーの発生前に生じる負荷は抑えられません。検証では、エラーを捕捉できたのは、14～25 s のハッシュ計算を終えた後でした ([増幅](#増幅)を参照)。`toString()` を再帰的に呼び出す場合は、ヒープがスタック上限より先に尽き、逆直列化と無関係のスレッドでも `OutOfMemoryError` が発生します。増幅による負荷を抑えるには[クラスの制限](../README.ja.md#クラスを制限する)又は[時間の制限](#時間を制限する)が、ヒープ枯渇の影響をアプリケーションから切り離すには[隔離した逆直列化](#隔離して逆直列化する)が必要です。
+増幅を使うペイロードの場合、`StackOverflowError` を捕捉しても、エラーの発生前に生じる負荷は抑えられません。検証でエラーを捕捉できたのは、14～25 s のハッシュ計算を終えた後でした ([増幅](#増幅)を参照)。`toString()` を再帰的に呼び出す場合は、ヒープがスタック上限より先に尽き、逆直列化と無関係のスレッドでも `OutOfMemoryError` が発生します。増幅による負荷を抑えるには[クラスの制限](../README.ja.md#クラスを制限する)又は[時間の制限](#時間を制限する)が、ヒープ枯渇の影響をアプリケーションから切り離すには[隔離した逆直列化](#隔離して逆直列化する)が必要です。
 
 ### 時間を制限する
 
