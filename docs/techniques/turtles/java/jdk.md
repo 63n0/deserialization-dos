@@ -53,7 +53,7 @@ The parameters are described in [dsdos for Java](../../../../tools/java/README.m
 
 ## Impact
 
-For a payload that is only a cycle, `readObject` throws `StackOverflowError` within 51 milliseconds. Whether that leads to a denial of service depends on the error handling of the application (see [Catching the error at the stack limit](README.md#catching-the-error-at-the-stack-limit)). For a payload that uses amplification, the time grows roughly in proportion to the length of the list, and with a list of a million elements the error comes after 13.6 s.
+For a payload that is only a cycle, `readObject` throws `StackOverflowError` within 51 milliseconds. Whether that leads to a denial of service depends on the error handling of the application (see [Handling the error at the stack limit](README.md#handling-the-error-at-the-stack-limit)). For a payload that uses amplification, the time grows roughly in proportion to the length of the list, and with a list of a million elements the error comes after 13.6 s.
 
 ### Observed results
 
@@ -108,7 +108,7 @@ Five measures of the technique concern the classes of the runtime or the applica
 
 **[Keying hash tables by identity](README.md#keying-hash-tables-by-identity)** keeps those of the application's own classes that use `IdentityHashMap` in their fields from serving as trampolines. Standard collections such as `HashSet` and `HashMap` remain trampolines.
 
-**[Catching the error at the stack limit](README.md#catching-the-error-at-the-stack-limit)** catches `StackOverflowError` where `readObject` is called. For a payload that is only a cycle, the error can then be handled as a failed deserialization without ending a thread. For a payload that uses amplification, most of the work comes before the error, so catching it doesn't limit the load that occurs before the error.
+**[Handling the error at the stack limit](README.md#handling-the-error-at-the-stack-limit)** catches `StackOverflowError` where `readObject` is called. For a payload that is only a cycle, the error can then be handled as a failed deserialization without ending a thread. For a payload that uses amplification, most of the work comes before the error, so catching it doesn't limit the load that occurs before the error.
 
 **[Limiting the time](README.md#limiting-the-time)** stops a payload that uses amplification without waiting for the error. A payload that is only a cycle ends with an error within 51 milliseconds, so a time limit doesn't apply to it.
 

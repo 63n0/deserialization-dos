@@ -69,7 +69,7 @@ For the standard collections, the hash code computations of many of them, such a
 
 The `readObject` of `IdentityHashMap` calls no method of its keys, so `IdentityHashMap` doesn't serve as a trampoline. `IdentityHashMap` compares keys by identity instead of equality, though, and so intentionally violates the general contract of `Map` [[7]](#references). So a `HashMap` or another hash-based collection in a field of an existing type can't be replaced with an `IdentityHashMap` without changing its behavior (see also [SerialDOS on Java](../../serialdos/java/README.md#keying-hash-tables-by-identity)).
 
-### Catching the error at the stack limit
+### Handling the error at the stack limit
 
 For a payload that is only a cycle, catching `StackOverflowError` where the serializer is called lets the application handle the payload as an error, as it does when it receives malformed input. If `StackOverflowError` is caught, the thread doesn't end (see [Recursion and stack depth](../../../runtimes/java/README.md#recursion-and-stack-depth)). `StackOverflowError` is a subclass of `Error`, not of `Exception`, though [[8]](#references). In an application that catches only `Exception`, `StackOverflowError` escapes the handler.
 

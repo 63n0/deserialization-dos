@@ -78,7 +78,7 @@ Other runtimes and serializers aren't documented yet.
 
 ## Impact
 
-With a payload that uses amplification, the error at the stack limit comes only after all the processing of the amplified subgraph has finished. The work is the work of processing the amplified subgraph once, times the depth of recursion. With a single request, the attacker can occupy a thread for a long time, as with SerialDOS, or exhaust the heap of the process. On some runtimes, once the heap is exhausted, other threads fail to get memory too (see [Turtles all the way down on Java](java/README.md#catching-the-error-at-the-stack-limit)). A test on Java used as the amplified subgraph a list whose hash code computation took about a millisecond. The thread was occupied for the 14 to 25 seconds until `StackOverflowError` occurred (see [Turtles all the way down on Java](java/README.md#amplification)).
+With a payload that uses amplification, the error at the stack limit comes only after all the processing of the amplified subgraph has finished. The work is the work of processing the amplified subgraph once, times the depth of recursion. With a single request, the attacker can occupy a thread for a long time, as with SerialDOS, or exhaust the heap of the process. On some runtimes, once the heap is exhausted, other threads fail to get memory too (see [Turtles all the way down on Java](java/README.md#handling-the-error-at-the-stack-limit)). A test on Java used as the amplified subgraph a list whose hash code computation took about a millisecond. The thread was occupied for the 14 to 25 seconds until `StackOverflowError` occurred (see [Turtles all the way down on Java](java/README.md#amplification)).
 
 With a payload that is only a cycle, the serializer makes the recursive calls up to the stack limit and ends with an error. Whether that leads to a denial of service depends on the error handling of the application. On some runtimes, the error at the stack limit is of another kind than the exception that a failed deserialization usually raises. For example, Java's `readObject` throws `IOException` for a malformed stream and `StackOverflowError` at the stack limit. On runtimes where the kinds differ, the following happens:
 
@@ -126,7 +126,7 @@ The following table lists each measure and what it acts on. For the measures sha
 | Trampoline | Keying hash tables by identity |
 | Cycle | Rejecting references to objects under reconstruction |
 | Classes | Restricting the classes |
-| Error | Catching the error at the stack limit |
+| Error | Handling the error at the stack limit |
 | Object graph | Limiting the size of the graph |
 | Processing time | Limiting the time |
 | Memory | Isolating the deserialization |
@@ -156,7 +156,7 @@ If the serializer rejects references to an object under reconstruction, the atta
 
 If a class allowlist rejects either every trampoline class or every node class, Turtles all the way down doesn't work (see also [SerialDOS](../serialdos/README.md#restricting-the-classes)). One node that refers to itself makes a cycle, so the attacker needs one node class.
 
-### Catching the error at the stack limit
+### Handling the error at the stack limit
 
 For a payload that is only a cycle, catching the error where the serializer is called limits what the payload does to the application. Where the runtime raises the error at the stack limit as a catchable exception and the thread can go on after catching it, the application can answer as it does when it receives malformed input, without losing a thread. On some runtimes, the handlers for errors from malformed input don't catch the error at the stack limit, so the code has to catch that error explicitly. The log records the kind of error and a one-line summary, not the whole stack trace. Dietrich et al. deserialize in a worker thread and convert the error that occurs in the worker thread into a security exception for the application [[1]](#references).
 
