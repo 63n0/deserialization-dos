@@ -87,7 +87,7 @@ List のハッシュ計算が時間の大半を占めるようになると、時
 
 ### クラスを制限する
 
-`ObjectInputFilter` の許可リストが、ノードのクラスとトランポリンのクラスのどちらか一方でも受け付けない場合、ペイロードは止まります ([jdk における SerialDOS](../../serialdos/java/jdk.ja.md#クラスを制限する) も参照)。しかし、SerialDOS とは child-recursive なメソッドの条件が異なります。SerialDOS のノードだけを拒否するように選んだ許可リストが、Turtles all the way down のノードも拒否するとは限りません。また、`HashSet` などの一部のクラスは、ノードとトランポリンを兼ねます。
+`ObjectInputFilter` の許可リストが、ノードのクラスとトランポリンのクラスのいずれか又は両方を全て拒否する場合、ペイロードは止まります ([jdk における SerialDOS](../../serialdos/java/jdk.ja.md#クラスを制限する) も参照)。しかし、SerialDOS とは child-recursive なメソッドの条件が異なります。SerialDOS のノードだけを拒否するように選んだ許可リストが、Turtles all the way down のノードも拒否するとは限りません。また、`HashSet` などの一部のクラスは、ノードとトランポリンを兼ねます。
 
 ### グラフの大きさを制限する
 
