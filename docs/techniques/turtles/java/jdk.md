@@ -112,7 +112,7 @@ Five measures of the technique concern the classes of the runtime or the applica
 
 **[Limiting the time](README.md#limiting-the-time)** stops a payload that uses amplification without waiting for the error. A payload that is only a cycle ends with an error within 51 milliseconds, so a time limit doesn't apply to it.
 
-**[Isolating the deserialization](README.md#isolating-the-deserialization)** deserializes in a separate process with a limited heap. If the amplified heap usage of `toString()` causes `OutOfMemoryError`, the error doesn't reach the threads of the application.
+**[Isolating the deserialization](README.md#isolating-the-deserialization)** deserializes in a separate process with a limited heap. If the amplified heap usage of `toString()` causes `OutOfMemoryError`, the error doesn't reach the process of the application.
 
 ## References
 

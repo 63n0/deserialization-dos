@@ -83,7 +83,7 @@ For a payload that uses amplification, the application can limit the time that d
 
 ### Isolating the deserialization
 
-A time limit doesn't bound the amplified heap usage of `toString()` (see [Amplification](#amplification)). If the deserialization runs in a separate process whose heap is limited, for example with `-Xmx`, `OutOfMemoryError` occurs only inside that process and doesn't reach the threads of the application.
+A time limit doesn't bound the amplified heap usage of `toString()` (see [Amplification](#amplification)). If the deserialization runs in a separate process whose heap is limited, for example with `-Xmx`, `OutOfMemoryError` occurs only inside that process and doesn't reach the process of the application.
 
 ### Measures of the serializers
 
