@@ -44,8 +44,22 @@ the graph that was measured (classes, width, depth), not the command line that p
 
 ## Mitigation
 
+This section details the measures that concern the serializer `<serializer>`.
+
+Besides [not deserializing untrusted data](../README.md#not-deserializing-untrusted-data), the measures for `<serializer>` are as follows:
+
+| Measure of the technique | Where it applies | With `<serializer>` |
+|---|---|---|
+| <measure> | serializer / application classes / application / runtime | <what it does here> |
+
 <!--
-The technique's measures that concern this serializer (filters, configuration, alternative APIs),
+Start with the sentence above, then the sentence that introduces the table. Japanese:
+この節では、手法の対策のうち、シリアライザ `<serializer>` に関わるものを詳しく述べます。
+"Where it applies" (対策する箇所) is one of: serializer (シリアライザ), application classes
+(アプリケーションのクラス), application (アプリケーション), runtime (処理系). One row per measure
+of the technique, in the technique's order.
+
+Then the technique's measures that concern this serializer (filters, configuration, alternative APIs),
 under the technique's subsection names and in the same order. For each: what it stops, what it
 doesn't stop, and when it breaks. After them, name the measures discussed on the runtime
 level in one shared subsection, one paragraph each, led by the bold name linked to README.md.

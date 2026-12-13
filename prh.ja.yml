@@ -182,3 +182,6 @@ rules:
     pattern: エラーの扱い
   - expected: 未捕捉の$1
     pattern: /捕捉されない(エラー|例外)/
+  # 自己参照 (see Terms for graphs and recursion in templates/style-guide.md).
+  - expected: 自己参照
+    pattern: 自分自身への参照

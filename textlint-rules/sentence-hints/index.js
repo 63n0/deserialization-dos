@@ -11,6 +11,8 @@
 // - bai:           倍 after something other than a number (再帰の深さ倍)
 // - root:          ルートノード, or ルート not followed by オブジェクト
 // - dsdos:         dsdos outside a link and outside code
+// - same-start:    a sentence that starts with 同じ
+// - stop:          止まる or 止める in a sentence that names a payload or a technique
 //
 // Options: { "paths": ["<path prefix>", ...] } limits the rule to files under those prefixes.
 "use strict";
@@ -55,6 +57,8 @@ const IKA = /以下(?!の(?:図|表|とおり|各))/g;
 const IKA_NUMBER = /[0-9A-Za-z)`/]\s?$/;
 const SHORT_COMMA = /[はがも]、[^、。]{1,6}。/g;
 const BAI = /(?<![0-9０-９一二三四五六七八九十百千万億数何]\s?)倍/g;
+const STOP = /止[まめ]/;
+const STOP_OBJECT = /ペイロード|SerialDOS|Turtles|Pufferfish|手法/;
 const ROOT = /ルート(?:ノード|(?!オブジェクト))/g;
 
 module.exports = function (context, options = {}) {
@@ -102,6 +106,16 @@ module.exports = function (context, options = {}) {
             report(node, new RuleError(
               `"${m[0]}": 「ルート」を単独で使わず、「ルートオブジェクト」と書くか役割 (トランポリンなど) で呼んでください (スタイルガイドの Japanese writing を参照)。`));
           }
+        }
+        if (on("same-start")) {
+          if (/^[\s「(]*同じ/.test(sentence)) {
+            report(node, new RuleError(
+              `文頭の「同じ」で前の文を指さず、「この」「同」「当該」を使ってください (スタイルガイドの Japanese writing を参照): "${excerpt(sentence)}"`));
+          }
+        }
+        if (on("stop") && STOP.test(sentence) && STOP_OBJECT.test(sentence)) {
+          report(node, new RuleError(
+            `「止まる」「止める」は処理にだけ使い、ペイロードや手法には「失敗する」「拒否する」「防ぐ」のように何が起きるかを書いてください (スタイルガイドの Japanese writing を参照): "${excerpt(sentence)}"`));
         }
         if (on("short-comma")) {
           for (const m of sentence.matchAll(SHORT_COMMA)) {
