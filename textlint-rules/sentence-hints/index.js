@@ -13,6 +13,7 @@
 // - dsdos:         dsdos outside a link and outside code
 // - same-start:    a sentence that starts with 同じ
 // - stop:          止まる or 止める in a sentence that names a payload or a technique
+// - repeated-noun: the same standalone noun twice within 12 characters of a sentence (要素を追加するときに要素の)
 //
 // Options: { "paths": ["<path prefix>", ...] } limits the rule to files under those prefixes.
 "use strict";
@@ -37,6 +38,25 @@ function inside(node, types) {
 function excerpt(sentence) {
   const s = sentence.trim();
   return s.length > 30 ? `${s.slice(0, 30)}…` : s;
+}
+
+async function repeatedNoun(sentence) {
+  const tokens = await tokenize(sentence);
+  let pos = 0;
+  const seen = new Map();
+  const isNoun = (t) => t && t.pos === "名詞";
+  for (const [i, t] of tokens.entries()) {
+    const start = pos;
+    pos += t.surface_form.length;
+    if (t.pos !== "名詞" || ["数", "非自立", "代名詞", "接尾"].includes(t.pos_detail_1)) continue;
+    // Only a noun on its own, not a part of a compound such as ハッシュ値 or ハッシュ計算.
+    if (isNoun(tokens[i - 1]) || isNoun(tokens[i + 1])) continue;
+    if (t.surface_form.length < 2 || !/^[\p{L}ー]+$/u.test(t.surface_form) || t.surface_form === "コード") continue;
+    const prev = seen.get(t.surface_form);
+    if (prev !== undefined && start - prev <= 12) return t.surface_form;
+    seen.set(t.surface_form, start);
+  }
+  return null;
 }
 
 async function topicCount(sentence) {
@@ -116,6 +136,13 @@ module.exports = function (context, options = {}) {
         if (on("stop") && STOP.test(sentence) && STOP_OBJECT.test(sentence)) {
           report(node, new RuleError(
             `「止まる」「止める」は処理にだけ使い、ペイロードや手法には「失敗する」「拒否する」「防ぐ」のように何が起きるかを書いてください (スタイルガイドの Japanese writing を参照): "${excerpt(sentence)}"`));
+        }
+        if (on("repeated-noun")) {
+          const noun = await repeatedNoun(sentence);
+          if (noun) {
+            report(node, new RuleError(
+              `"${noun}": 1文の中で同じ名詞を繰り返さず、「追加する要素のハッシュ値」のように修飾でまとめてください (スタイルガイドの Japanese writing を参照): "${excerpt(sentence)}"`));
+          }
         }
         if (on("short-comma")) {
           for (const m of sentence.matchAll(SHORT_COMMA)) {

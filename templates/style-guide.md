@@ -161,6 +161,17 @@ When 上述, 前述, 上記, or (の場合)と変わりません points back to 
 
 The local rule `pointing-back` reports a sentence with one of these words and no link.
 
+### Don't repeat a noun within a sentence
+
+Don't use the same noun twice in one sentence. Fold the second occurrence into a modifier (追加する要素のハッシュ値を求めます). Japanese would usually avoid the repetition with a demonstrative, but その is rejected here, as [Name the thing instead of pointing back to it](#name-the-thing-instead-of-pointing-back-to-it) explains, so restructure the sentence instead.
+
+| Avoid | Write |
+|---|---|
+| 要素を追加するときに要素のハッシュ値を求めます。 | 追加する要素のハッシュ値を求めます。 |
+| トランポリンのクラスとノードのクラスのどちらか | トランポリンとノードのどちらかのクラス |
+
+The local rule `sentence-hints` warns, as a hint for review, about the same standalone noun twice within 12 characters of a sentence; a noun inside a compound such as ハッシュ値 isn't counted. A parallel that needs the noun twice for clarity can stay.
+
 ### Don't open a sentence with 同じ
 
 Don't start a sentence with 同じ to point to something in the previous sentence. Use この, 同, or 当該 instead, as Japanese usually does. 当該 points to something the previous sentence singled out (当該のクラス). この still names the thing it points to (この検証の環境), as [Name the thing instead of pointing back to it](#name-the-thing-instead-of-pointing-back-to-it) asks.
