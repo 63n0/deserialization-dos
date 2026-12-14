@@ -161,6 +161,17 @@ When 上述, 前述, 上記, or (の場合)と変わりません points back to 
 
 The local rule `pointing-back` reports a sentence with one of these words and no link.
 
+### Don't repeat a noun within a sentence
+
+Don't use the same noun twice in one sentence. Fold the second occurrence into a modifier (追加する要素のハッシュ値を求めます). Japanese would usually avoid the repetition with a demonstrative, but その is rejected here, as [Name the thing instead of pointing back to it](#name-the-thing-instead-of-pointing-back-to-it) explains, so restructure the sentence instead.
+
+| Avoid | Write |
+|---|---|
+| 要素を追加するときに要素のハッシュ値を求めます。 | 追加する要素のハッシュ値を求めます。 |
+| トランポリンのクラスとノードのクラスのどちらか | トランポリンとノードのどちらかのクラス |
+
+The local rule `sentence-hints` warns, as a hint for review, about the same standalone noun twice within 12 characters of a sentence; a noun inside a compound such as ハッシュ値 isn't counted. A parallel that needs the noun twice for clarity can stay.
+
 ### Don't open a sentence with 同じ
 
 Don't start a sentence with 同じ to point to something in the previous sentence. Use この, 同, or 当該 instead, as Japanese usually does. 当該 points to something the previous sentence singled out (当該のクラス). この still names the thing it points to (この検証の環境), as [Name the thing instead of pointing back to it](#name-the-thing-instead-of-pointing-back-to-it) asks.
@@ -385,7 +396,7 @@ Don't repeat a conclusion that follows from the previous sentence with another e
 
 | Avoid | Write |
 |---|---|
-| SerialDOS のグラフを増幅対象の部分グラフにした場合も、ハンドラは処理の後でしかエラーを捕捉しません。 | SerialDOS のグラフを増幅対象の部分グラフにすると、約 1 KB のペイロードで 4.7～16.8 s 掛かります。攻撃者は、要素数の多い List を使うペイロードの千分の一以下の大きさで、同じ程度の処理をさせられます。 |
+| SerialDOS のグラフを増幅対象の部分グラフにした場合も、ハンドラは処理の後でしかエラーを捕捉しません。 | SerialDOS のグラフを増幅対象の部分グラフにすると、約 1 KB のペイロードで 4.7～16.8 s 掛かります。攻撃者は、要素数の多い List を使うペイロードの千分の一以下の大きさで、同じだけの処理時間を掛けさせられます。 |
 
 Left to review.
 
@@ -409,6 +420,26 @@ Put 倍 only after a number (約 15,000 倍). Don't attach it to a variable or a
 
 The local rule `sentence-hints` warns about 倍 that doesn't follow a number.
 
+### Name an exception or a class in a concrete context
+
+In a quotation, a verification result, or another concrete context, write the name of an exception or a class (`SecurityException`, `StreamCorruptedException`) instead of a general word (セキュリティ例外, 不正な入力のエラー). A reader can't tell what a general word refers to. In an abstract explanation that doesn't depend on a runtime or a serializer, such as a technique's README, a general word can be the right choice.
+
+| Avoid | Write |
+|---|---|
+| (in the Java document) 不正な入力を受けたときと同じようにエラーとして扱います。 | `StreamCorruptedException` を受けたときと同じように扱います。 |
+
+`banned-words` rejects セキュリティ例外 and 不正な入力のエラー in the Java documents of Turtles all the way down. Elsewhere, whether the context is concrete is left to review.
+
+### Put 程度 only after a number or a unit
+
+Put 程度 only after a number or a unit, where it means an approximation (100 B 程度, 12段程度). Don't attach it to a vague noun to make it look like a quantity (増幅の程度); say what grows and by how much instead.
+
+| Avoid | Write |
+|---|---|
+| 増幅の程度は、増幅対象の部分グラフによって変わります。 | 何回の再帰でどれだけの処理が繰り返されるかは、増幅対象の部分グラフによって変わります。 |
+
+The local rule `sentence-hints` warns about 程度 that doesn't follow a number or a unit, in the same way as 倍.
+
 ### Write a product as a proportion
 
 Don't write a product of quantities with 掛かる or 掛ける (処理量に再帰の深さが掛かる). Say what the quantity is proportional to. For a concrete value, use 倍 after the number, as [Put 倍 only after a number](#put-倍-only-after-a-number) says. 掛かる for time (4.7 s 掛かる) and 時間を掛ける aren't products and stay.
@@ -430,6 +461,17 @@ Link dsdos to the README of the runtime's tool, such as [`tools/java/README.md`]
 | dsdos で生成したペイロードを使います。 | [dsdos](../../../../tools/java/README.md) で生成したペイロードを使います。 |
 
 The local rule `sentence-hints` warns about dsdos outside a link and outside code.
+
+### Write バージョン, not 版
+
+Write a software version as バージョン, not 版. Where a plain replacement reads awkwardly (バージョンは Java 8～25 です), rephrase the sentence around what was tested, or list the version among the conditions of the test (Java のバージョン：8～25), as [Give a quantity its measurement and its baseline](#give-a-quantity-its-measurement-and-its-baseline) describes. 版 for a language edition (英語版, 日本語版) and 出版 stay.
+
+| Avoid | Write |
+|---|---|
+| 試した全ての版で、… | 検証した全てのバージョンで、… |
+| 試した版は Java 8～25 です。 | Java 8～25 で検証しました。 |
+
+Checked by `banned-words` for 版 on the Turtles documents, except in 出版, 英語版, 日本語版, and 翻訳版.
 
 ### Use しかし only for a contrary conclusion
 
@@ -572,6 +614,16 @@ When a measure works differently depending on the payload, start its paragraphs 
 
 Left to review: check how each paragraph of a Mitigation section opens.
 
+### Don't anticipate the subsections at the start of a section
+
+When a section has subsections, its opening says only what the subsections cover. Don't give, at the start, an example or a condition that a subsection is about (フレームワークが入力を逆直列化するなど). A reader who sees one case at the start takes the whole section to be about that case.
+
+| Avoid | Write |
+|---|---|
+| 「対策」の冒頭に「フレームワークが入力を逆直列化するなど、アプリケーションが逆直列化を呼ばない場合も、…」 | 「対策」の冒頭では対策の分け方だけを述べ、フレームワークが逆直列化する場合は、その場合を扱う小節で述べる |
+
+The local rule `sentence-hints` warns about など and 例えば in the opening paragraphs of a section that has subsections. Whether the example anticipates a subsection is left to review.
+
 ### Keep the reasons out of list items
 
 A list item states a claim only. Give the reasons in one of these forms, by their length:
@@ -700,6 +752,24 @@ Write a measurement as a result, in the past tense, with the range it covers (�
 |---|---|
 | `readObject` は 51 ms 以内に `StackOverflowError` を投げます。 | Java 8～25 で計測したところ、`readObject` は 51 ms 以内に `StackOverflowError` を投げました。 |
 | 次の結果を得ました。 | 次の値を計測しました。 |
+
+Call a test that this repository ran a verification: 検証したところ, 検証では. Don't write 試したところ or 再現では, which read as an informal try.
+
+| Avoid | Write |
+|---|---|
+| Java 21 で試したところ、… | Java 21 で検証したところ、… |
+| `examples/java/stack-overflow-handling` の再現では、… | [`stack-overflow-handling`](../examples/java/stack-overflow-handling/README.md) で検証したところ、… |
+
+Checked by `banned-words` for 試したところ and 再現では on the Turtles documents.
+
+After 〜で検証しました。 the reader expects the result. Don't follow it with a sentence of conditions. Put the conditions into the sentence that says what was verified, as modifiers, or mark the next sentence as conditions with a connective such as ここで、. Where there are many conditions, a list after 検証の条件は次のとおりです。 reads best; whether two conditions need a list depends on the context.
+
+| Avoid | Write |
+|---|---|
+| …を増幅対象の部分グラフにして検証しました。ルートオブジェクトは `HashSet` で、環境は 1 CPU とヒープ 256 MiB です。 | …を増幅対象の部分グラフにして検証しました。検証の条件は次のとおりです。 (followed by a list: the root object, the environment, the Java versions) |
+| (conditions as modifiers) | 1 CPU とヒープ 256 MiB の環境で、…を増幅対象の部分グラフにして検証しました。逆直列化に掛かる時間は次のとおりです。 |
+
+Left to review: a pattern can't tell a result from a condition.
 
 When pages state the same measured quantity, they use the same bound and the same expression (51 ms 以内). Don't round a value into 程度 on the page that holds the measurement, where the estimate would contradict the data next to it.
 
