@@ -431,6 +431,17 @@ Link dsdos to the README of the runtime's tool, such as [`tools/java/README.md`]
 
 The local rule `sentence-hints` warns about dsdos outside a link and outside code.
 
+### Write バージョン, not 版
+
+Write a software version as バージョン, not 版. Where a plain replacement reads awkwardly (バージョンは Java 8～25 です), rephrase the sentence around what was tested. 版 for a language edition (英語版, 日本語版) and 出版 stay.
+
+| Avoid | Write |
+|---|---|
+| 試した全ての版で、… | 検証した全てのバージョンで、… |
+| 試した版は Java 8～25 です。 | Java 8～25 で検証しました。 |
+
+The local rule `sentence-hints` warns about 版 on the Turtles documents.
+
 ### Use しかし only for a contrary conclusion
 
 Use しかし only where the sentence draws a conclusion contrary to what the previous one leads the reader to expect. Where a sentence only adds another point of view, use no conjunction.
@@ -700,6 +711,15 @@ Write a measurement as a result, in the past tense, with the range it covers (�
 |---|---|
 | `readObject` は 51 ms 以内に `StackOverflowError` を投げます。 | Java 8～25 で計測したところ、`readObject` は 51 ms 以内に `StackOverflowError` を投げました。 |
 | 次の結果を得ました。 | 次の値を計測しました。 |
+
+Call a test that this repository ran a verification: 検証したところ, 検証では. Don't write 試したところ or 再現では, which read as an informal try.
+
+| Avoid | Write |
+|---|---|
+| Java 21 で試したところ、… | Java 21 で検証したところ、… |
+| `examples/java/stack-overflow-handling` の再現では、… | [`stack-overflow-handling`](../examples/java/stack-overflow-handling/README.md) で検証したところ、… |
+
+`sentence-hints` warns about 試したところ and 再現では on the Turtles documents.
 
 When pages state the same measured quantity, they use the same bound and the same expression (51 ms 以内). Don't round a value into 程度 on the page that holds the measurement, where the estimate would contradict the data next to it.
 
