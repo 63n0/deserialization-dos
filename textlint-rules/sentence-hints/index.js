@@ -13,8 +13,6 @@
 // - dsdos:         dsdos outside a link and outside code
 // - same-start:    a sentence that starts with 同じ
 // - stop:          止まる or 止める in a sentence that names a payload or a technique
-// - verified:      試したところ or 再現では for the repository's own tests
-// - version:       版 for a software version (出版, 英語版, and 日本語版 don't count)
 //
 // Options: { "paths": ["<path prefix>", ...] } limits the rule to files under those prefixes.
 "use strict";
@@ -61,8 +59,6 @@ const SHORT_COMMA = /[はがも]、[^、。]{1,6}。/g;
 const BAI = /(?<![0-9０-９一二三四五六七八九十百千万億数何]\s?)倍/g;
 const STOP = /止[まめ]/;
 const STOP_OBJECT = /ペイロード|SerialDOS|Turtles|Pufferfish|手法/;
-const VERIFIED = /試したところ|再現では/g;
-const VERSION = /(?<![出語訳])版(?!権)/g;
 const ROOT = /ルート(?:ノード|(?!オブジェクト))/g;
 
 module.exports = function (context, options = {}) {
@@ -120,18 +116,6 @@ module.exports = function (context, options = {}) {
         if (on("stop") && STOP.test(sentence) && STOP_OBJECT.test(sentence)) {
           report(node, new RuleError(
             `「止まる」「止める」は処理にだけ使い、ペイロードや手法には「失敗する」「拒否する」「防ぐ」のように何が起きるかを書いてください (スタイルガイドの Japanese writing を参照): "${excerpt(sentence)}"`));
-        }
-        if (on("verified")) {
-          for (const m of sentence.matchAll(VERIFIED)) {
-            report(node, new RuleError(
-              `"${m[0]}": 自分たちで行った検証は「検証したところ」「検証では」と書いてください (スタイルガイドの Technical content を参照)。`));
-          }
-        }
-        if (on("version")) {
-          for (const m of sentence.matchAll(VERSION)) {
-            report(node, new RuleError(
-              `ソフトウェアのバージョンは「版」ではなく「バージョン」と書いてください (スタイルガイドの Japanese writing を参照): "${excerpt(sentence)}"`));
-          }
         }
         if (on("short-comma")) {
           for (const m of sentence.matchAll(SHORT_COMMA)) {

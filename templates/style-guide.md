@@ -440,7 +440,7 @@ Write a software version as バージョン, not 版. Where a plain replacement 
 | 試した全ての版で、… | 検証した全てのバージョンで、… |
 | 試した版は Java 8～25 です。 | Java 8～25 で検証しました。 |
 
-The local rule `sentence-hints` warns about 版 on the Turtles documents.
+Checked by `banned-words` for 版 on the Turtles documents, except in 出版, 英語版, 日本語版, and 翻訳版.
 
 ### Use しかし only for a contrary conclusion
 
@@ -719,7 +719,7 @@ Call a test that this repository ran a verification: 検証したところ, 検�
 | Java 21 で試したところ、… | Java 21 で検証したところ、… |
 | `examples/java/stack-overflow-handling` の再現では、… | [`stack-overflow-handling`](../examples/java/stack-overflow-handling/README.md) で検証したところ、… |
 
-`sentence-hints` warns about 試したところ and 再現では on the Turtles documents.
+Checked by `banned-words` for 試したところ and 再現では on the Turtles documents.
 
 After 〜で検証しました。 the reader expects the result. Don't follow it with a sentence of conditions. Put the conditions into the sentence that says what was verified, as modifiers, or mark the next sentence as conditions with a connective such as ここで、. Where there are many conditions, a list after 検証の条件は次のとおりです。 reads best; whether two conditions need a list depends on the context.
 
