@@ -9,10 +9,13 @@
 // - double-cond:   a sentence with both たら and れば (a condition inside a condition)
 // - short-comma:   a comma after は, が, or も followed by a predicate of up to six characters
 // - bai:           倍 after something other than a number (再帰の深さ倍)
+// - teido:         程度 after something other than a number or a unit (増幅の程度)
 // - root:          ルートノード, or ルート not followed by オブジェクト
 // - dsdos:         dsdos outside a link and outside code
 // - same-start:    a sentence that starts with 同じ
 // - stop:          止まる or 止める in a sentence that names a payload or a technique
+// - section-intro: など or 例えば in the opening paragraphs of a section that has subsections
+//                  (an example that belongs in a subsection)
 // - repeated-noun: the same standalone noun twice within 12 characters of a sentence (要素を追加するときに要素の)
 //
 // Options: { "paths": ["<path prefix>", ...] } limits the rule to files under those prefixes.
@@ -77,6 +80,7 @@ const IKA = /以下(?!の(?:図|表|とおり|各))/g;
 const IKA_NUMBER = /[0-9A-Za-z)`/]\s?$/;
 const SHORT_COMMA = /[はがも]、[^、。]{1,6}。/g;
 const BAI = /(?<![0-9０-９一二三四五六七八九十百千万億数何]\s?)倍/g;
+const TEIDO = /(?<![0-9０-９一二三四五六七八九十百千万億数]\s?(?:[A-Za-zµ%]+|[段個回件倍秒分桁行]|バイト|ミリ秒)?\s?)程度/g;
 const STOP = /止[まめ]/;
 const STOP_OBJECT = /ペイロード|SerialDOS|Turtles|Pufferfish|手法/;
 const ROOT = /ルート(?:ノード|(?!オブジェクト))/g;
@@ -88,6 +92,28 @@ module.exports = function (context, options = {}) {
   if (paths.length && !paths.some((p) => file.startsWith(p))) return {};
   const on = (name) => options[name] !== false;
   return {
+    [Syntax.Document](node) {
+      if (!on("section-intro")) return;
+      let depth = 0;
+      let intro = [];
+      for (const child of node.children) {
+        if (child.type === Syntax.Header) {
+          if (child.depth > depth) {
+            for (const p of intro) {
+              const text = textOf(p);
+              if (/など|例えば/.test(text)) {
+                report(p, new RuleError(
+                  `小節を持つ節の冒頭では、小節が何を扱うかだけを述べ、小節で述べる具体例や条件を先取りしないでください (スタイルガイドの Structure を参照): "${excerpt(text)}"`));
+              }
+            }
+          }
+          depth = child.depth;
+          intro = [];
+        } else if (child.type === Syntax.Paragraph) {
+          intro.push(child);
+        }
+      }
+    },
     [Syntax.Str](node) {
       if (!on("dsdos") || inside(node, [Syntax.Link, Syntax.Table, Syntax.TableCell, Syntax.Header])) return;
       if (/dsdos/.test(node.value)) {
@@ -119,6 +145,12 @@ module.exports = function (context, options = {}) {
           for (const m of sentence.matchAll(BAI)) {
             report(node, new RuleError(
               `「倍」は数値にだけ付け、「再帰の深さを掛けた量」のように書いてください (スタイルガイドの Japanese writing を参照): "${excerpt(sentence)}"`));
+          }
+        }
+        if (on("teido")) {
+          for (const m of sentence.matchAll(TEIDO)) {
+            report(node, new RuleError(
+              `「程度」は数値や単位の後 (100 B 程度) にだけ付け、「何がどれだけ増幅されるか」のように中身で書いてください (スタイルガイドの Japanese writing を参照): "${excerpt(sentence)}"`));
           }
         }
         if (on("root")) {

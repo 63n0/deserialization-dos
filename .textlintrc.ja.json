@@ -340,6 +340,13 @@
           ]
         },
         {
+          "pattern": "セキュリティ例外|不正な(?:形式の)?入力の(?:エラー|例外)",
+          "message": "処理系やシリアライザを決めた説明では、例外を一般語に言い換えず、SecurityException のように名前で書いてください (スタイルガイドの Japanese writing を参照)。",
+          "paths": [
+            "docs/techniques/turtles/java/"
+          ]
+        },
+        {
           "pattern": "(?<![出語訳])版(?!権)",
           "message": "ソフトウェアのバージョンは「版」ではなく「バージョン」と書いてください。「英語版」「日本語版」「出版」は使えます (スタイルガイドの Japanese writing を参照)。",
           "paths": [

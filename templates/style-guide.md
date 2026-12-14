@@ -396,7 +396,7 @@ Don't repeat a conclusion that follows from the previous sentence with another e
 
 | Avoid | Write |
 |---|---|
-| SerialDOS のグラフを増幅対象の部分グラフにした場合も、ハンドラは処理の後でしかエラーを捕捉しません。 | SerialDOS のグラフを増幅対象の部分グラフにすると、約 1 KB のペイロードで 4.7～16.8 s 掛かります。攻撃者は、要素数の多い List を使うペイロードの千分の一以下の大きさで、同じ程度の処理をさせられます。 |
+| SerialDOS のグラフを増幅対象の部分グラフにした場合も、ハンドラは処理の後でしかエラーを捕捉しません。 | SerialDOS のグラフを増幅対象の部分グラフにすると、約 1 KB のペイロードで 4.7～16.8 s 掛かります。攻撃者は、要素数の多い List を使うペイロードの千分の一以下の大きさで、同じだけの処理時間を掛けさせられます。 |
 
 Left to review.
 
@@ -419,6 +419,26 @@ Put 倍 only after a number (約 15,000 倍). Don't attach it to a variable or a
 | 処理時間は増幅対象の部分グラフの処理時間の再帰の深さ倍です。 | 処理時間は、増幅対象の部分グラフ1回分の処理時間と再帰の深さの両方に比例します。 |
 
 The local rule `sentence-hints` warns about 倍 that doesn't follow a number.
+
+### Name an exception or a class in a concrete context
+
+In a quotation, a verification result, or another concrete context, write the name of an exception or a class (`SecurityException`, `StreamCorruptedException`) instead of a general word (セキュリティ例外, 不正な入力のエラー). A reader can't tell what a general word refers to. In an abstract explanation that doesn't depend on a runtime or a serializer, such as a technique's README, a general word can be the right choice.
+
+| Avoid | Write |
+|---|---|
+| (in the Java document) 不正な入力を受けたときと同じようにエラーとして扱います。 | `StreamCorruptedException` を受けたときと同じように扱います。 |
+
+`banned-words` rejects セキュリティ例外 and 不正な入力のエラー in the Java documents of Turtles all the way down. Elsewhere, whether the context is concrete is left to review.
+
+### Put 程度 only after a number or a unit
+
+Put 程度 only after a number or a unit, where it means an approximation (100 B 程度, 12段程度). Don't attach it to a vague noun to make it look like a quantity (増幅の程度); say what grows and by how much instead.
+
+| Avoid | Write |
+|---|---|
+| 増幅の程度は、増幅対象の部分グラフによって変わります。 | 何回の再帰でどれだけの処理が繰り返されるかは、増幅対象の部分グラフによって変わります。 |
+
+The local rule `sentence-hints` warns about 程度 that doesn't follow a number or a unit, in the same way as 倍.
 
 ### Write a product as a proportion
 
@@ -593,6 +613,16 @@ When a measure works differently depending on the payload, start its paragraphs 
 | シリアライザの呼び出し箇所でエラーを捕捉すると、循環だけのペイロードがアプリケーションに及ぼす影響を抑えられます。ただし、増幅を使うペイロードの処理量は抑えられません。 | 循環だけのペイロードの場合、シリアライザの呼び出し箇所でエラーを捕捉すると、アプリケーションに及ぶ影響を抑えられます。(…) 増幅を使うペイロードの場合、エラーを捕捉しても、処理量は抑えられません。 |
 
 Left to review: check how each paragraph of a Mitigation section opens.
+
+### Don't anticipate the subsections at the start of a section
+
+When a section has subsections, its opening says only what the subsections cover. Don't give, at the start, an example or a condition that a subsection is about (フレームワークが入力を逆直列化するなど). A reader who sees one case at the start takes the whole section to be about that case.
+
+| Avoid | Write |
+|---|---|
+| 「対策」の冒頭に「フレームワークが入力を逆直列化するなど、アプリケーションが逆直列化を呼ばない場合も、…」 | 「対策」の冒頭では対策の分け方だけを述べ、フレームワークが逆直列化する場合は、その場合を扱う小節で述べる |
+
+The local rule `sentence-hints` warns about など and 例えば in the opening paragraphs of a section that has subsections. Whether the example anticipates a subsection is left to review.
 
 ### Keep the reasons out of list items
 
