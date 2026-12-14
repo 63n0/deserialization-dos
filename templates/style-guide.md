@@ -433,7 +433,7 @@ The local rule `sentence-hints` warns about dsdos outside a link and outside cod
 
 ### Write バージョン, not 版
 
-Write a software version as バージョン, not 版. Where a plain replacement reads awkwardly (バージョンは Java 8～25 です), rephrase the sentence around what was tested. 版 for a language edition (英語版, 日本語版) and 出版 stay.
+Write a software version as バージョン, not 版. Where a plain replacement reads awkwardly (バージョンは Java 8～25 です), rephrase the sentence around what was tested, or list the version among the conditions of the test (Java のバージョン：8～25), as [Give a quantity its measurement and its baseline](#give-a-quantity-its-measurement-and-its-baseline) describes. 版 for a language edition (英語版, 日本語版) and 出版 stay.
 
 | Avoid | Write |
 |---|---|
@@ -720,6 +720,15 @@ Call a test that this repository ran a verification: 検証したところ, 検�
 | `examples/java/stack-overflow-handling` の再現では、… | [`stack-overflow-handling`](../examples/java/stack-overflow-handling/README.md) で検証したところ、… |
 
 `sentence-hints` warns about 試したところ and 再現では on the Turtles documents.
+
+After 〜で検証しました。 the reader expects the result. Don't follow it with a sentence of conditions. Put the conditions into the sentence that says what was verified, as modifiers, or mark the next sentence as conditions with a connective such as ここで、. Where there are many conditions, a list after 検証の条件は次のとおりです。 reads best; whether two conditions need a list depends on the context.
+
+| Avoid | Write |
+|---|---|
+| …を増幅対象の部分グラフにして検証しました。ルートオブジェクトは `HashSet` で、環境は 1 CPU とヒープ 256 MiB です。 | …を増幅対象の部分グラフにして検証しました。検証の条件は次のとおりです。 (followed by a list: the root object, the environment, the Java versions) |
+| (conditions as modifiers) | 1 CPU とヒープ 256 MiB の環境で、…を増幅対象の部分グラフにして検証しました。逆直列化に掛かる時間は次のとおりです。 |
+
+Left to review: a pattern can't tell a result from a condition.
 
 When pages state the same measured quantity, they use the same bound and the same expression (51 ms 以内). Don't round a value into 程度 on the page that holds the measurement, where the estimate would contradict the data next to it.
 
