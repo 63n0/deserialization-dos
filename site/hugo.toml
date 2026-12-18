@@ -1,6 +1,6 @@
 # Hugo configuration for the GitHub Pages site.
 # Content comes from docs/, copied by site/prepare.sh into site/build/content.
-baseURL = "https://63n0.github.io/Deserialization-DoS/"
+baseURL = "https://63n0.github.io/deserialization-dos/"
 title = "Deserialization DoS"
 contentDir = "build/content"
 defaultContentLanguage = "en"
@@ -8,7 +8,7 @@ disableKinds = ["taxonomy", "term", "rss"]
 enableRobotsTXT = true
 
 [params]
-repoURL = "https://github.com/63n0/Deserialization-DoS"
+repoURL = "https://github.com/63n0/deserialization-dos"
 
 [languages.en]
   weight = 1

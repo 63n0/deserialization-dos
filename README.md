@@ -14,7 +14,7 @@ The material is for **testers** who need to show that an endpoint is affected, a
 
 ## What is in this repository
 
-- **[`docs/`](docs/README.md)**: the documentation, published with GitHub Pages at <https://63n0.github.io/Deserialization-DoS/>.
+- **[`docs/`](docs/README.md)**: the documentation, published with GitHub Pages at <https://63n0.github.io/deserialization-dos/>.
   - `techniques/` is the main axis. A technique, such as a nested hash collection, is described once, independently of any runtime, together with the runtimes and serializers where it works and why it doesn't work elsewhere.
   - `runtimes/` holds runtime knowledge such as memory allocation, hashing, and recursion, and serializer knowledge such as the methods that deserialization runs, type validation, and complexity limits.
 - **[`tools/`](tools/README.md)**: dsdos, the payload generator, with one implementation per runtime, each written in the language of its runtime and shipped as a Docker image with a common command line. They only generate payloads and deserialize them locally (`test`). They never send anything over the network.

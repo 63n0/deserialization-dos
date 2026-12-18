@@ -3,7 +3,7 @@ title: Deserialization DoS
 source-commit: 44cfb1e5117a
 ---
 
-> **AI の利用について：** このドキュメントは AI を利用して作成しています。誤りを見つけた場合は [issue](https://github.com/63n0/Deserialization-DoS/issues) でお知らせください。
+> **AI の利用について：** このドキュメントは AI を利用して作成しています。誤りを見つけた場合は [issue](https://github.com/63n0/deserialization-dos/issues) でお知らせください。
 
 逆直列化に起因するサービス拒否 (DoS) を扱います。対象は、ネイティブの直列化機構や、オブジェクトグラフを復元する直列化ライブラリが、信頼できない入力からオブジェクトを再構築する過程で起きる CPU・メモリ・スタックの枯渇です。
 
