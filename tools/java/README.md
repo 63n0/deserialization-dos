@@ -10,6 +10,7 @@ dsdos for Java implements the following techniques:
 |---|---|---|
 | `java/jdk/serialdos` | [SerialDOS on Java with jdk](../../docs/techniques/serialdos/java/jdk.md) | CPU time |
 | `java/jdk/pufferfish` | [Pufferfish on Java with jdk](../../docs/techniques/pufferfish/java/jdk.md) | Memory and CPU time |
+| `java/jdk/turtles` | [Turtles all the way down on Java with jdk](../../docs/techniques/turtles/java/jdk.md) | Stack |
 
 ## Parameters of `java/jdk/serialdos`
 
@@ -127,6 +128,30 @@ How the generator builds the graph:
 
 The tool's jar sets `Add-Exports` for the `java.xml` internal package so that it can construct the `XString`. It also sets `Add-Opens` for `java.xml`, `java.management`, and `java.desktop`, so that it can set the `XStringForFSB` string cache and the `val` field and construct the `TextAndMnemonicHashMap`.
 
+## Parameters of `java/jdk/turtles`
+
+`java/jdk/turtles` takes the following parameters:
+
+| Parameter | Type | Default | Values | Meaning |
+|---|---|---|---|---|
+| `depth` | integer | `1` | 1 to 100 | Number of nodes in the cycle; `1` is a collection that refers to itself |
+| `count` | integer | `0` | 0 to 10,000,000 | Length of a list before the next collection of the cycle; each level of the recursion hashes it |
+| `node` | choice | `arraylist` | as for `java/jdk/serialdos` | Class of the collections in the cycle |
+| `trampoline` | choice | `hashset` | as for `java/jdk/serialdos` | Class of the root, whose `readObject` hashes the first collection of the cycle |
+
+The choices of `node` and `trampoline` are those of [`java/jdk/serialdos`](#parameters-of-javajdkserialdos), and any `node` works with any `trampoline`:
+
+```bash
+./dsdos java test java/jdk/turtles --param node=linkedlist --param trampoline=hashtable
+```
+
+How the generator builds the cycle:
+
+- The root receives the first collection while that collection holds nothing, and each collection receives the next one while that is empty, so that building the cycle never hashes it.
+- The last collection receives the first one, which closes the cycle.
+- With `count`, the first collection receives the list of `count` references to the same `Integer` before the next collection, so that a list node hashes it before it recurses. With `hashset` or `linkedhashset` nodes, the order of the two elements decides whether every level hashes the list.
+- `depth` is limited to 100, because `ObjectOutputStream` writes nested collections recursively, and a cycle of 1,000 collections overflowed the stack of the generator.
+
 ## Build and JDK versions
 
 The image can be built by hand:
@@ -181,5 +206,6 @@ The implementation consists of the following files:
 | `src/dsdos/Json.java` | JSON output |
 | `src/dsdos/SerialDos.java` | `java/jdk/serialdos` |
 | `src/dsdos/Pufferfish.java` | `java/jdk/pufferfish` |
+| `src/dsdos/Turtles.java` | `java/jdk/turtles` |
 | `MANIFEST.MF` | Jar manifest: main class, with `Add-Exports`/`Add-Opens` for the JDK-internal packages |
 | `ci.sh` | Checks run in CI |

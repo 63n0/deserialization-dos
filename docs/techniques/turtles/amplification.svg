@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 130" width="280" height="130" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13">
+<style>
+  .n { fill: #f6f8fa; stroke: #1f2328; stroke-width: 1.2; }
+  .e { stroke: #59636e; stroke-width: 1.2; fill: none; marker-end: url(#a); }
+  .b { stroke-dasharray: 4 3; }
+  .t { fill: #1f2328; text-anchor: middle; dominant-baseline: central; }
+  .o { fill: #59636e; font-size: 11; text-anchor: middle; dominant-baseline: central; }
+  #a path { fill: #59636e; }
+  @media (prefers-color-scheme: dark) {
+    .n { fill: #151b23; stroke: #e6edf3; }
+    .e { stroke: #9198a1; }
+    .t { fill: #e6edf3; }
+    .o { fill: #9198a1; }
+    #a path { fill: #9198a1; }
+  }
+</style>
+<defs><marker id="a" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker></defs>
+<line class="e" x1="59" y1="50" x2="121" y2="50"/><text class="o" x="90" y="40">1</text>
+<line class="e" x1="159" y1="50" x2="221" y2="50"/><text class="o" x="190" y="40">2</text>
+<path class="e b" d="M128,65 C110,120 170,120 152,65"/><text class="o" x="140" y="118">3</text>
+<circle class="n" cx="40" cy="50" r="19"/><text class="t" x="40" y="50">r<tspan font-size="9" dy="4">3</tspan></text>
+<circle class="n" cx="140" cy="50" r="19"/><text class="t" x="140" y="50">m</text>
+<circle class="n" cx="240" cy="50" r="19"/><text class="t" x="240" y="50">a</text>
+</svg>

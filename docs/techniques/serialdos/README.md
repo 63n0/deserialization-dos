@@ -19,13 +19,15 @@ Where the hash code of a collection is defined from the hash codes of its elemen
 
 A deserializer that triggers such a computation lets a small stream deny service. Rebuilding a hash-based collection puts each element into a hash table, which asks for the element's hash code. The serializer rebuilds shared references as they were, so every collection is written once and its later occurrences are back-references.
 
-Unlike *Turtles all the way down* [[2]](#references), this technique needs no cycle. In a cyclic graph, such as a collection that contains itself, the recursion eventually reaches the limit of the stack, and on many runtimes it then ends with an error. The SerialDOS graph is acyclic, and the recursion goes no deeper than the graph, so the computation doesn't fail and keeps running.
+Unlike [*Turtles all the way down*](../turtles/README.md) [[2]](#references), this technique needs no cycle. In a cyclic graph, such as a collection that contains itself, the recursion eventually reaches the limit of the stack, and on many runtimes it then ends with an error. The SerialDOS graph is acyclic, and the recursion goes no deeper than the graph, so the computation doesn't fail and keeps running.
 
 The width and the depth determine the load, and they trade against each other. The work grows as $w^n$ and the payload as $n w^2$. Width 2 gives the smallest payload for a given amount of work, which is why the original uses it. A larger width reaches the same number of paths with fewer levels: width 16 and depth 7 have as many paths as width 2 and depth 28. Limits on the depth alone don't bound the work (see [Mitigation](#mitigation)).
 
 ### Amplification with a cycle
 
 Where the depth is limited, a cycle amplifies the cost. It multiplies the cost of a SerialDOS graph by the number of recursion levels that the stack allows. A collection that contains itself recurses until it reaches the limit of the stack when hashed. When that collection also contains a SerialDOS graph and visits it first, every level of the recursion hashes the whole graph before recursing again.
+
+The amplification can be derived from two published observations: a collection that contains itself recurses until it reaches the limit of the stack [[2]](#references), and the work that each level of a recursion does adds up before that limit is reached [[7]](#references). The cycle amplifies other work that each level visits in the same way, as [Turtles all the way down](../turtles/README.md#amplification) describes.
 
 ![A collection s, drawn as its slots of references, that holds the first level of a SerialDOS graph and then itself](cycle.svg)
 
@@ -211,3 +213,4 @@ A rate limit alone doesn't stop the technique. Without a bound on the work of ea
 4. GWT, `Collection_ServerCustomFieldSerializerBase.java` (GWT RPC): <https://github.com/gwtproject/gwt/blob/main/user/src/com/google/gwt/user/server/rpc/core/java/util/Collection_ServerCustomFieldSerializerBase.java>
 5. MDN Web Docs, *Map*, section "Key equality": <https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Map#key_equality>
 6. OWASP API Security Top 10 2023, *API4:2023 Unrestricted Resource Consumption*: <https://github.com/OWASP/API-Security/blob/master/editions/2023/en/0xa4-unrestricted-resource-consumption.md>
+7. Trail of Bits, *Input-Driven Recursion: Ongoing Security Risks*, white paper, 2024: <https://github.com/trailofbits/publications/blob/master/papers/trailofbits-20241218-recursion-whitepaper.pdf>

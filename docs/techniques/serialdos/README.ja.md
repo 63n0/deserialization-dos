@@ -1,7 +1,7 @@
 ---
 title: SerialDOS
 weight: 10
-source-commit: 44cfb1e5117a
+source-commit: a3625d364c49
 ---
 
 ## 概要
@@ -20,13 +20,15 @@ Wouter Coekaerts が 2015 年、Java 向けにこの手法を公開しました[
 
 このような計算を逆直列化の途中で呼び出せるシリアライザは、小さなストリームでサービス拒否の状態になります。ハッシュに基づくコレクションの再構築では、各要素をハッシュテーブルへ入れるので、要素のハッシュ値が求められます。シリアライザは共有参照をそのまま復元します。そのため、各コレクションは一度だけ書かれ、2回目以降の出現は後方参照になります。
 
-この手法は、*Turtles all the way down* [[2]](#参考文献)と違って循環を使いません。自分自身を含むコレクションのような循環するグラフでは、再帰はいずれスタックの上限に達し、多くの処理系ではそこでエラーとして終わります。SerialDOS のグラフは非循環で、再帰はグラフの深さより深くなりません。そのため計算はエラーにならず、そのまま続きます。
+この手法は、[*Turtles all the way down*](../turtles/README.ja.md) [[2]](#参考文献)と違って循環を使いません。自分自身を含むコレクションのような循環するグラフでは、再帰はいずれスタックの上限に達し、多くの処理系ではそこでエラーとして終わります。SerialDOS のグラフは非循環で、再帰はグラフの深さより深くなりません。そのため計算はエラーにならず、そのまま続きます。
 
 実際に生じる負荷は幅と深さで決まり、両者は互いに置き換えられます。処理量は $w^n$ で増え、ペイロードは $n w^2$ で増えます。同じ処理量に対してペイロードが最も小さくなるのは幅 2 で、Coekaerts のペイロードが幅 2 を使うのはこのためです。幅を大きくすると、少ない段数で同じ数の経路に達します。例えば幅 16・深さ 7 の経路の数は、幅 2・深さ 28 と同じです。したがって、深さだけを制限しても処理量は抑えられません ([対策](#対策)を参照)。
 
 ### 循環による増幅
 
 深さが制限されている場合でも、循環を加えればコストを増幅できます。循環は、SerialDOS のグラフのコストを、スタックが許す再帰の段数の分だけ掛け算で増やします。自分自身を含むコレクションのハッシュ値を計算すると、スタックの上限に達するまで再帰します。このコレクションが SerialDOS のグラフも含んでいると、再帰の各段で、次の段へ進む前にグラフ全体のハッシュ値を計算します。
+
+この増幅は、公開されている2つの知見から導けます。自分自身を含むコレクションはスタックの上限に達するまで再帰すること[[2]](#参考文献)と、再帰の各段で行われる処理は上限に達するまでに積み上がること[[7]](#参考文献)です。循環は、各段がたどるほかの処理も同じように増幅します。[Turtles all the way down](../turtles/README.ja.md#増幅) で説明しているとおりです。
 
 ![参照のスロットとして描いたコレクション s。SerialDOS のグラフの最初の段を参照した後、自分自身を参照する](cycle.svg)
 
@@ -212,3 +214,4 @@ child-recursive なメソッドが共有されたノードを2回以上たどら
 4. GWT, `Collection_ServerCustomFieldSerializerBase.java` (GWT RPC): <https://github.com/gwtproject/gwt/blob/main/user/src/com/google/gwt/user/server/rpc/core/java/util/Collection_ServerCustomFieldSerializerBase.java>
 5. MDN Web Docs, *Map*, セクション「Key equality」: <https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Map#key_equality>
 6. OWASP API Security Top 10 2023, *API4:2023 Unrestricted Resource Consumption*: <https://github.com/OWASP/API-Security/blob/master/editions/2023/en/0xa4-unrestricted-resource-consumption.md>
+7. Trail of Bits, *Input-Driven Recursion: Ongoing Security Risks*, white paper, 2024: <https://github.com/trailofbits/publications/blob/master/papers/trailofbits-20241218-recursion-whitepaper.pdf>

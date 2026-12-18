@@ -12,4 +12,6 @@ Small, self-contained programs that reproduce a measurement or a mitigation desc
 ## Examples
 
 - [`java/aspectj-timeout`](java/aspectj-timeout/README.md): stopping SerialDOS with a timeout by weaving an interruption check into `java.util` ([SerialDOS on Java, Limiting the time](../docs/techniques/serialdos/java/README.md#limiting-the-time))
+- [`java/filter-depth`](java/filter-depth/README.md): how deep a serialization filter counts the payloads of Turtles all the way down, and a payload that `maxdepth=2` doesn't stop ([Turtles all the way down on Java with jdk, Limiting the size of the graph](../docs/techniques/turtles/java/jdk.md#limiting-the-size-of-the-graph))
 - [`java/filter-arrays`](java/filter-arrays/README.md): which arrays a serialization filter checks, and an array that `maxarray` doesn't cover ([jdk (Java)](../docs/runtimes/java/jdk.md#type-validation))
+- [`java/stack-overflow-handling`](java/stack-overflow-handling/README.md): which handlers around `readObject` the `StackOverflowError` of Turtles all the way down passes, and what catching it costs ([Turtles all the way down on Java, Handling the error at the stack limit](../docs/techniques/turtles/java/README.md#handling-the-error-at-the-stack-limit))

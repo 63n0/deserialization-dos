@@ -29,7 +29,7 @@ Pufferfish combines the same three features as [SerialDOS](../serialdos/README.m
 
 Objects of the same type are each referenced by more than one object and refer to more than one object, as in [SerialDOS](../serialdos/README.md#many-to-many-pattern). This needs a serializer that preserves shared references, and the graph itself must be acyclic, or the child-recursive method reaches the limit of the stack instead of building a large result.
 
-> **Note:** A cycle changes the outcome rather than only ending the conversion at the limit of the stack. Because the resource-monotonic method accumulates memory at each level of the recursion, a result built before the reference that continues the cycle can exhaust the memory before the recursion reaches that limit. This is the amplification that [Turtles all the way down](../serialdos/README.md#amplification-with-a-cycle) builds on. It can be derived from the observation that the work of each level of a recursion adds up before the limit of the stack, and that an allocation at each level can exhaust the memory first [[2]](#references).
+> **Note:** A cycle changes the outcome rather than only ending the conversion at the limit of the stack. Because the resource-monotonic method accumulates memory at each level of the recursion, a result built before the reference that continues the cycle can exhaust the memory before the recursion reaches that limit. This is the amplification that [Turtles all the way down](../turtles/README.md#amplification) builds on. It can be derived from the observation that the work of each level of a recursion adds up before the limit of the stack, and that an allocation at each level can exhaust the memory first [[2]](#references).
 
 ### Resource-monotonic child-recursive method
 

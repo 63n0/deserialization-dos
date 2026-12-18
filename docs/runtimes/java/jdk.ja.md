@@ -169,6 +169,7 @@ JDK の外のクラスはこのメソッドを使えないので、それらが�
 |---|---|---|
 | [SerialDOS](../../techniques/serialdos/java/jdk.ja.md) (`java/jdk/serialdos`) | する | - |
 | [Pufferfish](../../techniques/pufferfish/java/jdk.ja.md) (`java/jdk/pufferfish`) | する | - |
+| [Turtles all the way down](../../techniques/turtles/java/jdk.ja.md) (`java/jdk/turtles`) | する | - |
 
 ## 参考文献
 
