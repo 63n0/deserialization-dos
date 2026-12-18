@@ -167,6 +167,7 @@ The table below lists the techniques of this repository and whether they apply t
 | Technique | Applies | Notes |
 |---|---|---|
 | [SerialDOS](../../techniques/serialdos/java/jdk.md) (`java/jdk/serialdos`) | Yes | - |
+| [Turtles all the way down](../../techniques/turtles/java/jdk.md) (`java/jdk/turtles`) | Yes | - |
 
 ## References
 

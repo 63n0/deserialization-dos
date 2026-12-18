@@ -112,6 +112,9 @@
         "cycle",
         "marker"
       ]
+    },
+    "code-span-boundary": {
+      "severity": "warning"
     }
   }
 }

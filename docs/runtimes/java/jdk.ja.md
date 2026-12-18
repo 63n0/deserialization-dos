@@ -168,6 +168,7 @@ JDK の外のクラスはこのメソッドを使えないので、それらが�
 | 手法 | 成立 | 備考 |
 |---|---|---|
 | [SerialDOS](../../techniques/serialdos/java/jdk.ja.md) (`java/jdk/serialdos`) | する | - |
+| [Turtles all the way down](../../techniques/turtles/java/jdk.ja.md) (`java/jdk/turtles`) | する | - |
 
 ## 参考文献
 
