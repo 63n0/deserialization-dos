@@ -4,10 +4,6 @@ about: Propose a publicly documented technique, or the realization of an existin
 title: ""
 ---
 
-<!--
-Don't write techniques, variants, or payloads that aren't publicly documented. If you think you found something new, don't open an issue; tell the maintainer privately.
--->
-
 ## Technique
 
 <!-- The technique's name, and what it exhausts (CPU time, memory, or the stack), in one or two sentences -->

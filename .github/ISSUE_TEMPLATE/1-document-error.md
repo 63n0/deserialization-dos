@@ -4,10 +4,6 @@ about: Report a wrong statement in docs/, a mismatch with a source, or a Japanes
 title: ""
 ---
 
-<!--
-Don't write techniques, variants, or payloads that aren't publicly documented. If you think you found something new, don't open an issue; tell the maintainer privately.
--->
-
 ## Location
 
 <!-- The document's path and section, for example: docs/techniques/serialdos/README.md, Mechanism -->
