@@ -87,12 +87,13 @@ describe <id> [--json]
 
 Shows one technique: summary, parameters (name, type, default, meaning), and the path of its document.
 
-A parameter has one of two types:
+A parameter has one of three types:
 
 - `integer`: a whole number, with an inclusive `min` and `max`.
 - `choice`: one of the strings listed in `choices`, for example the class used for a part of the object graph.
+- `string`: a free-form value that the technique validates itself, for a value whose grammar is richer than a list, such as a chain of links. The technique's description states the grammar.
 
-A value outside the range or the list is a usage error (exit code `2`).
+A value outside the range or the list, or a `string` the technique rejects, is a usage error (exit code `2`).
 
 ### `generate`
 
@@ -150,7 +151,7 @@ Parameters differ from technique to technique, but a parameter that means one of
 | `declared-length` | A length declared in the payload, possibly larger than the data that follows |
 | `size` | Actual size in bytes |
 | `node` | Class of the objects that make up the repeated part of the graph (a choice) |
-| `trampoline` | Class whose deserialization callback starts the expensive computation (a choice) |
+| `trampoline` | Class whose deserialization callback starts the computation (a choice or a chain of links) |
 | `cycle` | Whether and how the payload adds a cycle to the graph (a choice, such as `none` or `self`) |
 | `marker` | Which nodes carry a value that makes them unequal to their siblings (a choice, such as `all`) |
 

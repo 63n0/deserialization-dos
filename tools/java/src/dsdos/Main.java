@@ -189,7 +189,7 @@ public final class Main {
                 if (p.type.equals("integer")) {
                     m.put("min", p.min);
                     m.put("max", p.max);
-                } else {
+                } else if (p.type.equals("choice")) {
                     m.put("choices", new ArrayList<Object>(p.choices));
                 }
                 m.put("description", p.description);
