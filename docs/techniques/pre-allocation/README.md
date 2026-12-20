@@ -15,7 +15,7 @@ A single array can make the memory request much larger than the bytes needed to 
 
 ### Nested arrays
 
-Arrays can contain references to other arrays [[5]](#references). The scope here is arrays represented directly in the input; internal arrays that a class creates from its own collection size are a separate case. A nested graph can combine the allocations of several arrays, and each length is handled when the deserializer reaches that array. Deeper or multi-dimensional graphs add cases about traversal order and cumulative memory, so this is an advanced topic, like amplification with a cycle in [Turtles all the way down](../turtles/README.md#amplification).
+Arrays can contain references to other arrays [[5]](#references). Arrays recorded directly in the input differ from a collection's backing array, which a class allocates from its size. In a nested graph, the outer array is allocated first, followed by inner arrays as the stream reaches their elements. Deeper and multi-dimensional graphs require considering traversal order and cumulative allocation across levels.
 
 ## Requirements
 

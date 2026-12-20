@@ -32,7 +32,7 @@ A single truncated stream can make `ObjectInputStream` request a large heap allo
 
 ### Observed results
 
-The following results were measured in microsandbox with Eclipse Temurin OpenJDK 21.0.13.1+2, 64-bit HotSpot, and a 512 MiB sandbox memory limit. Each deserialization used the stated `-Xmx` heap limit.
+The following results were measured with Eclipse Temurin OpenJDK 21.0.13.1+2 on 64-bit HotSpot in an environment with a 512 MiB memory limit. Each deserialization used the stated `-Xmx` heap limit.
 
 | Stream | Heap limit | Observed result |
 |---|---:|---|
