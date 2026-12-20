@@ -10,6 +10,7 @@ dsdos for Java implements the following techniques:
 |---|---|---|
 | `java/jdk/serialdos` | [SerialDOS on Java with jdk](../../docs/techniques/serialdos/java/jdk.md) | CPU time |
 | `java/jdk/turtles` | [Turtles all the way down on Java with jdk](../../docs/techniques/turtles/java/jdk.md) | Stack |
+| `java/jdk/pre-allocation` | [Pre-Allocation on Java with jdk](../../docs/techniques/pre-allocation/java/jdk.md) | Heap |
 
 ## Parameters of `java/jdk/serialdos`
 
@@ -83,6 +84,17 @@ How the generator builds the cycle:
 - With `count`, the first collection receives the list of `count` references to the same `Integer` before the next collection, so that a list node hashes it before it recurses. With `hashset` or `linkedhashset` nodes, the order of the two elements decides whether every level hashes the list.
 - `depth` is limited to 100, because `ObjectOutputStream` writes nested collections recursively, and a cycle of 1,000 collections overflowed the stack of the generator.
 
+## Parameters of `java/jdk/pre-allocation`
+
+`java/jdk/pre-allocation` takes the following parameters:
+
+| Parameter | Type | Default | Values | Meaning |
+|---|---|---|---|---|
+| `declared-length` | integer | `0` | 0 to 2,147,483,647 | Number of elements declared for each `byte[]` |
+| `count` | integer | `1` | 1 to 8 | Number of `byte[]` values; counts above 1 use an `Object[]` root |
+
+With `count=1`, the generator writes a direct `byte[]` with the declared length and no element data. With a larger count, it writes an `Object[]` root and complete child arrays. The total child-array data is capped at 32 MiB; a combination above that cap is a usage error.
+
 ## Build and JDK versions
 
 The image can be built by hand:
@@ -137,4 +149,5 @@ The implementation consists of the following files:
 | `src/dsdos/Json.java` | JSON output |
 | `src/dsdos/SerialDos.java` | `java/jdk/serialdos` |
 | `src/dsdos/Turtles.java` | `java/jdk/turtles` |
+| `src/dsdos/PreAllocation.java` | `java/jdk/pre-allocation` |
 | `ci.sh` | Checks run in CI |

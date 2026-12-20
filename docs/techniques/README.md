@@ -7,3 +7,4 @@ Each technique is described once, independently of any runtime. Its page states 
 
 - [SerialDOS](serialdos/README.md): nested collections whose hash code computation grows exponentially with their depth (CPU).
 - [Turtles all the way down](turtles/README.md): a collection that contains itself, whose hash code computation recurses until it reaches the limit of the stack (stack).
+- [Pre-Allocation](pre-allocation/README.md): an array length from the stream causes allocation before its elements are read (heap).
