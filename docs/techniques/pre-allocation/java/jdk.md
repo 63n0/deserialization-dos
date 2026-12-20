@@ -50,7 +50,7 @@ HotSpot also rejects some array lengths near `Integer.MAX_VALUE` before checking
 | 2,147,483,645 (`Integer.MAX_VALUE - 2`) | `OutOfMemoryError: Java heap space` |
 | 2,147,483,639 (`Integer.MAX_VALUE - 8`) | `OutOfMemoryError: Java heap space` |
 
-The last two requests passed HotSpot's array-size check but could not be allocated with a 32 MiB heap. This result doesn't show that either array would fit in a larger heap. OpenJDK's `SOFT_MAX_ARRAY_LENGTH` is `Integer.MAX_VALUE - 8`, but the source describes it as a conservative soft limit for array growth, not the virtual machine's exact size limit [[6]](#references).
+The last two requests passed HotSpot's array-size check but couldn't be allocated with a 32 MiB heap. This result doesn't show that either array would fit in a larger heap. OpenJDK's `SOFT_MAX_ARRAY_LENGTH` is `Integer.MAX_VALUE - 8`, but the source describes it as a conservative soft limit for array growth, not the virtual machine's exact size limit [[6]](#references).
 
 ## Mitigation
 
@@ -99,4 +99,4 @@ The pattern options `maxrefs` and `maxbytes` constrain the number of object refe
 
 ## Appendix: Historical ObjectInputStream heap reports
 
-The 2016 blog post and its linked project describe heap-exhaustion reports involving nested `Object[]`, nested `ArrayList` and `HashMap`, and an `ObjectInputStream.readProxyDesc` path [[7]](#references) [[8]](#references). These are historical reports with different payload shapes from the direct array streams measured on OpenJDK 21 above; this page doesn't present them as current JDK behavior.
+The 2016 blog post and its linked project describe heap-exhaustion reports involving nested `Object[]`, nested `ArrayList` and `HashMap`, and an `ObjectInputStream.readProxyDesc` path [[7]](#references) [[8]](#references). These are historical reports with different payload shapes from the direct array streams measured on OpenJDK 21 in the preceding results; this page doesn't present them as current JDK behavior.
