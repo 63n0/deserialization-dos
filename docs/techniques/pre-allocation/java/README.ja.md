@@ -1,7 +1,7 @@
 ---
 title: Java における Pre-Allocation
 linkTitle: Java
-source-commit: 08e145e8b514
+source-commit: 4d80d30f5f55
 ---
 
 Java の Pre-Allocation に関して、処理系だけに依存する性質を説明します。Java 直列化がストリームの配列長から割り当てを行う時点と、配列の割り当てを制限する方法はシリアライザのページで説明します。

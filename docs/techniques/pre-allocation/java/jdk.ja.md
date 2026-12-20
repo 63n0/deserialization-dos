@@ -1,7 +1,7 @@
 ---
 title: Java の jdk における Pre-Allocation
 linkTitle: jdk
-source-commit: 08e145e8b514
+source-commit: 4d80d30f5f55
 ---
 
 識別子：`java/jdk/pre-allocation`
@@ -12,9 +12,9 @@ Java 組み込みのシリアライザ `jdk` (`java.io.ObjectInputStream`) を�
 
 Java 直列化ストリームは、配列のクラス記述子、要素数、要素の値を記録します [[2]](#参考文献)。`ObjectInputStream` はクラス記述子と要素数を読み、配列を割り当ててから要素を読みます [[1]](#参考文献)。入力は大きな要素数の直後で終わる形にできます。配列の割り当てを試みた後で、不足した要素の読み込みが失敗します。
 
-dsdos の単一配列形式は、空の `byte[]` を直列化し、要求した長さで要素数を書き換え、要素を含まないストリームを生成します。複数配列形式は、複数の `byte[]` を含む `Object[]` を直列化します。ストリームを読むと、オブジェクト配列と内側の配列が順に割り当てられます。複数配列形式には内側の配列の全データが含まれるため、ストリームの大きさは配列長の合計に応じて増えます。
+dsdos の単一配列形式は、空の `byte[]` を直列化し、要求した長さで要素数を書き換え、要素を含まないストリームを生成します。複数配列形式は、複数の `byte[]` を含む `Object[]` を直列化します。ストリームを読むと、オブジェクト配列と内側の配列が順に割り当てられます [[1]](#参考文献) [[2]](#参考文献)。複数配列形式には内側の配列の全データが含まれるため、ストリームの大きさは配列長の合計に応じて増えます。
 
-配列内にある配列も、同じ順序で割り当てられます。最外層の配列を先に割り当て、ストリームが要素へ到達した時点で内側の配列を割り当てます。[入れ子の配列](../README.ja.md#入れ子の配列)では、より深いグラフを応用例として扱います。
+配列内にある配列も、同じ順序で割り当てられます。最外層の配列を先に割り当て、ストリームが要素へ到達した時点で内側の配列を割り当てます [[1]](#参考文献) [[2]](#参考文献)。[入れ子の配列](../README.ja.md#入れ子の配列)では、より深いグラフを応用例として扱います。
 
 ## 再現
 
@@ -29,7 +29,7 @@ dsdos は単一配列のストリームを生成し、子 JVM でテストしま
 
 ## 影響
 
-途中で終わる単一のストリームでも、`ObjectInputStream` は要素を読み込む前に大きなヒープ割り当てを要求します。複数の配列は合計で大きなヒープを使う場合がありますが、配列へ到達する有効なストリームには各配列のデータが必要です。
+途中で終わる単一のストリームでも、`ObjectInputStream` は要素を読み込む前に大きなヒープ割り当てを要求します [[1]](#参考文献)。複数の配列は合計で大きなヒープを使う場合がありますが、配列へ到達する有効なストリームには各配列のデータが必要です。
 
 ### 観測結果
 
@@ -51,7 +51,7 @@ HotSpot は `Integer.MAX_VALUE` に近い配列長の一部を、使用可能な
 | 2,147,483,645 (`Integer.MAX_VALUE - 2`) | `OutOfMemoryError: Java heap space` |
 | 2,147,483,639 (`Integer.MAX_VALUE - 8`) | `OutOfMemoryError: Java heap space` |
 
-最後の2つの要求はHotSpotの配列長検査を通りましたが、32 MiB のヒープでは割り当てられませんでした。ヒープ上限が大きければ割り当てに成功することを示す結果ではありません。OpenJDK の `SOFT_MAX_ARRAY_LENGTH` は `Integer.MAX_VALUE - 8` ですが、ソースでは配列拡張に使う保守的なソフト上限として説明され、仮想マシンの厳密な最大長とはされていません [[5]](#参考文献)。
+最後の2つの要求はHotSpotの配列長検査を通りましたが、32 MiB のヒープでは割り当てられませんでした。ヒープ上限が大きければ割り当てに成功することを示す結果ではありません。OpenJDK の `SOFT_MAX_ARRAY_LENGTH` は `Integer.MAX_VALUE - 8` ですが、ソースでは配列拡張に使う保守的なソフト上限として説明され、仮想マシンの厳密な最大長とはされていません [[6]](#参考文献)。
 
 ## 対策
 
@@ -71,15 +71,15 @@ HotSpot は `Integer.MAX_VALUE` に近い配列長の一部を、使用可能な
 
 ### 大き過ぎる配列を拒否する
 
-`ObjectInputFilter` は、配列のクラスと長さを検査してから配列を割り当てます。具体例として、`maxarray=1048576` を設定したフィルタは、要素数が1,048,576を超える配列を拒否します [[2]](#参考文献) [[3]](#参考文献)。上限は入力点が必要とする最大の配列長に合わせます。
+`ObjectInputFilter` は、配列のクラスと長さを検査してから配列を割り当てます [[1]](#参考文献) [[3]](#参考文献)。具体例として、`maxarray=1048576` を設定したフィルタは、要素数が1,048,576を超える配列を拒否します [[2]](#参考文献) [[3]](#参考文献)。上限は入力点が必要とする最大の配列長に合わせます。
 
-配列ごとの上限だけでは、多数の配列が使うメモリの合計を制限できません。参照数とストリームのバイト数にも上限を設け、入力点が受け付ける正当なデータの上限から値を決めます。JEP 290 のパターン上限は Java 9 以降で利用でき、Java 8 update 121 にバックポートされています [[3]](#参考文献) [[4]](#参考文献)。
+配列ごとの上限だけでは、多数の配列が使うメモリの合計を制限できません。参照数とストリームのバイト数にも上限を設け、入力点が受け付ける正当なデータの上限から値を決めます。`ObjectInputFilter` API は Java 9 で追加され、パターンフィルタの `maxarray`、`maxrefs`、`maxbytes` を使えます。Oracle は JDK 8 update 121 に `jdk.serialFilter` プロパティによるフィルタ設定を追加しました [[3]](#参考文献) [[4]](#参考文献) [[5]](#参考文献)。
 
 `maxbytes` はストリームから読んだバイト数を測り、要求されたメモリ量を表しません。配列ごとの割り当て上限にはならないため、`maxarray` の代わりにはなりません。
 
 ### オブジェクトグラフとストリームを制限する
 
-`maxrefs` と `maxbytes` は、オブジェクト参照数と読み込むバイト数を制限します。入力が到達できる配列の数を減らせますが、配列のクラス記述子と長さを読み終えた時点でも、要素を読む前に大きな割り当てを要求できます。配列長を直接検査する `maxarray` も設定します。
+`maxrefs` と `maxbytes` は、オブジェクト参照数と読み込むバイト数を制限します [[4]](#参考文献)。入力が到達できる配列の数を減らせますが、配列のクラス記述子と長さを読み終えた時点でも、要素を読む前に大きな割り当てを要求できます。配列長を直接検査する `maxarray` も設定します。
 
 ### `jdk` 以外に適用する対策
 
@@ -89,14 +89,15 @@ HotSpot は `Integer.MAX_VALUE` に近い配列長の一部を、使用可能な
 
 ## 参考文献
 
-1. Java Object Serialization Specification, ["3. Object Input Classes"](https://docs.oracle.com/en/java/javase/21/docs/specs/serialization/input.html).
+1. OpenJDK, [`ObjectInputStream.readArray`](https://github.com/openjdk/jdk21u/blob/master/src/java.base/share/classes/java/io/ObjectInputStream.java#L2134-L2175).
 2. Java Object Serialization Specification, ["6. Object Serialization Stream Protocol"](https://docs.oracle.com/en/java/javase/21/docs/specs/serialization/protocol.html).
-3. JEP 290, ["Filter Incoming Serialization Data"](https://openjdk.org/jeps/290).
-4. Java SE 21 API, [`ObjectInputFilter`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/io/ObjectInputFilter.html).
-5. OpenJDK, [`jdk.internal.util.ArraysSupport`](https://github.com/openjdk/jdk21u/blob/master/src/java.base/share/classes/jdk/internal/util/ArraysSupport.java).
-6. Tomáš Polešovský, ["Java deserialization DoS payloads"](https://topolik-at-work.blogspot.com/2016/04/java-deserialization-dos-payloads.html), 2016.
-7. Tomáš Polešovský, [`ois-dos`](https://github.com/topolik/ois-dos), historical Java serialization DoS proof of concept.
+3. Java SE 21 API, [`ObjectInputFilter`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/io/ObjectInputFilter.html).
+4. Java SE 21 API, [`ObjectInputFilter.Config`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/io/ObjectInputFilter.Config.html).
+5. Oracle, ["Java SE Development Kit 8, Update 121 Release Notes: Serialization Filter Configuration"](https://www.oracle.com/java/technologies/javase/8u121-relnotes.html).
+6. OpenJDK, [`jdk.internal.util.ArraysSupport`](https://github.com/openjdk/jdk21u/blob/master/src/java.base/share/classes/jdk/internal/util/ArraysSupport.java).
+7. ["Java Deserialization DoS - payloads"](https://topolik-at-work.blogspot.com/2016/04/java-deserialization-dos-payloads.html), 2016.
+8. [`ois-dos`](https://github.com/topolik/ois-dos), historical Java serialization DoS proof of concept.
 
 ## 付録：ObjectInputStream の過去のヒープ枯渇報告
 
-Topolik の2016年の記事と関連プロジェクトは、`ObjectInputStream` 内部、入れ子の `Object[]`、コレクションの容量復元に関わるヒープ枯渇ペイロードも扱っています [[6]](#参考文献) [[7]](#参考文献)。過去の報告は、OpenJDK 21 の直接配列ストリームについて測定した挙動とは別です。本文では、過去の事例を現在の JDK シリアライザの挙動として扱いません。
+2016年のブログ記事とリンク先のプロジェクトは、入れ子の `Object[]`、`ArrayList`、`HashMap`、`ObjectInputStream.readProxyDesc` を使うヒープ枯渇の報告を扱っています [[7]](#参考文献) [[8]](#参考文献)。過去の報告はOpenJDK 21で測定した直接配列ストリームとはペイロードの形が異なり、現在のJDKの挙動としては扱いません。

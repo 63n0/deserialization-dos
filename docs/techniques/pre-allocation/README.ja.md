@@ -1,22 +1,22 @@
 ---
 title: Pre-Allocation
 weight: 30
-source-commit: 08e145e8b514
+source-commit: 4d80d30f5f55
 ---
 
 ## 概要
 
-Pre-Allocation は、ストリーム内の長さを基に、要素を読み込む前に配列をメモリへ割り当てさせる手法です。短いストリームや途中で終わるストリームでも大きな割り当てを要求でき、ヒープを使い切ることがあります [[1]](#参考文献) [[2]](#参考文献)。
+Pre-Allocation は、ストリーム内の長さを基に、要素を読み込む前に配列をメモリへ割り当てさせる手法です。短いストリームや途中で終わるストリームでも大きな割り当てを要求でき、ヒープを使い切ることがあります [[1]](#参考文献) [[2]](#参考文献) [[3]](#参考文献)。
 
 ## 仕組み
 
-ストリームは配列の要素数を含み、逆直列化の処理は要素を読む前に配列を割り当てます。ストリームが要素数の直後で終わっても、配列の割り当ては先に行われます。後続の読み込みで失敗する時点では、配列に必要なメモリの割り当てが既に試みられています [[1]](#参考文献)。
+ストリームは配列の要素数を含み、逆直列化の処理は要素を読む前に配列を割り当てます。ストリームが要素数の直後で終わっても、配列の割り当ては先に行われます。後続の読み込みで失敗する時点では、配列に必要なメモリの割り当てが既に試みられています [[1]](#参考文献) [[2]](#参考文献)。
 
-1つの配列では、要素数までに必要なストリームのバイト数より大きな割り当てを要求できます。複数の配列は、逆直列化の処理が包含するオブジェクトグラフを読む間に、それぞれの長さに基づいて割り当てられます。後続の配列まで読むにはストリーム内のデータも必要なので、複数の配列は途中で終わる1つの配列ほど短い入力になるとは限りません [[2]](#参考文献) [[3]](#参考文献)。
+1つの配列では、要素数までに必要なストリームのバイト数より大きな割り当てを要求できます。複数の配列は、逆直列化の処理が包含するオブジェクトグラフを読む間に、それぞれの長さに基づいて割り当てられます。後続の配列まで読むにはストリーム内のデータも必要なので、複数の配列は途中で終わる1つの配列ほど短い入力になるとは限りません [[1]](#参考文献) [[2]](#参考文献) [[3]](#参考文献) [[4]](#参考文献)。
 
 ### 入れ子の配列
 
-配列は別の配列への参照を要素として持てます [[4]](#参考文献)。扱う対象は入力に直接記録された配列です。クラスがコレクションのサイズから内部配列を作る事例は別のケースです。入れ子のグラフでは複数の配列の割り当てを組み合わせ、逆直列化の処理は各配列へ到達したときに長さを処理します。多次元やさらに深いグラフでは、読み込み順序と累積メモリを別に考える必要があるため、[Turtles all the way down](../turtles/README.ja.md#増幅) の「循環による増幅」と同じく応用トピックとして扱います。
+配列は別の配列への参照を要素として持てます [[5]](#参考文献)。扱う対象は入力に直接記録された配列です。クラスがコレクションのサイズから内部配列を作る事例は別のケースです。入れ子のグラフでは複数の配列の割り当てを組み合わせ、逆直列化の処理は各配列へ到達したときに長さを処理します。多次元やさらに深いグラフでは、読み込み順序と累積メモリを別に考える必要があるため、[Turtles all the way down](../turtles/README.ja.md#増幅) の「循環による増幅」と同じく応用トピックとして扱います。
 
 ## 要件
 
@@ -58,7 +58,8 @@ Pre-Allocation は、ストリーム内の長さを基に、要素を読み込�
 
 ## 参考文献
 
-1. Java Object Serialization Specification, ["3. Object Input Classes"](https://docs.oracle.com/en/java/javase/21/docs/specs/serialization/input.html).
-2. Tomáš Polešovský, ["Java deserialization DoS payloads"](https://topolik-at-work.blogspot.com/2016/04/java-deserialization-dos-payloads.html), 2016.
-3. OWASP Community, ["Deserialization of untrusted data"](https://community.owasp.org/vulnerabilities/Deserialization_of_untrusted_data).
-4. Java Language Specification, ["Chapter 10. Arrays"](https://docs.oracle.com/javase/specs/jls/se21/html/jls-10.html).
+1. Java Object Serialization Specification, ["6. Object Serialization Stream Protocol"](https://docs.oracle.com/en/java/javase/21/docs/specs/serialization/protocol.html).
+2. OpenJDK, [`ObjectInputStream.readArray`](https://github.com/openjdk/jdk21u/blob/master/src/java.base/share/classes/java/io/ObjectInputStream.java#L2134-L2175).
+3. ["Java Deserialization DoS - payloads"](https://topolik-at-work.blogspot.com/2016/04/java-deserialization-dos-payloads.html), 2016.
+4. OWASP Community, ["Deserialization of untrusted data"](https://community.owasp.org/vulnerabilities/Deserialization_of_untrusted_data).
+5. Java Language Specification, ["Chapter 10. Arrays"](https://docs.oracle.com/javase/specs/jls/se21/html/jls-10.html).
