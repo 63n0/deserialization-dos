@@ -3,7 +3,7 @@ title: Pre-Allocation on Java
 linkTitle: Java
 ---
 
-This page covers what Pre-Allocation on Java owes to the runtime alone. The serializer page covers when Java serialization allocates an array from a stream and how to limit that allocation:
+Java's language-level array lengths and virtual-machine allocation limits don't depend on a serializer. Serializer-specific behavior is described under [Pre-Allocation on Java with jdk](jdk.md):
 
 - [`jdk`](jdk.md) (`java/jdk/pre-allocation`)
 
@@ -13,15 +13,15 @@ Java arrays have a length represented as an `int`, and the language's theoretica
 
 A multi-dimensional Java array is an array whose elements can refer to other arrays. Each inner array is a separate object with its own length and allocation. Total memory depends on the number of arrays, their element types, and their lengths, not only on the outermost length [[1]](#references).
 
-`Integer.MAX_VALUE - 8` is a soft upper bound used by OpenJDK array-growth calculations, not a universal HotSpot allocation limit. OpenJDK documents that the actual implementation limit can depend on virtual-machine characteristics such as the array header [[2]](#references). The [jdk page](jdk.md#observed-results) records the behavior measured near `Integer.MAX_VALUE` on one HotSpot build.
+`Integer.MAX_VALUE - 8` is a soft upper bound used by OpenJDK array-growth calculations, not a universal HotSpot allocation limit. OpenJDK documents that the actual implementation limit can depend on virtual-machine characteristics such as the array header [[2]](#references). Results measured near `Integer.MAX_VALUE` on one HotSpot build appear in [Pre-Allocation on Java with jdk](jdk.md#observed-results).
 
 ## Mitigation
 
-A process memory boundary concerns the Java runtime and applies to every serializer. The measure below contains memory use when an input passes the serializer's array-length check.
+A process memory limit applies across Java serializers. It contains memory use when an input passes the serializer's array-length check.
 
 ### Limiting memory
 
-**Limiting memory** with a bounded child-process heap contains allocations that pass the filter. The `-Xmx` option limits Java heap use, and the process can be discarded after an `OutOfMemoryError`. A heap limit doesn't impose a per-array length bound, so use the serializer's array-length filter as well.
+**Limiting memory** with a bounded child-process heap contains allocations that pass the filter. The `-Xmx` option limits Java heap use, and the process can be discarded after an `OutOfMemoryError`. A heap limit doesn't impose a per-array length bound. The serializer's array-length filter is needed as well.
 
 ## References
 

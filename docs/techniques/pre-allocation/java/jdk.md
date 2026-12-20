@@ -5,26 +5,26 @@ linkTitle: jdk
 
 Identifier: `java/jdk/pre-allocation`
 
-This page realizes Pre-Allocation with `jdk`, the serializer built into Java (`java.io.ObjectInputStream`). Java array lengths and the virtual machine's allocation limits are described in [Pre-Allocation on Java](README.md).
+`jdk`, the Java built-in serializer (`java.io.ObjectInputStream`), allocates arrays from lengths in the serialization stream. Java array lengths and virtual-machine allocation limits are described in [Pre-Allocation on Java](README.md).
 
 ## Realization
 
 The Java serialization stream represents an array with its class descriptor, element count, and element values [[2]](#references). `ObjectInputStream` reads the descriptor and count, allocates the array, and then reads the elements [[1]](#references). If input ends after a large count, the allocation attempt happens before the missing elements cause an end-of-stream failure.
 
-The dsdos generator's single-array form serializes an empty `byte[]`, replaces its length with the requested value, and leaves the stream without elements. Its `count > 1` form serializes an `Object[]` containing the `byte[]` values. The object array and each child array are allocated as their records are read [[1]](#references) [[2]](#references). The complete child contents are present in this form, so its stream size grows with the total byte-array lengths.
+The stream can contain a direct `byte[]` with a large declared length and no element data. It can also contain an `Object[]` whose `byte[]` elements include all their element data. The object array and each child array are allocated as their records are read [[1]](#references) [[2]](#references). The stream containing several arrays includes every child array's contents, so its size grows with the total byte-array lengths.
 
-Arrays nested inside other arrays follow the same allocation order: the outer array is allocated first, and each inner array is allocated when the stream reaches its element [[1]](#references) [[2]](#references). The technique's [nested-array topic](../README.md#nested-arrays) covers deeper graphs as an advanced case.
+For nested arrays, the outer array is allocated first, and each inner array is allocated when the stream reaches its element [[1]](#references) [[2]](#references). Deeper graphs combine these allocations across levels, as described under [Nested arrays](../README.md#nested-arrays).
 
 ## Reproduction
 
-dsdos generates the single-array stream and tests it in a child JVM. The first command declares a 64 MiB array but gives the stream no element data; the small heap makes the allocation failure observable. The second command deserializes two fully represented 12 MiB arrays under a 20 MiB heap:
+[dsdos](../../../../tools/java/README.md) generates the single-array stream and tests it in a child JVM. The first command declares a 64 MiB array but gives the stream no element data; the small heap makes the allocation failure observable. The second command deserializes two complete 12 MiB arrays under a 20 MiB heap:
 
 ```bash
 ./dsdos java test java/jdk/pre-allocation --param declared-length=67108864 --memory 32m
 ./dsdos java test java/jdk/pre-allocation --param count=2 --param declared-length=12582912 --memory 20m
 ```
 
-`count` is the number of child `byte[]` values. A count of 1 writes a direct array with the declared length and no contents. A count greater than 1 writes an `Object[]` root and complete child arrays. The tool limits the total child-array data to 32 MiB. The parameters are listed under [Pre-Allocation in dsdos for Java](../../../../tools/java/README.md#parameters-of-javajdkpre-allocation).
+`count` is the number of `byte[]` arrays written. With a count of 1, the stream contains the array directly; with a count greater than 1, it contains an `Object[]` root and complete child arrays. The tool limits the total child-array data to 32 MiB. The [Java dsdos Pre-Allocation parameters](../../../../tools/java/README.md#parameters-of-javajdkpre-allocation) are documented separately.
 
 ## Impact
 
@@ -54,7 +54,7 @@ The last two requests passed HotSpot's array-size check but couldn't be allocate
 
 ## Mitigation
 
-This section covers measures that concern `jdk`. Java-level measures are summarized in [Pre-Allocation on Java](README.md#mitigation).
+This section covers measures that concern `jdk`. Java-level measures are summarized in [Pre-Allocation on Java](README.md#mitigation). The table lists each measure, where it applies, and how it applies to `jdk`.
 
 | Measure | Where it applies | With `jdk` |
 |---|---|---|
@@ -70,21 +70,21 @@ Avoiding `ObjectInputStream` for untrusted input prevents stream-controlled arra
 
 ### Rejecting oversized arrays
 
-`ObjectInputFilter` can inspect the array class and length before the array is allocated [[1]](#references) [[3]](#references). A filter configured with `maxarray=1048576`, for example, rejects a direct array longer than 1,048,576 elements [[3]](#references) [[4]](#references). Set the limit to the largest array the entry point needs.
+`ObjectInputFilter` can inspect the array class and length before the array is allocated [[1]](#references) [[3]](#references). A filter configured with `maxarray=1048576`, for example, rejects a direct array longer than 1,048,576 elements [[3]](#references) [[4]](#references). The limit needs to match the largest array the entry point needs.
 
-A per-array limit doesn't cap memory used by many accepted arrays. Combine it with limits on references and stream bytes, and choose those limits from the largest legitimate input for the entry point. The `ObjectInputFilter` API was added in Java 9; its pattern filter accepts `maxarray`, `maxrefs`, and `maxbytes` limits. Oracle added serialization filter configuration to JDK 8 update 121 through the `jdk.serialFilter` property [[3]](#references) [[4]](#references) [[5]](#references).
+A per-array limit doesn't cap memory used by many accepted arrays. It needs to be combined with limits on internal references and stream bytes; those limits need to reflect the largest legitimate input for the entry point. The `ObjectInputFilter` API was added in Java 9; its pattern filter accepts `maxarray`, `maxrefs`, and `maxbytes` limits. Oracle added serialization filter configuration to JDK 8 update 121 through the `jdk.serialFilter` property [[3]](#references) [[4]](#references) [[5]](#references).
 
 `maxbytes` measures bytes read from the stream, not the requested memory size. It doesn't express a per-array allocation bound and shouldn't replace `maxarray`.
 
 ### Limiting the object graph and stream
 
-The pattern options `maxrefs` and `maxbytes` constrain the number of object references and bytes read. They can reduce how many arrays a stream reaches, but a small array descriptor can request a large allocation before element bytes are read. Keep `maxarray` as the direct length check.
+The pattern options `maxrefs` and `maxbytes` constrain the number of internal references and bytes read [[4]](#references). They can reduce how many arrays a stream reaches, but the deserializer can request memory for a large array after reading its descriptor and length, before it reads element bytes. A direct length check with `maxarray` is needed as well.
 
 ### Measures outside `jdk`
 
 **[Limiting memory](README.md#limiting-memory)** bounds the heap of a child JVM with `-Xmx`. The Java-level measure and its limits are described in [Pre-Allocation on Java](README.md#mitigation).
 
-**[Limiting the rate of requests](../README.md#limiting-the-rate-of-requests)** reduces repeated array-allocation attempts. It doesn't constrain the memory requested by one accepted stream, so pair it with `maxarray` and a process memory limit.
+**[Limiting the rate of requests](../README.md#limiting-the-rate-of-requests)** reduces repeated array-allocation attempts. Rate limits don't constrain the memory requested by one accepted stream, so they need to be paired with `maxarray` and a process memory limit.
 
 ## References
 
@@ -99,4 +99,4 @@ The pattern options `maxrefs` and `maxbytes` constrain the number of object refe
 
 ## Appendix: Historical ObjectInputStream heap reports
 
-The 2016 blog post and its linked project describe heap-exhaustion reports involving nested `Object[]`, nested `ArrayList` and `HashMap`, and an `ObjectInputStream.readProxyDesc` path [[7]](#references) [[8]](#references). These are historical reports with different payload shapes from the direct array streams measured on OpenJDK 21 in the preceding results; this page doesn't present them as current JDK behavior.
+The 2016 blog post and its linked project describe heap-exhaustion reports involving nested `Object[]`, nested `ArrayList` and `HashMap`, and an `ObjectInputStream.readProxyDesc` path [[7]](#references) [[8]](#references). These historical reports use payload shapes different from the direct array streams measured on OpenJDK 21; they don't describe current `jdk` behavior.
