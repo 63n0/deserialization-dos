@@ -2,7 +2,7 @@
 title: Deserialization DoS
 ---
 
-> **AI usage:** This documentation is written with AI assistance. Please report anything wrong through an [issue](https://github.com/63n0/Deserialization-DoS/issues).
+> **AI usage:** This documentation is written with AI assistance. Please report anything wrong through an [issue](https://github.com/63n0/deserialization-dos/issues).
 
 Denial of service through deserialization: CPU, memory, and stack exhaustion that happens while native serialization mechanisms and object-graph serialization libraries reconstruct untrusted input.
 
