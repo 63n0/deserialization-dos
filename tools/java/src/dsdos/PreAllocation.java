@@ -13,10 +13,12 @@ import java.util.Map;
  * no element bytes after it. With multiple arrays, an Object[] root contains complete byte[] values
  * so that the reader reaches each allocation in turn.
  *
- * @see <a href="https://docs.oracle.com/en/java/javase/21/docs/specs/serialization/input.html">
- *      Java Object Serialization Specification: Object Input Classes</a>
+ * @see <a href="https://github.com/openjdk/jdk21u/blob/master/src/java.base/share/classes/java/io/ObjectInputStream.java#L2134-L2175">
+ *      OpenJDK ObjectInputStream.readArray implementation</a>
+ * @see <a href="https://docs.oracle.com/en/java/javase/21/docs/specs/serialization/protocol.html">
+ *      Java Object Serialization Stream Protocol</a>
  * @see <a href="https://topolik-at-work.blogspot.com/2016/04/java-deserialization-dos-payloads.html">
- *      Tomáš Polešovský, Java deserialization DoS payloads</a>
+ *      Java Deserialization DoS - payloads blog post</a>
  */
 final class PreAllocation implements Technique {
     private static final long MAX_MULTIPLE_BYTES = 32L * 1024L * 1024L;

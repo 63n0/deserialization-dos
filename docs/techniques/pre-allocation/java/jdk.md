@@ -11,9 +11,9 @@ This page realizes Pre-Allocation with `jdk`, the serializer built into Java (`j
 
 The Java serialization stream represents an array with its class descriptor, element count, and element values [[2]](#references). `ObjectInputStream` reads the descriptor and count, allocates the array, and then reads the elements [[1]](#references). If input ends after a large count, the allocation attempt happens before the missing elements cause an end-of-stream failure.
 
-The dsdos generator's single-array form serializes an empty `byte[]`, replaces its length with the requested value, and leaves the stream without elements. Its `count > 1` form serializes an `Object[]` containing the `byte[]` values. The object array and each child array are allocated as their records are read. The complete child contents are present in this form, so its stream size grows with the total byte-array lengths.
+The dsdos generator's single-array form serializes an empty `byte[]`, replaces its length with the requested value, and leaves the stream without elements. Its `count > 1` form serializes an `Object[]` containing the `byte[]` values. The object array and each child array are allocated as their records are read [[1]](#references) [[2]](#references). The complete child contents are present in this form, so its stream size grows with the total byte-array lengths.
 
-Arrays nested inside other arrays follow the same allocation order: the outer array is allocated first, and each inner array is allocated when the stream reaches its element. The technique's [nested-array topic](../README.md#nested-arrays) covers deeper graphs as an advanced case.
+Arrays nested inside other arrays follow the same allocation order: the outer array is allocated first, and each inner array is allocated when the stream reaches its element [[1]](#references) [[2]](#references). The technique's [nested-array topic](../README.md#nested-arrays) covers deeper graphs as an advanced case.
 
 ## Reproduction
 
@@ -28,7 +28,7 @@ dsdos generates the single-array stream and tests it in a child JVM. The first c
 
 ## Impact
 
-A single truncated stream can make `ObjectInputStream` request a large heap allocation before it fails while reading the elements. Several arrays can use more heap together, but the stream must include their contents so the reader can reach them.
+A single truncated stream can make `ObjectInputStream` request a large heap allocation before it fails while reading the elements [[1]](#references). Several arrays can use more heap together, but the stream must include their contents so the reader can reach them.
 
 ### Observed results
 
@@ -50,7 +50,7 @@ HotSpot also rejects some array lengths near `Integer.MAX_VALUE` before checking
 | 2,147,483,645 (`Integer.MAX_VALUE - 2`) | `OutOfMemoryError: Java heap space` |
 | 2,147,483,639 (`Integer.MAX_VALUE - 8`) | `OutOfMemoryError: Java heap space` |
 
-The last two requests passed HotSpot's array-size check but could not be allocated with a 32 MiB heap. This result doesn't show that either array would fit in a larger heap. OpenJDK's `SOFT_MAX_ARRAY_LENGTH` is `Integer.MAX_VALUE - 8`, but the source describes it as a conservative soft limit for array growth, not the virtual machine's exact size limit [[5]](#references).
+The last two requests passed HotSpot's array-size check but could not be allocated with a 32 MiB heap. This result doesn't show that either array would fit in a larger heap. OpenJDK's `SOFT_MAX_ARRAY_LENGTH` is `Integer.MAX_VALUE - 8`, but the source describes it as a conservative soft limit for array growth, not the virtual machine's exact size limit [[6]](#references).
 
 ## Mitigation
 
@@ -70,9 +70,9 @@ Avoiding `ObjectInputStream` for untrusted input prevents stream-controlled arra
 
 ### Rejecting oversized arrays
 
-`ObjectInputFilter` can inspect the array class and length before the array is allocated. A filter configured with `maxarray=1048576`, for example, rejects a direct array longer than 1,048,576 elements [[3]](#references) [[4]](#references). Set the limit to the largest array the entry point needs.
+`ObjectInputFilter` can inspect the array class and length before the array is allocated [[1]](#references) [[3]](#references). A filter configured with `maxarray=1048576`, for example, rejects a direct array longer than 1,048,576 elements [[3]](#references) [[4]](#references). Set the limit to the largest array the entry point needs.
 
-A per-array limit doesn't cap memory used by many accepted arrays. Combine it with limits on references and stream bytes, and choose those limits from the largest legitimate input for the entry point. The pattern limits are available through JEP 290 on Java 9 and later and were backported to Java 8 update 121 [[3]](#references) [[4]](#references).
+A per-array limit doesn't cap memory used by many accepted arrays. Combine it with limits on references and stream bytes, and choose those limits from the largest legitimate input for the entry point. The `ObjectInputFilter` API was added in Java 9; its pattern filter accepts `maxarray`, `maxrefs`, and `maxbytes` limits. Oracle added serialization filter configuration to JDK 8 update 121 through the `jdk.serialFilter` property [[3]](#references) [[4]](#references) [[5]](#references).
 
 `maxbytes` measures bytes read from the stream, not the requested memory size. It doesn't express a per-array allocation bound and shouldn't replace `maxarray`.
 
@@ -88,14 +88,15 @@ The pattern options `maxrefs` and `maxbytes` constrain the number of object refe
 
 ## References
 
-1. Java Object Serialization Specification, ["3. Object Input Classes"](https://docs.oracle.com/en/java/javase/21/docs/specs/serialization/input.html).
+1. OpenJDK, [`ObjectInputStream.readArray`](https://github.com/openjdk/jdk21u/blob/master/src/java.base/share/classes/java/io/ObjectInputStream.java#L2134-L2175).
 2. Java Object Serialization Specification, ["6. Object Serialization Stream Protocol"](https://docs.oracle.com/en/java/javase/21/docs/specs/serialization/protocol.html).
-3. JEP 290, ["Filter Incoming Serialization Data"](https://openjdk.org/jeps/290).
-4. Java SE 21 API, [`ObjectInputFilter`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/io/ObjectInputFilter.html).
-5. OpenJDK, [`jdk.internal.util.ArraysSupport`](https://github.com/openjdk/jdk21u/blob/master/src/java.base/share/classes/jdk/internal/util/ArraysSupport.java).
-6. Tomáš Polešovský, ["Java deserialization DoS payloads"](https://topolik-at-work.blogspot.com/2016/04/java-deserialization-dos-payloads.html), 2016.
-7. Tomáš Polešovský, [`ois-dos`](https://github.com/topolik/ois-dos), historical Java serialization DoS proof of concept.
+3. Java SE 21 API, [`ObjectInputFilter`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/io/ObjectInputFilter.html).
+4. Java SE 21 API, [`ObjectInputFilter.Config`](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/io/ObjectInputFilter.Config.html).
+5. Oracle, ["Java SE Development Kit 8, Update 121 Release Notes: Serialization Filter Configuration"](https://www.oracle.com/java/technologies/javase/8u121-relnotes.html).
+6. OpenJDK, [`jdk.internal.util.ArraysSupport`](https://github.com/openjdk/jdk21u/blob/master/src/java.base/share/classes/jdk/internal/util/ArraysSupport.java).
+7. ["Java Deserialization DoS - payloads"](https://topolik-at-work.blogspot.com/2016/04/java-deserialization-dos-payloads.html), 2016.
+8. [`ois-dos`](https://github.com/topolik/ois-dos), historical Java serialization DoS proof of concept.
 
 ## Appendix: Historical ObjectInputStream heap reports
 
-Topolik's 2016 article and its related project also describe heap-exhaustion payloads involving `ObjectInputStream` internals, nested `Object[]`, and collection capacity restoration [[6]](#references) [[7]](#references). Those historical cases are separate from the direct-array stream behavior measured on OpenJDK 21 above, so this page doesn't treat them as current behavior of the JDK serializer.
+The 2016 blog post and its linked project describe heap-exhaustion reports involving nested `Object[]`, nested `ArrayList` and `HashMap`, and an `ObjectInputStream.readProxyDesc` path [[7]](#references) [[8]](#references). These are historical reports with different payload shapes from the direct array streams measured on OpenJDK 21 above; this page doesn't present them as current JDK behavior.
