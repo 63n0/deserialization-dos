@@ -158,7 +158,7 @@
           ]
         },
         {
-          "pattern": "(?:再帰|循環)[はがも](?![らつ])|(?<=^|[。、])増幅[はが]|(?<!ハッシュ)計算[はがも]",
+          "pattern": "(?:再帰|循環)[はがも](?![らつ])|(?<=^|[。、])増幅[はが]|(?:この|その)増幅[はが]|(?<!ハッシュ)計算[はがも]",
           "message": "抽象名詞を単体で主語にせず、再帰呼び出し、ハッシュ計算のような処理か、メソッドや処理系のような主体を主語にしてください (スタイルガイドの Japanese writing を参照)。",
           "paths": [
             "docs/techniques/turtles/",
@@ -384,6 +384,14 @@
         {
           "pattern": "〜",
           "message": "範囲を表すには U+301C (〜) ではなく U+FF5E (～) を使ってください (スタイルガイドの Japanese writing を参照)。",
+          "paths": [
+            "docs/techniques/turtles/",
+            "docs/techniques/pufferfish/"
+          ]
+        },
+        {
+          "pattern": "現在|最新|今のところ|間もなく|そのうち",
+          "message": "文章を古くする語なので、バージョンを名前で書くか語を落としてください。実行時の状態 (現在のスレッドなど) を指す場合は言い換えてください (スタイルガイドの Japanese writing を参照)。",
           "paths": [
             "docs/techniques/turtles/",
             "docs/techniques/pufferfish/"
