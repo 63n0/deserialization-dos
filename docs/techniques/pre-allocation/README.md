@@ -5,13 +5,13 @@ weight: 30
 
 ## Summary
 
-Pre-Allocation is a technique that makes a deserializer allocate an array from a length in the input before it has read the array's elements. A short or incomplete stream can therefore request a large allocation and exhaust heap memory [[1]](#references) [[2]](#references).
+Pre-Allocation makes a deserializer reserve an array using a length from the input before reading its elements. A short or incomplete stream can still request a large array and exhaust heap memory [[1]](#references) [[2]](#references).
 
 ## Mechanism
 
 The stream supplies an element count, and the deserializer allocates the array before it reads the elements. If the stream ends after the count, the allocation still happens; the later read fails only after memory for the array has been requested [[1]](#references).
 
-A single array can make the allocation much larger than the bytes needed to reach its length field. For multiple arrays, each array length can cause a separate allocation as the deserializer reads the containing object graph. The stream must still carry enough data to reach each later array, so multiple arrays don't necessarily have the compact input size of one incomplete array [[2]](#references) [[3]](#references).
+A single array can make the memory request much larger than the bytes needed to reach its length field. If a stream contains several arrays, the deserializer can request a separate allocation for each as it reads the object graph. The stream still needs enough data to reach later arrays, so it may need more bytes than a truncated stream with one array [[2]](#references) [[3]](#references).
 
 ### Nested arrays
 
@@ -27,7 +27,7 @@ The input must control an array length, and the deserializer must act on that le
 
 ## Impact
 
-The deserializer can exhaust the heap with a stream that is small compared with the requested array. A single request can make an application slow or unavailable when the resulting allocation leaves too little heap for the rest of the process. Multiple arrays can add their allocations while the deserialized graph retains them.
+The deserializer can exhaust the heap with a stream that is small compared with the requested array. A single request can make an application slow or unavailable when the allocation leaves too little heap for the rest of the process. Several arrays can add to the total while the deserialized graph retains them.
 
 ## Detection
 
@@ -35,13 +35,15 @@ Check whether an input path reaches a deserializer that reconstructs arrays from
 
 ## Mitigation
 
+Mitigations can reject oversized arrays, limit how many arrays the input can reach, or contain memory use.
+
 ### Not deserializing untrusted data
 
 Avoiding native object deserialization for untrusted input removes this attack path. If an application must accept such input, the remaining measures need limits that run before array allocation.
 
 ### Rejecting oversized arrays
 
-A deserialization filter or equivalent pre-allocation check can reject an array whose declared length exceeds the application's needs. A per-array limit stops a single oversized array, but multiple arrays can still use substantial memory when the operation permits many arrays.
+A deserialization filter or a check before allocation can reject an array whose declared length exceeds the application's needs. A per-array limit stops one oversized array. If an operation accepts many arrays, their combined size can still exhaust memory.
 
 ### Limiting the object graph and stream
 

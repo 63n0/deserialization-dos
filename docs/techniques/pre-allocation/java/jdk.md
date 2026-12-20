@@ -9,9 +9,9 @@ This page realizes Pre-Allocation with `jdk`, the serializer built into Java (`j
 
 ## Realization
 
-The Java serialization stream represents an array with its class descriptor, element count, and element values [[2]](#references). `ObjectInputStream` reads the descriptor and count, allocates the array, and then reads the elements [[1]](#references). An input can therefore end after a large count: the allocation is attempted before the missing elements cause an end-of-stream failure.
+The Java serialization stream represents an array with its class descriptor, element count, and element values [[2]](#references). `ObjectInputStream` reads the descriptor and count, allocates the array, and then reads the elements [[1]](#references). If input ends after a large count, the allocation attempt happens before the missing elements cause an end-of-stream failure.
 
-The dsdos generator's single-array form serializes an empty `byte[]`, replaces its length with the requested value, and leaves the stream without elements. Its multiple-array form serializes an `Object[]` containing multiple `byte[]` values. The object array and each child array are allocated as their records are read. The complete child contents are present in this form, so its stream size grows with the total byte-array lengths.
+The dsdos generator's single-array form serializes an empty `byte[]`, replaces its length with the requested value, and leaves the stream without elements. Its `count > 1` form serializes an `Object[]` containing the `byte[]` values. The object array and each child array are allocated as their records are read. The complete child contents are present in this form, so its stream size grows with the total byte-array lengths.
 
 Arrays nested inside other arrays follow the same allocation order: the outer array is allocated first, and each inner array is allocated when the stream reaches its element. The technique's [nested-array topic](../README.md#nested-arrays) covers deeper graphs as an advanced case.
 
@@ -28,7 +28,7 @@ dsdos generates the single-array stream and tests it in a child JVM. The first c
 
 ## Impact
 
-A single truncated stream can make `ObjectInputStream` request a large heap allocation before it fails while reading the elements. Multiple arrays can use more heap together, although a valid stream that reaches them must include their contents.
+A single truncated stream can make `ObjectInputStream` request a large heap allocation before it fails while reading the elements. Several arrays can use more heap together, but the stream must include their contents so the reader can reach them.
 
 ### Observed results
 
@@ -50,7 +50,7 @@ HotSpot also rejects some array lengths near `Integer.MAX_VALUE` before checking
 | 2,147,483,645 (`Integer.MAX_VALUE - 2`) | `OutOfMemoryError: Java heap space` |
 | 2,147,483,639 (`Integer.MAX_VALUE - 8`) | `OutOfMemoryError: Java heap space` |
 
-The last two requests passed HotSpot's array-size check but could not be allocated with a 32 MiB heap. This result doesn't show that either array would fit in a larger heap. OpenJDK's `SOFT_MAX_ARRAY_LENGTH` is `Integer.MAX_VALUE - 8`, but the source describes it as a conservative soft limit for array growth, not the virtual machine's exact maximum [[5]](#references).
+The last two requests passed HotSpot's array-size check but could not be allocated with a 32 MiB heap. This result doesn't show that either array would fit in a larger heap. OpenJDK's `SOFT_MAX_ARRAY_LENGTH` is `Integer.MAX_VALUE - 8`, but the source describes it as a conservative soft limit for array growth, not the virtual machine's exact size limit [[5]](#references).
 
 ## Mitigation
 
@@ -72,7 +72,7 @@ Avoiding `ObjectInputStream` for untrusted input prevents stream-controlled arra
 
 `ObjectInputFilter` can inspect the array class and length before the array is allocated. A filter configured with `maxarray=1048576`, for example, rejects a direct array longer than 1,048,576 elements [[3]](#references) [[4]](#references). Set the limit to the largest array the entry point needs.
 
-A per-array maximum doesn't limit the sum of many accepted arrays. Combine it with limits on references and stream bytes, and choose those limits from the largest legitimate input for the entry point. The pattern limits are available through JEP 290 on Java 9 and later and were backported to Java 8 update 121 [[3]](#references) [[4]](#references).
+A per-array limit doesn't cap memory used by many accepted arrays. Combine it with limits on references and stream bytes, and choose those limits from the largest legitimate input for the entry point. The pattern limits are available through JEP 290 on Java 9 and later and were backported to Java 8 update 121 [[3]](#references) [[4]](#references).
 
 `maxbytes` measures bytes read from the stream, not the requested memory size. It doesn't express a per-array allocation bound and shouldn't replace `maxarray`.
 
