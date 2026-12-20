@@ -153,147 +153,168 @@
           "pattern": "それ(?!ぞれ)|その(?!まま|後)|このため",
           "message": "指示語で前の文の内容を受けず、指すものの名詞を繰り返してください。「そのまま」「その後」は使えます (スタイルガイドの Japanese writing を参照)。",
           "paths": [
-            "docs/techniques/turtles/"
+            "docs/techniques/turtles/",
+            "docs/techniques/pufferfish/"
           ]
         },
         {
           "pattern": "(?:再帰|循環)[はがも](?![らつ])|(?<=^|[。、])増幅[はが]|(?<!ハッシュ)計算[はがも]",
           "message": "抽象名詞を単体で主語にせず、再帰呼び出し、ハッシュ計算のような処理か、メソッドや処理系のような主体を主語にしてください (スタイルガイドの Japanese writing を参照)。",
           "paths": [
-            "docs/techniques/turtles/"
+            "docs/techniques/turtles/",
+            "docs/techniques/pufferfish/"
           ]
         },
         {
           "pattern": "(?:自分)?自身を含|を含む(?:コレクション|List|Set|Map)|が含む",
           "message": "グラフでは「含む」ではなく「参照する」と書いてください (スタイルガイドの Japanese writing を参照)。",
           "paths": [
-            "docs/techniques/turtles/"
+            "docs/techniques/turtles/",
+            "docs/techniques/pufferfish/"
           ]
         },
         {
           "pattern": "循環のコレクション",
           "message": "「循環経路上のコレクション」か「循環を作るコレクション」と書いてください (スタイルガイドの Japanese writing を参照)。",
           "paths": [
-            "docs/techniques/turtles/"
+            "docs/techniques/turtles/",
+            "docs/techniques/pufferfish/"
           ]
         },
         {
           "pattern": "ハッシュ値の計算",
           "message": "「ハッシュ計算」と書いてください (スタイルガイドの Japanese writing を参照)。",
           "paths": [
-            "docs/techniques/turtles/"
+            "docs/techniques/turtles/",
+            "docs/techniques/pufferfish/"
           ]
         },
         {
           "pattern": "文字列への変換|文字列に変換",
           "message": "「文字列化」と書いてください (スタイルガイドの Japanese writing を参照)。",
           "paths": [
-            "docs/techniques/turtles/"
+            "docs/techniques/turtles/",
+            "docs/techniques/pufferfish/"
           ]
         },
         {
           "pattern": "(?<!発生|[資電起根財水語光震音])源",
           "message": "「発生源」のように書いてください (スタイルガイドの Japanese writing を参照)。",
           "paths": [
-            "docs/techniques/turtles/"
+            "docs/techniques/turtles/",
+            "docs/techniques/pufferfish/"
           ]
         },
         {
           "pattern": "スタックの上限|段数",
           "message": "「スタック上限」「再帰の深さ」と書いてください (スタイルガイドの Japanese writing を参照)。",
           "paths": [
-            "docs/techniques/turtles/"
+            "docs/techniques/turtles/",
+            "docs/techniques/pufferfish/"
           ]
         },
         {
           "pattern": "長い\\s?(?:List|Set|Map|コレクション|リスト)",
           "message": "コレクションは「要素数の多い」で書いてください (スタイルガイドの Japanese writing を参照)。",
           "paths": [
-            "docs/techniques/turtles/"
+            "docs/techniques/turtles/",
+            "docs/techniques/pufferfish/"
           ]
         },
         {
           "pattern": "[た溜]め込",
           "message": "「保持し続ける」「解放せずに確保する」と書いてください (スタイルガイドの Japanese writing を参照)。",
           "paths": [
-            "docs/techniques/turtles/"
+            "docs/techniques/turtles/",
+            "docs/techniques/pufferfish/"
           ]
         },
         {
           "pattern": "中身",
           "message": "「要素」「フィールド」のように具体的に書いてください (スタイルガイドの Japanese writing を参照)。",
           "paths": [
-            "docs/techniques/turtles/"
+            "docs/techniques/turtles/",
+            "docs/techniques/pufferfish/"
           ]
         },
         {
           "pattern": "メモリ(?:が尽き|を使い切)",
           "message": "スタックもメモリなので、「ヒープが尽きる」のように、どのメモリかを書いてください (スタイルガイドの Japanese writing を参照)。",
           "paths": [
-            "docs/techniques/turtles/"
+            "docs/techniques/turtles/",
+            "docs/techniques/pufferfish/"
           ]
         },
         {
           "pattern": "と同じです|同じ点|同じ再現|前者|後者",
           "message": "「同じです」「前者／後者」も前の内容を指す指示語です。何と同じか、何を指すかを名前で書いてください (スタイルガイドの Japanese writing を参照)。",
           "paths": [
-            "docs/techniques/turtles/"
+            "docs/techniques/turtles/",
+            "docs/techniques/pufferfish/"
           ]
         },
         {
           "pattern": "[1１]段目|各段|段ごと",
           "message": "再帰呼び出しには「段」を使わず、「1回目」「再帰呼び出しのたびに」と書いてください。段はグラフの入れ子に使います (スタイルガイドの Japanese writing を参照)。",
           "paths": [
-            "docs/techniques/turtles/"
+            "docs/techniques/turtles/",
+            "docs/techniques/pufferfish/"
           ]
         },
         {
           "pattern": "要素に持",
           "message": "「要素に持つ」ではなく「参照する」、要素であることを示す場合は「要素として参照する」と書いてください (スタイルガイドの Japanese writing を参照)。",
           "paths": [
-            "docs/techniques/turtles/"
+            "docs/techniques/turtles/",
+            "docs/techniques/pufferfish/"
           ]
         },
         {
           "pattern": "スタックのフレーム|スタックの大きさが固定",
           "message": "「スタックフレーム」「スタック上限のある処理系」と書いてください (スタイルガイドの Japanese writing を参照)。",
           "paths": [
-            "docs/techniques/turtles/"
+            "docs/techniques/turtles/",
+            "docs/techniques/pufferfish/"
           ]
         },
         {
           "pattern": "[0-9](?: | )?(?:[KMG]i?B|B|ms|s)(?: [、。]|[ぁ-んァ-ヶ一-龠])",
           "message": "単位記号は、後ろの日本語とも空白で区切り、「、」「。」の前には空白を置かないでください (スタイルガイドの Japanese writing を参照)。",
           "paths": [
-            "docs/techniques/turtles/"
+            "docs/techniques/turtles/",
+            "docs/techniques/pufferfish/"
           ]
         },
         {
           "pattern": "増幅したペイロード|^増幅した$",
           "message": "ペイロードは増幅しません。「増幅を使うペイロード」と書いてください (スタイルガイドの Japanese writing を参照)。",
           "paths": [
-            "docs/techniques/turtles/"
+            "docs/techniques/turtles/",
+            "docs/techniques/pufferfish/"
           ]
         },
         {
           "pattern": "(?<!グラフの|入れ子の|スタックの|再帰の)深さの制限",
           "message": "何の深さかを書いてください (グラフの深さの制限、入れ子の深さの制限) (スタイルガイドの Japanese writing を参照)。",
           "paths": [
-            "docs/techniques/turtles/"
+            "docs/techniques/turtles/",
+            "docs/techniques/pufferfish/"
           ]
         },
         {
           "pattern": "重い|重く",
           "message": "多義的な日常語の「重い」ではなく、「高負荷」「処理量が多い」「時間が掛かる」と書いてください。増幅に使う部分は「増幅対象の部分グラフ」です (スタイルガイドの Japanese writing を参照)。",
           "paths": [
-            "docs/techniques/turtles/"
+            "docs/techniques/turtles/",
+            "docs/techniques/pufferfish/"
           ]
         },
         {
           "pattern": "(?:[0-9０-９]|数[十百千]?)\\s*(?:バイト|キロバイト|メガバイト|ギガバイト|ミリ秒|マイクロ秒|秒)|数[十百千]?\\s*(?:[KMG]i?B|B|ms|s)(?![A-Za-z])",
           "message": "単位は記号 (B、KB、KiB、ms、s) で書き、根拠のない量 (数 KB など) ではなく、測った値と比較の基準を書いてください (スタイルガイドの Japanese writing を参照)。",
           "paths": [
-            "docs/techniques/turtles/"
+            "docs/techniques/turtles/",
+            "docs/techniques/pufferfish/"
           ]
         },
         {
@@ -304,28 +325,32 @@
           "pattern": "に再び達",
           "message": "処理中のオブジェクトには「再び到達する」と書いてください。「スタック上限に達する」はそのまま使えます (スタイルガイドの Japanese writing を参照)。",
           "paths": [
-            "docs/techniques/turtles/"
+            "docs/techniques/turtles/",
+            "docs/techniques/pufferfish/"
           ]
         },
         {
           "pattern": "(?<=^|。)このページでは",
           "message": "「このページでは」で文を始めず、主語を立てて書き直してください (スタイルガイドの Japanese writing を参照)。",
           "paths": [
-            "docs/techniques/turtles/"
+            "docs/techniques/turtles/",
+            "docs/techniques/pufferfish/"
           ]
         },
         {
           "pattern": "ハッシュ計算(?:を呼|する|し)",
           "message": "メソッドは「ハッシュ関数を呼び出す」と書き、「ハッシュ計算」は処理そのものを指すときだけ使ってください (スタイルガイドの Japanese writing を参照)。",
           "paths": [
-            "docs/techniques/turtles/"
+            "docs/techniques/turtles/",
+            "docs/techniques/pufferfish/"
           ]
         },
         {
           "pattern": "ページ",
           "message": "文書を「ページ」と呼ばず、タイトルで呼んでください (スタイルガイドの Japanese writing を参照)。",
           "paths": [
-            "docs/techniques/turtles/"
+            "docs/techniques/turtles/",
+            "docs/techniques/pufferfish/"
           ]
         },
         {
@@ -336,21 +361,24 @@
           "pattern": "試したところ|再現では",
           "message": "自分たちで行った検証は「検証したところ」「検証では」と書いてください (スタイルガイドの Technical content を参照)。",
           "paths": [
-            "docs/techniques/turtles/"
+            "docs/techniques/turtles/",
+            "docs/techniques/pufferfish/"
           ]
         },
         {
           "pattern": "セキュリティ例外|不正な(?:形式の)?入力の(?:エラー|例外)",
           "message": "処理系やシリアライザを決めた説明では、例外を一般語に言い換えず、SecurityException のように名前で書いてください (スタイルガイドの Japanese writing を参照)。",
           "paths": [
-            "docs/techniques/turtles/java/"
+            "docs/techniques/turtles/java/",
+            "docs/techniques/pufferfish/java/"
           ]
         },
         {
           "pattern": "(?<![出語訳])版(?!権)",
           "message": "ソフトウェアのバージョンは「版」ではなく「バージョン」と書いてください。「英語版」「日本語版」「出版」は使えます (スタイルガイドの Japanese writing を参照)。",
           "paths": [
-            "docs/techniques/turtles/"
+            "docs/techniques/turtles/",
+            "docs/techniques/pufferfish/"
           ]
         }
       ]
@@ -371,7 +399,8 @@
     "undefined-compound": {
       "severity": "warning",
       "paths": [
-        "docs/techniques/turtles/"
+        "docs/techniques/turtles/",
+        "docs/techniques/pufferfish/"
       ],
       "allow": [
         "データ交換形式",
@@ -381,12 +410,14 @@
     "sentence-hints": {
       "severity": "warning",
       "paths": [
-        "docs/techniques/turtles/"
+        "docs/techniques/turtles/",
+        "docs/techniques/pufferfish/"
       ]
     },
     "pointing-back": {
       "paths": [
-        "docs/techniques/turtles/"
+        "docs/techniques/turtles/",
+        "docs/techniques/pufferfish/"
       ]
     },
     "tool-in-reproduction": {

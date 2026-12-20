@@ -5,7 +5,7 @@ weight: 20
 
 ## Summary
 
-Pufferfish is a technique that makes a deserializer rebuild an object graph with shared references and then traverse every path of that graph with a child-recursive method that accumulates memory along each path, such as a string conversion. The result holds a copy of the text of every path, so its size, and with it the memory and the CPU time, grows exponentially with the depth of the graph, while the graph itself grows only polynomially. It shares the object graph of [SerialDOS](../serialdos/README.md) and differs in the method: SerialDOS uses a method that holds no memory after it returns, Pufferfish one that does. On Java, a payload of a few kilobytes builds a string that exhausts the heap.
+Pufferfish is a denial-of-service technique: a small deserialized payload makes the deserializer build a result that grows exponentially with the depth of the payload. The result is kept whole in memory, so deserialization exhausts the heap and the CPU time of the thread. The payload is an object graph with shared references, few in nodes but exponentially many in paths, traversed by a child-recursive method, such as a string conversion, that builds a result for every path and accumulates it. The graph itself grows only polynomially, so on Java a payload of a few kilobytes builds a string that exhausts the heap. Pufferfish shares the object graph of [SerialDOS](../serialdos/README.md) and differs in the method: SerialDOS uses one that holds no memory after it returns, Pufferfish one that does.
 
 Dietrich et al. described Pufferfish as the memory-exhausting member of the same family as SerialDOS and named the distinguishing property of its method *resource-monotonic* [[1]](#references). This page follows their abstraction.
 
