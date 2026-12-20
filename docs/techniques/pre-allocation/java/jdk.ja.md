@@ -1,7 +1,7 @@
 ---
 title: Java の jdk における Pre-Allocation
 linkTitle: jdk
-source-commit: 4d80d30f5f55
+source-commit: 47cbb29dbdcc
 ---
 
 識別子：`java/jdk/pre-allocation`
@@ -40,7 +40,7 @@ dsdos は単一配列のストリームを生成し、子 JVM でテストしま
 | 27バイトのストリーム：長さ 67,108,864 の `byte[]` 1つ、要素データなし | 32 MiB | `OutOfMemoryError: Java heap space` |
 | 長さ 12,582,912 の `byte[]` 2つを含む `Object[]` | 20 MiB | `OutOfMemoryError: Java heap space` |
 
-配列長が1,024を超えると拒否する `ObjectInputFilter` を使うと、64 MiB のストリームは `InvalidClassException: filter status: REJECTED` で拒否されました。`ObjectInputStream` が割り当てを試みる前に、フィルタが配列長を受け取ることを確認しました。
+配列長が1,024を超える場合に拒否する `ObjectInputFilter` を使いました。すると64 MiB のストリームは `InvalidClassException: filter status: REJECTED` で拒否されました。`ObjectInputStream` の割り当て前に、フィルタへ配列長が渡ることも確認しました。
 
 HotSpot は `Integer.MAX_VALUE` に近い配列長の一部を、使用可能なヒープを確認する前に拒否します。検証したビルドで `-Xmx32m` を設定した場合、`byte[]` と `Object[]` の割り当て結果は次のとおりでした。
 
@@ -51,7 +51,7 @@ HotSpot は `Integer.MAX_VALUE` に近い配列長の一部を、使用可能な
 | 2,147,483,645 (`Integer.MAX_VALUE - 2`) | `OutOfMemoryError: Java heap space` |
 | 2,147,483,639 (`Integer.MAX_VALUE - 8`) | `OutOfMemoryError: Java heap space` |
 
-最後の2つの要求はHotSpotの配列長検査を通りましたが、32 MiB のヒープでは割り当てられませんでした。ヒープ上限が大きければ割り当てに成功することを示す結果ではありません。OpenJDK の `SOFT_MAX_ARRAY_LENGTH` は `Integer.MAX_VALUE - 8` ですが、ソースでは配列拡張に使う保守的なソフト上限として説明され、仮想マシンの厳密な最大長とはされていません [[6]](#参考文献)。
+最後の2つはHotSpotの配列長検査を通りました。一方、32 MiB のヒープでは割り当てに失敗しました。この結果は、ヒープ上限を大きくすれば割り当てに成功することを示すものではありません。OpenJDK の `SOFT_MAX_ARRAY_LENGTH` は `Integer.MAX_VALUE - 8` です。ソースでは配列拡張に用いる保守的なソフト上限と説明され、仮想マシンの厳密な最大長とはされていません [[6]](#参考文献)。
 
 ## 対策
 
@@ -67,7 +67,7 @@ HotSpot は `Integer.MAX_VALUE` に近い配列長の一部を、使用可能な
 
 ### 信頼できないデータを逆直列化しない
 
-信頼できない入力に `ObjectInputStream` を使わなければ、ストリームで制御された配列長がシリアライザに届きません。クラスの許可リストだけではメモリ量を制限できません。許可した `byte[]` でも長さが大きい場合があります。
+信頼できない入力に `ObjectInputStream` を使わなければ、ストリームで制御された配列長がシリアライザに届きません。クラスの許可リストではメモリ量を制限できません。許可済みの `byte[]` でも、大きな長さを指定できます。
 
 ### 大き過ぎる配列を拒否する
 
@@ -100,4 +100,4 @@ HotSpot は `Integer.MAX_VALUE` に近い配列長の一部を、使用可能な
 
 ## 付録：ObjectInputStream の過去のヒープ枯渇報告
 
-2016年のブログ記事とリンク先のプロジェクトは、入れ子の `Object[]`、`ArrayList`、`HashMap`、`ObjectInputStream.readProxyDesc` を使うヒープ枯渇の報告を扱っています [[7]](#参考文献) [[8]](#参考文献)。過去の報告はOpenJDK 21で測定した直接配列ストリームとはペイロードの形が異なり、現在のJDKの挙動としては扱いません。
+2016年のブログ記事とリンク先のプロジェクトは、入れ子の `Object[]`、`ArrayList`、`HashMap` などによるヒープ枯渇を報告しています。また、`ObjectInputStream.readProxyDesc` の問題も扱っています [[7]](#参考文献) [[8]](#参考文献)。これらはOpenJDK 21で測定した直接配列ストリームとはペイロードの形が異なります。過去の報告を現在のJDKの挙動として扱いません。
