@@ -1,7 +1,7 @@
 ---
 title: Java における SerialDOS
 linkTitle: Java
-source-commit: 534f74190023
+source-commit: ae0a9e68a2b0
 ---
 
 このページでは、Java での SerialDOS のうち、処理系だけで決まる部分を扱います。ノードになるクラス、グラフの組み立て方、循環、シリアライザに依存しない対策です。トランポリン、ペイロードの形式、測定結果、シリアライザ固有の対策は、各シリアライザのページで扱います。
