@@ -380,6 +380,14 @@
             "docs/techniques/turtles/",
             "docs/techniques/pufferfish/"
           ]
+        },
+        {
+          "pattern": "〜",
+          "message": "範囲を表すには U+301C (〜) ではなく U+FF5E (～) を使ってください (スタイルガイドの Japanese writing を参照)。",
+          "paths": [
+            "docs/techniques/turtles/",
+            "docs/techniques/pufferfish/"
+          ]
         }
       ]
     },
