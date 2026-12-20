@@ -13,7 +13,7 @@ With `jdk`, the payload is the graph of [SerialDOS on Java](README.md#building-t
 
 The [requirements](../README.md#requirements) are met as follows:
 
-- **Many-to-many pattern**: [`ObjectOutputStream`](../../../runtimes/java/jdk.md#how-deserialization-works) writes each collection once and refers back to it afterwards, so a payload of width 2 grows by about 57 bytes per level.
+- **Many-to-many pattern**: [`ObjectOutputStream`](../../../runtimes/java/jdk.md#how-deserialization-works) writes each collection once and refers back to it afterwards, so a payload of width 2 grows by 56 bytes per level.
 - **Child-recursive method**: the `hashCode()` of the [node class](README.md#nodes).
 - **Trampoline**: the `readObject` method of a hash-based collection, which puts every element (or key) into a hash table and so calls its `hashCode()` [[5]](#references).
 
@@ -61,23 +61,23 @@ The parameters of dsdos are described in [dsdos for Java](../../../../tools/java
 
 ## Impact
 
-Deserializing the payload occupies a thread, and that thread uses a full CPU core. The CPU time grows as $w^n$ for width $w$ and depth $n$, and memory use stays flat. For any practical size, the deserialization doesn't finish.
+Deserializing the payload occupies a thread, and that thread uses a full CPU core. The CPU time grows as $w^n$ for width $w$ and depth $n$, while the payload grows only linearly with the depth. In the [observed results](#observed-results), the peak resident memory of the deserializing process stayed between 39 and 45 MiB at every depth, because the hash code computation holds no memory after it returns. With width 2, each level doubles the time: depth 30 took 46 seconds, and depth 100, a payload of 5,643 bytes, didn't finish within 120 seconds.
 
 ### Observed results
 
-All results are from `test` on OpenJDK 21.0.13 (Temurin), in a container limited to one CPU (Intel Xeon @ 2.30 GHz) and 1 GiB of memory, with a heap limit of 512 MiB. The peak resident memory of the deserializing process stayed between 39 and 45 MiB in every run. Times are measured around `readObject`, without the start of the JVM. References are the number that a serialization filter counts for `maxrefs`: objects and back-references, including those to class descriptors.
+All results are from `test` on OpenJDK 21.0.13 (Temurin), in a container limited to one CPU (Intel Xeon @ 2.30 GHz) and 1 GiB of memory, with a heap limit of 512 MiB. The peak resident memory of the deserializing process stayed between 39 and 45 MiB in every run. Times are measured around `readObject`, without the start of the JVM. To run `test` under the same limits, set `DSDOS_DOCKER_CPUS=1` and `DSDOS_DOCKER_MEMORY=1g` for `./dsdos` and keep the default `--memory 512m`; runs that take longer than the default limit of 30 seconds need `--timeout 120`. References are the number that a serialization filter counts for `maxrefs`: objects and back-references, including those to class descriptors.
 
 The original shape, `HashSet` nodes and trampoline with width 2:
 
 | depth | payload (bytes) | references | outcome | time (ms) |
 |---:|---:|---:|---|---:|
-| 20 | 1,184 | 100 | completed | 134 |
-| 22 | 1,298 | 110 | completed | 295 |
-| 24 | 1,412 | 120 | completed | 889 |
-| 26 | 1,526 | 130 | completed | 3,039 |
-| 28 | 1,640 | 140 | completed | 11,761 |
-| 30 | 1,754 | 150 | completed | 46,329 |
-| 100 | 5,744 | 500 | timeout | > 120,000 |
+| 20 | 1,163 | 100 | completed | 134 |
+| 22 | 1,275 | 110 | completed | 295 |
+| 24 | 1,387 | 120 | completed | 889 |
+| 26 | 1,499 | 130 | completed | 3,039 |
+| 28 | 1,611 | 140 | completed | 11,761 |
+| 30 | 1,723 | 150 | completed | 46,329 |
+| 100 | 5,643 | 500 | timeout | > 120,000 |
 
 Java 8u514, 11.0.33, 17.0.21 and 25.0.5 took between 2.7 and 3.1 seconds at depth 26 under the same conditions.
 
