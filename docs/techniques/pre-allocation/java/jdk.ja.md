@@ -1,7 +1,7 @@
 ---
 title: Java の jdk における Pre-Allocation
 linkTitle: jdk
-source-commit: 04ea701c3fd6
+source-commit: 08e145e8b514
 ---
 
 識別子：`java/jdk/pre-allocation`
