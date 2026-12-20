@@ -1,7 +1,7 @@
 ---
 title: Java の jdk における Pre-Allocation
 linkTitle: jdk
-source-commit: 47cbb29dbdcc
+source-commit: 341b4b333892
 ---
 
 識別子：`java/jdk/pre-allocation`
@@ -33,7 +33,7 @@ dsdos は単一配列のストリームを生成し、子 JVM でテストしま
 
 ### 観測結果
 
-次の結果は、microsandbox の Eclipse Temurin OpenJDK 21.0.13.1+2、64ビット HotSpot、512 MiB のサンドボックスメモリ上限で観測しました。各逆直列化のヒープ上限には、表に示した `-Xmx` を設定しました。
+次の結果は、Eclipse Temurin OpenJDK 21.0.13.1+2 の64ビット HotSpotを使い、環境のメモリ上限を512 MiBに設定して測定しました。逆直列化ごとのヒープ上限には、表に示した `-Xmx` を設定しました。
 
 | ストリーム | ヒープ上限 | 観測結果 |
 |---|---:|---|
