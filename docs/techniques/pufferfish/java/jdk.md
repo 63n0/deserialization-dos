@@ -19,23 +19,27 @@ The [requirements](../README.md#requirements) are met as follows:
 
 ### Trampolines
 
-A payload reaches the top node's `toString()` through a chain of classes. One class reaches `toString()` on the node; unless it reaches it on its own, a second class, whose deserialization compares two objects, calls the first. `BadAttributeValueExpException` reaches the node's `toString()` directly from its own `readObject`; the other classes reach it through an equality test that a comparing class triggers. Which classes the payload combines decides whether the computation of [SerialDOS](../../serialdos/README.md) runs first (see [Choosing the trampoline](../README.md#choosing-the-trampoline)). A `JComponent` and `BadAttributeValueExpException` never hash the node, while a colliding pair of maps hashes it, as does a lookup in `UIDefaults$TextAndMnemonicHashMap`. dsdos builds these chains of classes; [Reproduction](#reproduction) gives its commands. The classes follow the GadgetBuilder catalog of toString and equality trampolines [[5]](#references).
+`ObjectInputStream` reaches the node's `toString()` directly or through an equality test. In the common case a class that it rebuilds compares a pair of objects with `equals()`, and that `equals()`, or a lookup the class makes, calls the node's `toString()`. The comparison must reach `toString()` without first hashing the node, or a node whose `hashCode()` is child-recursive would run [SerialDOS](../../serialdos/README.md) first. The payload avoids this with a comparison that doesn't hash the node, or with a node whose `hashCode()` is the identity hash code; [Choosing the trampoline](../README.md#choosing-the-trampoline) covers the choice.
 
-The following classes reach the node's `toString()`: three compare it against another object, and `BadAttributeValueExpException` converts it directly.
+The payload combines two classes: a terminal, whose `equals()` or lookup reaches the node's `toString()`, and a comparing class, whose deserialization triggers the comparison. A direct terminal that needs no comparison would be simpler, but `jdk` has only `BadAttributeValueExpException`, and the JDK-8019292 fix limits it to Java 11 and earlier [[6]](#references). The terminals:
 
-**`BadAttributeValueExpException`** converts the node directly, with no comparing class. Its `readObject` calls `val.toString()` on a non-string `val` when no security manager is set, which reaches the top node's `toString()` without an equality test and without hashing the node, so any node works. JDK-8019292 replaced that call with a string built from the identity hash code, so it reaches `toString()` only before the change: in tests on Java 8 and 11, but not on Java 17 and later, where `val` is declared as a `String` [[6]](#references). dsdos builds the payload only where the runtime still declares `val` as `Object`, and reports a usage error otherwise.
+- **`XString`, `XStringForFSB`** (`java.xml`)\
+  Their `equals()` returns `str().equals(obj.toString())`, so comparing one against the node calls the node's `toString()` without hashing it [[3]](#references).
+- **`UIDefaults$TextAndMnemonicHashMap`**\
+  Its `get(node)` on an absent key calls the node's `toString()`, but hashes the node first [[7]](#references).
+- **`BadAttributeValueExpException`** (direct, no comparing class)\
+  Its `readObject` converts the node itself, on Java 11 and earlier [[6]](#references).
 
-**`XString`** of the `java.xml` module (`com.sun.org.apache.xpath.internal.objects.XString`) compares with `XString.equals(Object)`, which returns `str().equals(obj.toString())` and so calls the other object's `toString()` [[3]](#references).
+The comparing classes, which trigger the equality test:
 
-**`XStringForFSB`**, a subclass of `XString` in the same package, has the same `equals()` [[3]](#references). It has no constructor that takes a string, so dsdos allocates it without a constructor and sets its string-cache field directly.
+- **`JComponent`** (a `JPanel`)\
+  `ArrayTable` compares the panel's two client properties with `equals()`, without hashing them [[4]](#references).
+- **`HashMap`, `Hashtable`, `ConcurrentHashMap`**\
+  Two colliding inner maps are compared with `AbstractMap.equals`, which hashes the node first.
 
-**`UIDefaults$TextAndMnemonicHashMap`** is a map whose `get(Object)` calls `key.toString()` on a key it doesn't hold [[7]](#references). The payload makes the top node a key in a plain `HashMap` and compares that map with this one, so the lookup reaches the node's `toString()`. The lookup hashes the node, and an `ArrayDeque` node avoids SerialDOS as under a colliding pair of maps.
+The default node is an `ArrayDeque`, whose `hashCode()` is `Object`'s identity hash code, so a terminal or comparison that hashes the node adds only that one hash code. A combination that never hashes the node, such as `JComponent` with `XString`, admits any node.
 
-The classes that compare two objects call one of the preceding classes during deserialization by comparing a pair of objects with `equals()`. A comparing class is needed for every class but `BadAttributeValueExpException`.
-
-**`JComponent`** stores its client properties in a `javax.swing.ArrayTable`. Its `writeObject` and `readObject` put each key-value pair into the table, and `ArrayTable`, while it holds fewer than eight keys, compares a new key with the keys already present by `equals()` alone, without hashing them [[4]](#references). A `JPanel` thus compares its two client properties with `equals()` during deserialization, and the table computes no hash code. Any node works, except that `UIDefaults$TextAndMnemonicHashMap` hashes the node in its own lookup.
-
-**`HashMap`, `Hashtable`, and `ConcurrentHashMap`** each hold two inner `HashMap` instances whose hash codes collide, so that rebuilding the outer map compares them with `AbstractMap.equals`. Rebuilding the outer map first hashes the two inner maps, and their hash codes include the hash code of the top node, so a node whose `hashCode()` is child-recursive runs SerialDOS first. With an `ArrayDeque` node, whose `hashCode()` is the identity hash code of `Object`, hashing the top node is a single identity hash code and only the string conversion visits the graph.
+dsdos builds these chains. The GadgetBuilder catalog collects them with other `toString()` and equality trampolines [[5]](#references), and [Reproduction](#reproduction) gives the commands.
 
 ### Writing the payload
 

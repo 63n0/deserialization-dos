@@ -20,23 +20,27 @@ source-commit: 50a34d9
 
 ### トランポリン
 
-ペイロードがトップのノードの `toString()` に達する経路は、クラスの連鎖です。1つのクラスがノードの `toString()` に達します。このクラスが単独で達しない場合は、2つのオブジェクトを比較するもう1つのクラスが呼びます。`BadAttributeValueExpException` は自身の `readObject` からノードの `toString()` に直接達します。ほかのクラスは、比較するクラスが起こす等価性のテストを通じて達します。どのクラスを組み合わせるかで、[SerialDOS](../../serialdos/README.ja.md) のハッシュ計算が先に走るかどうかが決まります ([トランポリンの選び方](../README.ja.md#トランポリンの選び方)を参照)。`JComponent` と `BadAttributeValueExpException` はノードをハッシュしません。衝突する2つの Map はノードをハッシュし、`UIDefaults$TextAndMnemonicHashMap` の検索もハッシュします。[dsdos](../../../../tools/java/README.md) はクラスの連鎖を組み立てます。コマンドは[再現](#再現)にあります。これらのクラスは GadgetBuilder の toString トランポリンと等価性トランポリンのカタログに従います[[5]](#参考文献)。
+`ObjectInputStream` は、直接又は等価性のテストを通じてノードの `toString()` に達します。多くの場合、再構築されたクラスが、2つのオブジェクトを `equals()` で比較します。`equals()` か、比較の際の検索が、ノードの `toString()` を呼びます。比較するクラスは、ノードをハッシュする前に `toString()` へ達する必要があります。child-recursive な `hashCode()` のノードをハッシュすると、[SerialDOS](../../serialdos/README.ja.md) が先に走るからです。ペイロードは、ノードをハッシュしない比較か、同一性のハッシュ値を返すノードを使い、先に走る SerialDOS を避けます。どちらを選ぶかは [トランポリンの選び方](../README.ja.md#トランポリンの選び方) で述べます。
 
-次のクラスがノードの `toString()` に達します。3つは別のオブジェクトと比較し、`BadAttributeValueExpException` は直接文字列化します。
+ペイロードは2つのクラスを組み合わせます。終端のクラスは、`equals()` 又は検索でノードの `toString()` に達します。比較するクラスは、逆直列化の途中で等価性のテストを引き起こします。比較の要らない直接の終端があれば単純ですが、`jdk` には `BadAttributeValueExpException` しかありません。`BadAttributeValueExpException` は JDK-8019292 の修正により Java 11 以前に限られます[[6]](#参考文献)。終端は次のとおりです。
 
-**`BadAttributeValueExpException`** はノードを直接文字列化し、比較するクラスを要しません。`BadAttributeValueExpException` の `readObject` は、文字列でない `val` に対して `val.toString()` を呼びます。セキュリティマネージャが設定されていないときです。`val.toString()` の呼び出しは、等価性のテストもノードのハッシュもなしにトップのノードの `toString()` に達するので、どのノードでも動きます。JDK-8019292 がこの呼び出しを同一性のハッシュ値から作る文字列に置き換えたので、`toString()` に達するのはこの変更より前だけです。検証した Java 8 と 11 では達し、`val` が `String` として宣言される Java 17 以降では達しません[[6]](#参考文献)。[dsdos](../../../../tools/java/README.md) は、処理系が `val` をまだ `Object` として宣言する場合にだけこのペイロードを作ります。宣言しない場合は、使用法のエラーを報告します。
+- **`XString`、`XStringForFSB`** (`java.xml`)\
+  `equals()` は `str().equals(obj.toString())` を返すので、ノードと比較するとハッシュせずに `toString()` を呼ぶ [[3]](#参考文献)
+- **`UIDefaults$TextAndMnemonicHashMap`**\
+  Map が保持していないキーに対する `get()` が、ノードの `toString()` を呼ぶが、先にノードをハッシュする [[7]](#参考文献)
+- **`BadAttributeValueExpException`** (直接、比較するクラスは不要)\
+  `readObject` が、比較なしにノードを文字列化する。Java 11 以前のみ [[6]](#参考文献)
 
-**`XString`** (`com.sun.org.apache.xpath.internal.objects.XString`) は `java.xml` モジュールのクラスです。`XString.equals(Object)` は `str().equals(obj.toString())` を返すので、相手の `toString()` を呼びます[[3]](#参考文献)。
+等価性のテストを引き起こすクラスは、次のとおりです。
 
-**`XStringForFSB`** は、同じパッケージの `XString` のサブクラスで、`equals()` を継承します[[3]](#参考文献)。文字列を取るコンストラクタがないので、[dsdos](../../../../tools/java/README.md) はコンストラクタなしで割り当て、文字列のキャッシュフィールドを直接設定します。
+- **`JComponent`** (`JPanel`)\
+  `ArrayTable` が、パネルの2つのクライアントプロパティを `equals()` で、ハッシュせずに比較する [[4]](#参考文献)
+- **`HashMap`、`Hashtable`、`ConcurrentHashMap`**\
+  衝突する2つの内側の Map を `AbstractMap.equals` で比較し、先にノードをハッシュする
 
-**`UIDefaults$TextAndMnemonicHashMap`** は Map です。保持しないキーに対して、`get(Object)` が `key.toString()` を呼びます[[7]](#参考文献)。ペイロードはトップのノードを素の `HashMap` のキーにします。この `HashMap` を `UIDefaults$TextAndMnemonicHashMap` と比較するので、検索がノードの `toString()` に達します。検索はノードをハッシュするので、`ArrayDeque` ノードは衝突する2つの Map と同じく SerialDOS を回避します。
+既定のノードは `ArrayDeque` です。`hashCode()` が `Object` の同一性のハッシュ値なので、ノードをハッシュする終端や比較でも、足されるハッシュ値は1つだけです。ノードをハッシュしない構成、例えば `JComponent` と `XString` なら、どのノードでも受け付けます。
 
-2つのオブジェクトを比較するクラスは、逆直列化の途中で、対を `equals()` で比較して前のクラスのいずれかを呼びます。比較するクラスは `BadAttributeValueExpException` を除く各クラスに必要です。
-
-**`JComponent`** は、クライアントプロパティを `javax.swing.ArrayTable` に保持します。`JComponent` の `writeObject` と `readObject` は各キーと値の対をテーブルへ入れます。`ArrayTable` は保持するキーが8個未満の間、新しいキーを既にあるキーと `equals()` だけで比較し、ハッシュしません[[4]](#参考文献)。`JPanel` は、2つのクライアントプロパティを逆直列化の途中で `equals()` で比較します。テーブルは比較のときにハッシュ値を計算しません。どのノードでも動きます。ただし `UIDefaults$TextAndMnemonicHashMap` は、自身の検索でノードをハッシュします。
-
-**`HashMap`、`Hashtable`、`ConcurrentHashMap`** は、ハッシュ値が衝突する2つの内側の `HashMap` を保持します。外側の Map を再構築するとき、`ObjectInputStream` は内側の2つの Map を `AbstractMap.equals` で比較します。比較の前に、両方をハッシュします。内側の Map のハッシュ値はトップのノードのハッシュ値を含むので、`hashCode()` が child-recursive なノードは SerialDOS を先に走らせます。`hashCode()` が `Object` の同一性のハッシュ値である `ArrayDeque` ノードでは、ハッシュが1つの値を返すだけで済み、文字列化だけに処理量が集中します。
+[dsdos](../../../../tools/java/README.md) は連鎖を組み立てます。GadgetBuilder のカタログは、各クラスを、ほかの `toString()`・等価性トランポリンと併せて収録しています[[5]](#参考文献)。コマンドは[再現](#再現)にあります。
 
 ### ペイロードの書き出し
 
