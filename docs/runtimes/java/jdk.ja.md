@@ -169,6 +169,7 @@ JDK の外のクラスはこのメソッドを使えないので、それらが�
 |---|---|---|
 | [SerialDOS](../../techniques/serialdos/java/jdk.ja.md) (`java/jdk/serialdos`) | する | - |
 | [Turtles all the way down](../../techniques/turtles/java/jdk.ja.md) (`java/jdk/turtles`) | する | - |
+| [Pre-Allocation](../../techniques/pre-allocation/java/jdk.ja.md) (`java/jdk/pre-allocation`) | する | - |
 
 ## 参考文献
 
