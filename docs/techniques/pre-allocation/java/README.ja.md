@@ -1,7 +1,7 @@
 ---
 title: Java における Pre-Allocation
 linkTitle: Java
-source-commit: 6b1ede353039
+source-commit: 6b07be78bfe4
 ---
 
 Java での Pre-Allocation のうち、処理系だけで決まる部分を説明します。対象は、宣言長が確保させるメモリの量、HotSpot が受け付ける長さ、要素を待つ読み手が格納領域を保持する期間、及び処理系に関わる対策です。シリアライザが長さを読む方法、ペイロードの形式、シリアライザ自身の対策は、シリアライザごとの文書で説明します。

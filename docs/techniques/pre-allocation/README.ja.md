@@ -2,7 +2,7 @@
 title: Pre-Allocation
 linkTitle: Pre-Allocation
 weight: 30
-source-commit: 6b1ede353039
+source-commit: 6b07be78bfe4
 ---
 
 ## 概要
