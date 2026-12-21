@@ -92,8 +92,8 @@ How the generator builds the cycle:
 |---|---|---|---|---|
 | `node` | choice | `object-array` | see below | Class of the containers that declare a length |
 | `declared-length` | integer | `0` | 0 to 2,147,483,647 | Elements (entries for `hashmap`) that each container declares |
-| `depth` | integer | `1` | 1 to 64 | Nested containers, each the first element of the one above |
-| `count` | integer | `1` | 1 to 8 | Containers under an `Object[]` root; all but the last are complete |
+| `depth` | integer | `1` | 1 to 64 | Containers in the chain, each the first element of the one preceding; 1 means a single container |
+| `count` | integer | `1` | 1 to 8 | Containers under an `Object[]` root, with no root when 1; all but the last are complete |
 
 Choices for `node`:
 
@@ -104,6 +104,10 @@ Choices for `node`:
 | `arraylist` | `java.util.ArrayList` | `readObject` creates an `Object[]` of the size |
 | `hashmap` | `java.util.HashMap` | `readObject` creates a table for the number of entries |
 
+With both `depth` and `count` above 1, the last container under the root is the top of the chain.
+
+For example, the following command tests four nested `ArrayList` objects that each declare 2,097,152 elements, under a heap of 32 MiB:
+
 ```bash
 ./dsdos java test java/jdk/pre-allocation --param node=arraylist --param declared-length=2097152 --param depth=4 --memory 32m
 ```
@@ -111,8 +115,8 @@ Choices for `node`:
 How the generator writes the stream:
 
 - It writes the stream byte by byte from the grammar of the stream protocol, so that it never allocates the declared lengths itself. A container with a declared length of 0 is written complete.
-- The last container declares its length, and the stream ends there, or after the first element at a depth above 1. The stream holds none of the other elements.
-- With `count` above 1, the containers before the last one hold their elements: zero bytes for `byte-array`, `null` for the others, and `null` keys and values for `hashmap`. `(count - 1) * declared-length` is limited to 8,388,608, so that the stream stays below 17 MiB.
+- The stream ends right after the declared length of the last container. With a depth above 1, every container above the last holds only its first element, the next container. The stream holds none of the other elements.
+- With `count` above 1, the containers before the last one hold their elements: bytes of value 0 for `byte-array`, `null` for the others, and `null` keys and values for `hashmap`. `(count - 1) * declared-length` is limited to 8,388,608, so that the stream stays below 17 MiB.
 - `byte-array` holds no references, so it allows only a depth of 1.
 
 ## Build and JDK versions

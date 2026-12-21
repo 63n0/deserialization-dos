@@ -3,7 +3,7 @@ title: Pre-Allocation on Java
 linkTitle: Java
 ---
 
-This page covers the part of Pre-Allocation on Java that the runtime alone decides: how much memory a declared length reserves, which lengths the virtual machine accepts, how containers nest, and the measures that concern the runtime. How a serializer reads the lengths, the payload format, and the serializer's own measures are on the page of each serializer.
+This page covers the part of Pre-Allocation on Java that the runtime alone decides. It describes how much memory a declared length reserves, which lengths HotSpot accepts, how long a reader that waits for the elements keeps its storage, and the measures that concern the runtime. How a serializer reads the lengths, the payload format, and the serializer's own measures are on the page of each serializer.
 
 - [`jdk`](jdk.md) (`java/jdk/pre-allocation`)
 
@@ -19,13 +19,13 @@ The [requirements](../README.md#requirements) are met as follows:
 
 ### Memory per element
 
-The memory that a declared length reserves is the length times the size of an element, plus a header. An element of `byte[]` takes one byte, and an element of `Object[]` holds a reference. In a test on Java 21 and 25 with a heap of 32 MiB, each `Object[]` of 2,097,152 elements added 8 MiB to the heap in use, 4 bytes per reference (see [Readers that wait for the elements](#readers-that-wait-for-the-elements)).
+The memory that a declared length reserves is proportional to both the length and the size of an element, plus the size of a header. An element of `byte[]` takes 1 B, and an element of `Object[]` holds a reference. In a test on Java 21 and 25 with a heap of 32 MiB, each `Object[]` of 2,097,152 elements added 8 MiB to the heap in use, so each reference took 4 B (see the results of [`examples/java/pre-allocation`](../../../../examples/java/pre-allocation/README.md#results); the increments on Java 8 were 6 to 10 MiB).
 
 The storage of a collection follows the size that it declares. An `ArrayList` creates an `Object[]` as long as its size, and a `HashMap` creates a table whose length is the smallest power of two that holds the number of entries at the load factor (see [`jdk`](jdk.md#realization)).
 
 ### Lengths near `Integer.MAX_VALUE`
 
-HotSpot, the JVM of OpenJDK, rejects array lengths above an implementation limit a few elements below `Integer.MAX_VALUE`, whatever the size of the heap. Such an allocation fails with `OutOfMemoryError` and the message "Requested array size exceeds VM limit" [[2]](#references). The limit is `Integer.MAX_VALUE` minus the size of the array header in 8-byte words, rounded down to the object alignment [[3]](#references) [[4]](#references). It depends on the layout of the header, not on the element type.
+HotSpot, the JVM of OpenJDK, rejects array lengths above an implementation limit that is `Integer.MAX_VALUE` minus the size of the array header, whatever the size of the heap. Such an allocation fails with `OutOfMemoryError` and the message "Requested array size exceeds VM limit" [[2]](#references). The limit is `Integer.MAX_VALUE` minus the size of the array header in 8-byte words, rounded down to the object alignment [[3]](#references) [[4]](#references). It depends on the layout of the header, not on the element type.
 
 The following table shows the results of allocating arrays of lengths near `Integer.MAX_VALUE` with a heap of 32 MiB on Java 8 to 25. `byte[]`, `int[]`, `long[]`, and `Object[]` gave the same results:
 
@@ -37,27 +37,27 @@ The following table shows the results of allocating arrays of lengths near `Inte
 
 "VM limit" stands for the message `Requested array size exceeds VM limit`. "Java heap space" stands for the message of an allocation that doesn't fit in the heap. On Java 25, `-XX:+UseCompactObjectHeaders` gave the same results as the default. Under the default options, `MAX_VALUE - 2` was the largest length that passed the implementation limit, and the allocation then failed only because the heap of 32 MiB was too small for it.
 
-So a declared length beyond the limit costs the deserializer no memory, and a payload that is to reserve memory declares a length at or below the limit. The array growth computations of the JDK library stop at `Integer.MAX_VALUE - 8` (`SOFT_MAX_ARRAY_LENGTH`), a value that their source describes as chosen conservatively to be smaller than any implementation limit that is likely to be encountered [[5]](#references). The payloads published in 2016 declare that value (`MAX_ARRAY_SIZE` of `ArrayList` in Java 8), so each `Object[]` of them takes about 8 GB [[6]](#references) [[7]](#references).
+So a declared length beyond the limit costs the deserializer no memory, and a payload has to declare a length at or below the limit to reserve memory. The array growth computations of the JDK library stop at `Integer.MAX_VALUE - 8` (`SOFT_MAX_ARRAY_LENGTH`), a value that their source describes as chosen conservatively to be smaller than any implementation limit that is likely to be encountered [[5]](#references). The payloads published in 2016 declare that value, which equals `MAX_ARRAY_SIZE` of `ArrayList` in Java 8. With 4-byte references, an `Object[]` of that length takes about 8 GiB. One of these payloads nests eight such `Object[]` in 114 B, and its author describes it as consuming 64 GB of heap [[6]](#references) [[7]](#references).
 
 ### Readers that wait for the elements
 
-The storage that a reader has allocated stays in use as long as the reader waits for the elements. [`examples/java/pre-allocation`](../../../../examples/java/pre-allocation/README.md) deserialized, in four threads one after another, a payload that declares an `Object[]` of 2,097,152 elements, each from a pipe that stayed open. In a test on Java 8, 21, and 25 with a heap of 32 MiB, the heap in use reached 24 to 25 MiB while the first three readers waited, and the fourth reader failed with `OutOfMemoryError` at once. Once the pipes were closed, the first three readers ended with `EOFException`.
+The storage that a reader has allocated stays in use as long as the reader waits for the elements. In [`examples/java/pre-allocation`](../../../../examples/java/pre-allocation/README.md), four threads started one after another. Each thread deserialized the same payload, which declares an `Object[]` of 2,097,152 elements, from its own pipe that stayed open. In a test on Java 8, 21, and 25 with a heap of 32 MiB, the heap in use reached 24 to 25 MiB while the first three readers waited, and the fourth reader failed with `OutOfMemoryError` at once. Once the pipes were closed, the first three readers ended with `EOFException`.
 
 ## Mitigation
 
-Whatever the runtime and the serializer, [not deserializing untrusted data](../README.md#not-deserializing-untrusted-data) prevents Pre-Allocation. Where that isn't possible, the measures below apply. This page discusses those that concern Java's classes and memory, and the serializer pages discuss the rest.
+Whatever the runtime and the serializer, [not deserializing untrusted data](../README.md#not-deserializing-untrusted-data) prevents Pre-Allocation. Where that isn't possible, the application needs to combine the measures below. This page discusses those that concern Java's classes and memory, and the serializer pages discuss the rest.
 
 ### Growing the storage as elements arrive
 
 The deserialization code of a class can create its storage with a bounded initial capacity and let it grow as elements arrive. The capacity of an `ArrayList` grows automatically as elements are added [[9]](#references), so a class that reads its elements into an `ArrayList` reserves memory for the elements that the stream holds, not for the length it declares. `InputStream.readNBytes(int)` reads bytes in the same way: the memory it allocates is proportional to the bytes read, and its documentation states that it can be called with very large lengths [[8]](#references). Guava 24.1.1 fixed CVE-2018-10237 by reading the elements of `AtomicDoubleArray` into a builder that grows instead of an array of the declared length (see [Array lengths](../../../runtimes/java/jdk.md#array-lengths)).
 
-In a test on Java 11 to 25 under a heap of 256 MiB, a class that created an `Object[]` of the length that its stream declared failed with `OutOfMemoryError` for a 52-byte stream that declared 100,000,000 elements. A class that read the same form into an `ArrayList` with a capacity of at most 1,024 ended with `OptionalDataException` at the end of the elements, without the allocation (see [`examples/java/pre-allocation`](../../../../examples/java/pre-allocation/README.md)).
+In a test on Java 11 to 25 under a heap of 256 MiB, a class that created an `Object[]` of the length that its stream declared failed with `OutOfMemoryError` for a 52 B stream that declared 100,000,000 elements. A class that read the same stream format into an `ArrayList` with an initial capacity of at most 1,024 ended with `OptionalDataException` when the elements ran out, without allocating storage for the declared length (see [`examples/java/pre-allocation`](../../../../examples/java/pre-allocation/README.md)).
 
 The measure applies to the classes that an application writes. The arrays that the serializer itself rebuilds and the collections of the JDK keep allocating from the declared length, so the measure has to be combined with the checks of the serializer (see [`jdk`](jdk.md#checking-declared-lengths-before-allocation)).
 
 ### Isolating the deserialization
 
-A separate JVM with a bounded heap (`-Xmx`) holds the memory that a payload reserves, so the application's JVM keeps its heap. The separate JVM can be discarded after an `OutOfMemoryError`, or set to exit at the first one with `-XX:+ExitOnOutOfMemoryError` (see [Memory allocation](../../../runtimes/java/README.md#memory-allocation)). A heap limit bounds every payload, but it doesn't reject a single container whose length fits; the length check of the serializer is needed to reject the input before allocation.
+A separate JVM with a bounded heap (`-Xmx`) holds the memory that a payload reserves, so the heap of the application's JVM isn't affected. The separate JVM can be discarded after an `OutOfMemoryError`, or set to exit at the first one with `-XX:+ExitOnOutOfMemoryError` (see [Memory allocation](../../../runtimes/java/README.md#memory-allocation)). A heap limit bounds every payload, but a container whose storage fits in the heap is still allocated, and held while the reader waits. Rejecting such input before the allocation needs the length check of the serializer.
 
 ### Measures of the serializers
 

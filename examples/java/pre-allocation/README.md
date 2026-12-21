@@ -1,6 +1,6 @@
-# Pre-Allocation on Java
+# Waiting readers and length checks of Pre-Allocation
 
-This example reproduces two observations of Pre-Allocation on Java. The first is that a reader waiting for the elements of a payload keeps the storage it has reserved, under [Readers that wait for the elements](../../../docs/techniques/pre-allocation/java/README.md#readers-that-wait-for-the-elements). The second is how a class can keep its storage from following a declared length, under [Growing the storage as elements arrive](../../../docs/techniques/pre-allocation/java/README.md#growing-the-storage-as-elements-arrive) and [Checking declared lengths before allocation](../../../docs/techniques/pre-allocation/java/jdk.md#checking-declared-lengths-before-allocation).
+This example reproduces two observations of Pre-Allocation on Java. The first is that a reader waiting for the elements of a payload keeps the storage it has reserved, under [Readers that wait for the elements](../../../docs/techniques/pre-allocation/java/README.md#readers-that-wait-for-the-elements). The second compares how three classes reserve storage from a declared length under `maxarray`, reported under [Growing the storage as elements arrive](../../../docs/techniques/pre-allocation/java/README.md#growing-the-storage-as-elements-arrive) and [Checking declared lengths before allocation](../../../docs/techniques/pre-allocation/java/jdk.md#checking-declared-lengths-before-allocation).
 
 ## How it works
 
@@ -14,7 +14,7 @@ The `Dockerfile` compiles two programs on a JDK and runs them on a JRE.
 - `GrowingBag` writes the same form, but its `readObject` reads the elements into an `ArrayList` whose initial capacity is at most 1,024.
 - `ProxiedBag` is written, through `writeReplace`, as a `Proxy` whose field holds the elements as an `Object[]`. The proxy's `readResolve` rebuilds the bag, and the bag's own `readObject` throws `InvalidObjectException`.
 
-The program reads a `ProxiedBag` of three elements, then streams in which the declared length of a `Proxy`, an `EagerBag`, and a `GrowingBag` of one element is changed, and finally a stream that names `ProxiedBag` directly without the proxy.
+The program reads, in turn: a `ProxiedBag` of three elements; a `Proxy`, an `EagerBag`, and a `GrowingBag` of one element each, with the declared length changed to the argument; and a stream that names `ProxiedBag` directly, without the proxy.
 
 ## Running it
 
@@ -27,11 +27,11 @@ docker run --rm --network none --cpus 1 -m 1g -v "$PWD:/work:ro" dsdos-example-p
 docker run --rm --network none --cpus 1 -m 1g dsdos-example-pre-allocation -Xmx256m ProxyChecks 100000000
 ```
 
-To run a program on another Java version, copy `/opt/app` out of the image and run it on that version's JRE. `ProxyChecks` needs Java 11 or later, and `WaitingReaders` runs on Java 8 when compiled with `--release 8`.
+The image compiles both programs with `--release 11`, so the classes in `/opt/app` run on Java 11 or later. To run `WaitingReaders` on Java 8, compile [`src/WaitingReaders.java`](src/WaitingReaders.java) with `--release 8` and run it on a Java 8 JRE. `ProxyChecks` needs Java 11 or later.
 
 ## Results
 
-`WaitingReaders` gave the following results on OpenJDK 8, 21, and 25 (Temurin) with a heap of 32 MiB. The payload declares an `Object[]` of 2,097,152 elements (44 bytes), and the program numbers the readers from 0:
+`WaitingReaders` gave the following results on OpenJDK 8, 21, and 25 (Temurin) with a heap of 32 MiB. The payload declares an `Object[]` of 2,097,152 elements (44 B), and the program numbers the readers from 0:
 
 | Reader | Heap in use after it started | How it ended |
 |---|---:|---|
@@ -40,7 +40,7 @@ To run a program on another Java version, copy `/opt/app` out of the image and r
 | 2 | 25 MiB (24 MiB on Java 8) | `EOFException` once the pipe closed |
 | 3 | 25 MiB (24 MiB on Java 8) | `OutOfMemoryError` at once |
 
-`ProxyChecks` gave the same results on OpenJDK 11, 17, 21, and 25 (Temurin) with a heap of 256 MiB:
+`ProxyChecks` gave the following results, identical on OpenJDK 11, 17, 21, and 25 (Temurin), with a heap of 256 MiB:
 
 | Stream | Size | Outcome |
 |---|---:|---|
