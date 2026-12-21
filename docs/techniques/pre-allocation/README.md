@@ -36,7 +36,7 @@ Where a container can refer to another container, the first element of a contain
 
 No container on the chain needs more than its first element. Each one declares a large length, and the input ends after the length of the last container. The memory reserved is the sum of the storage of the containers on the chain, while the input grows by only the description of one container per level. For Java, see [Lengths near `Integer.MAX_VALUE`](java/README.md#lengths-near-integermax_value) for a published payload of this shape.
 
-The memory reserved thus grows in proportion to the number of levels, while the input grows only by the description of one container per level.
+The memory reserved thus grows in proportion to the depth of nesting, while the input doesn't grow in proportion to the memory.
 
 ## Requirements
 
