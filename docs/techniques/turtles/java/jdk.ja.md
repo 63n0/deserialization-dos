@@ -24,7 +24,7 @@ Java に組み込まれたシリアライザ `jdk` (`java.io.ObjectInputStream`)
 
 トランポリンのクラスは [jdk における SerialDOS](../../serialdos/java/jdk.ja.md#トランポリン) と共通です。`HashSet`、`HashMap`、`ConcurrentHashMap` などの `readObject` メソッドは、トランポリンになり得ます。ハッシュに基づく Set や Map をフィールドに持つクラスも、トランポリンになり得ます。これらのクラスは、要素 (又はキー) をハッシュテーブルに入れるので、要素の `hashCode()` を呼びます。
 
-`toString()` を呼ぶトランポリンもあります。例えば、`XString` とノードの `ArrayDeque` を組み合わせると、ハッシュに基づくコレクションの `readObject` からノードの `toString()` を呼び出せます[[3]](#参考文献)。
+ノードの `toString()` には、直接ではなく等価性のテストを通じて達することもできます。例えば、`XString` とノードの `ArrayDeque` の組み合わせがあります。ハッシュに基づくコレクションの `readObject` が `XString` とノードを比較すると、`XString.equals` がノードの `toString()` を呼びます[[3]](#参考文献)。
 
 トランポリンは、通常、循環経路の外に置きます ([循環](../README.ja.md#循環)を参照)。
 

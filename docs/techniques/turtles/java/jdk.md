@@ -23,7 +23,7 @@ The stream grammar has `ObjectInputStream` assign a handle to an object before i
 
 The trampolines are the same as for [SerialDOS with jdk](../../serialdos/java/jdk.md#trampolines). The `readObject` methods of classes such as `HashSet`, `HashMap`, and `ConcurrentHashMap` can serve as trampolines. A class that holds a hash-based set or map in a field can serve as a trampoline too. These put the elements (or keys) into a hash table and so call their `hashCode()`.
 
-There are trampolines for `toString()` too. For example, combining `XString` with an `ArrayDeque` node lets the `readObject` of a hash-based collection call `toString()` of the node [[3]](#references).
+The node's `toString()` can be reached too, through an equality test rather than directly. For example, combining `XString` with an `ArrayDeque` node makes the `readObject` of a hash-based collection compare `XString` with the node, and `XString.equals` calls `toString()` of the node [[3]](#references).
 
 The trampoline normally lies outside the cycle (see [Cycle](../README.md#cycle)).
 

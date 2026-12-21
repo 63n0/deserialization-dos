@@ -35,7 +35,7 @@ The classes that compare two objects call one of the preceding classes during de
 
 **`JComponent`** stores its client properties in a `javax.swing.ArrayTable`. Its `writeObject` and `readObject` put each key-value pair into the table, and `ArrayTable`, while it holds fewer than eight keys, compares a new key with the keys already present by `equals()` alone, without hashing them [[4]](#references). A `JPanel` thus compares its two client properties with `equals()` during deserialization, and the table computes no hash code. Any node works, except that `UIDefaults$TextAndMnemonicHashMap` hashes the node in its own lookup.
 
-**`HashMap`, `Hashtable`, and `ConcurrentHashMap`** each hold two inner `HashMap`s whose hash codes collide, so that rebuilding the outer map compares them with `AbstractMap.equals`. Rebuilding the outer map first hashes the two inner maps, and their hash codes include the hash code of the top node, so a node whose `hashCode()` is child-recursive runs SerialDOS first. With an `ArrayDeque` node, whose `hashCode()` is the identity hash code of `Object`, hashing the top node is a single identity hash code and only the string conversion visits the graph.
+**`HashMap`, `Hashtable`, and `ConcurrentHashMap`** each hold two inner `HashMap` instances whose hash codes collide, so that rebuilding the outer map compares them with `AbstractMap.equals`. Rebuilding the outer map first hashes the two inner maps, and their hash codes include the hash code of the top node, so a node whose `hashCode()` is child-recursive runs SerialDOS first. With an `ArrayDeque` node, whose `hashCode()` is the identity hash code of `Object`, hashing the top node is a single identity hash code and only the string conversion visits the graph.
 
 ### Writing the payload
 
@@ -74,7 +74,7 @@ The default chain, a `JComponent` reaching an `XString`, with `ArrayDeque` nodes
 | 26 | 3,992 | `OutOfMemoryError` | 4,878 | 571 |
 | 28 | 4,072 | `OutOfMemoryError` | 5,240 | 571 |
 
-Each level doubles the result, so the memory doubles with it until the allocation fails: depth 24 completed with a peak of 570 MiB, and depth 26 ran out of heap. The payload grows by about 80 bytes per level.
+Each level doubles the result, so the memory doubles with it until the allocation fails: depth 24 completed with a peak of 570 MiB, and depth 26 ran out of heap. The 512 MiB limit is on the heap (`-Xmx`), not on the resident set, which reaches 570 MiB at depth 24; a process capped at 512 MiB of total memory is terminated one level earlier. The payload grows by about 80 bytes per level.
 
 The comparing classes, each reaching an `XString`, with `ArrayDeque` nodes and width 2, at depth 28 (all 512 MiB heap):
 

@@ -27,9 +27,9 @@ Pufferfish combines the same three features as [SerialDOS](../serialdos/README.m
 
 ### Many-to-many pattern
 
-Objects of the same type are each referenced by more than one object and refer to more than one object, as in [SerialDOS](../serialdos/README.md#many-to-many-pattern). This needs a serializer that preserves shared references, and the graph itself must be acyclic, or the child-recursive method reaches the limit of the stack instead of building a large result.
+Objects of the same type are each referenced by more than one object and refer to more than one object, as in [SerialDOS](../serialdos/README.md#many-to-many-pattern). This needs a serializer that preserves shared references, and the graph itself must be acyclic. The method follows references, so a cycle would make it recurse along the same references without end, instead of producing the finite $w^n$ result of a graph of depth $n$ that Pufferfish relies on.
 
-> **Note:** A cycle changes the outcome rather than only ending the conversion at the limit of the stack. Because the resource-monotonic method accumulates memory at each level of the recursion, a result built before the reference that continues the cycle can exhaust the memory before the recursion reaches that limit. This is the amplification that [Turtles all the way down](../turtles/README.md#amplification) builds on. It can be derived from the observation that the work of each level of a recursion adds up before the limit of the stack, and that an allocation at each level can exhaust the memory first [[2]](#references).
+> **Note:** On a cycle the recursion doesn't simply run until it reaches the limit of the stack. Because the resource-monotonic method accumulates memory at each level, the result built before the recursion reaches that limit can exhaust the memory first. This is the amplification that [Turtles all the way down](../turtles/README.md#amplification) builds on, and it can be derived from the observation that the work and the allocation of each level add up before the limit of the stack is reached [[2]](#references).
 
 ### Resource-monotonic child-recursive method
 
