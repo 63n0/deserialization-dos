@@ -151,7 +151,7 @@ Parameters differ from technique to technique, but a parameter that means one of
 | `declared-length` | A length declared in the payload, possibly larger than the data that follows |
 | `size` | Actual size in bytes |
 | `node` | Class of the objects that make up the repeated part of the graph (a choice) |
-| `trampoline` | Class whose deserialization callback starts the computation (a choice or a chain of links) |
+| `trampoline` | Class whose callback starts the computation, or a chain of links from it to the method |
 | `cycle` | Whether and how the payload adds a cycle to the graph (a choice, such as `none` or `self`) |
 | `marker` | Which nodes carry a value that makes them unequal to their siblings (a choice, such as `all`) |
 

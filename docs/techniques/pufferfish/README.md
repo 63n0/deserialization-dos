@@ -27,7 +27,7 @@ Pufferfish combines the same three features as [SerialDOS](../serialdos/README.m
 
 ### Many-to-many pattern
 
-Objects of the same type are each referenced by more than one object and refer to more than one object, as in [SerialDOS](../serialdos/README.md#many-to-many-pattern). This needs a serializer that preserves shared references, and the graph itself must be acyclic. The method follows references, so a cycle would make it recurse along the same references without end, instead of producing the finite $w^n$ result of a graph of depth $n$ that Pufferfish relies on.
+Objects of the same type are each referenced by more than one object and refer to more than one object, as in [SerialDOS](../serialdos/README.md#many-to-many-pattern). This needs a serializer that preserves shared references, and the graph itself must be acyclic. The method follows references, so on a cycle it keeps recursing until it reaches the limit of the stack or of the memory, instead of producing the result of about $w^n$ that Pufferfish relies on.
 
 > **Note:** On a cycle the recursion doesn't simply run until it reaches the limit of the stack. Because the resource-monotonic method accumulates memory at each level, the result built before the recursion reaches that limit can exhaust the memory first. This is the amplification that [Turtles all the way down](../turtles/README.md#amplification) builds on, and it can be derived from the observation that the work and the allocation of each level add up before the limit of the stack is reached [[2]](#references).
 
@@ -47,7 +47,8 @@ Where the trampoline reaches the string conversion through a method that also vi
 
 ## Applicability
 
-- **Java, `jdk` (`java.io.ObjectInputStream`)**: applicable. The collections of `java.util` serve as nodes through their `toString()`, and the deserialization of several classes reaches `toString()`, directly or through an equality test. See [Pufferfish on Java with jdk](java/jdk.md).
+- **Java, `jdk` (`java.io.ObjectInputStream`)**\
+  Applicable. The collections of `java.util` serve as nodes through their `toString()`, and the deserialization of several classes reaches `toString()`, directly or through an equality test. See [Pufferfish on Java with jdk](java/jdk.md).
 
 Other runtimes and serializers aren't documented yet.
 

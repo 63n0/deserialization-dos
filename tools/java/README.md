@@ -109,7 +109,7 @@ Gadgets for the `equals` trigger link (the class that calls the `tostring` gadge
 | `hashtable` | `java.util.Hashtable` | two colliding maps compared by `AbstractMap.equals`; hashes the node |
 | `concurrenthashmap` | `java.util.concurrent.ConcurrentHashMap` | two colliding maps compared by `AbstractMap.equals`; hashes the node |
 
-The default node is `arraydeque` because its `hashCode()` is the identity hash code of `Object`. A trigger or `tostring` gadget that hashes the node (the maps, and the `uidefaults` gadget) runs [SerialDOS](../../docs/techniques/serialdos/java/jdk.md) first when the node's `hashCode()` is child-recursive (such as `hashset`), so `arraydeque` is used to avoid that. The `jcomponent` trigger with `xstring` or `xstringforfsb`, and `badattribute`, reach `toString()` without hashing, so they work with any node:
+The default node is `arraydeque` because its `hashCode()` is the identity hash code of `Object`. A trigger or `tostring` gadget that hashes the node (the maps, and the `uidefaults` gadget) runs [SerialDOS](../../docs/techniques/serialdos/java/jdk.md) first when the node's `hashCode()` is child-recursive (such as `hashset`), so `arraydeque` is used to avoid that. The `jcomponent` trigger with `xstring` or `xstringforfsb`, and `badattribute`, reach `toString()` without hashing. Rebuilding `hashset` nodes still hashes them, whatever the chain:
 
 ```bash
 ./dsdos java test java/jdk/pufferfish --param trampoline=tostring --param node=hashset --param depth=24

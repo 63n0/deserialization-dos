@@ -14,41 +14,42 @@ source-commit: 4e1b02c
 
 [要件](../README.ja.md#要件)は次のように満たされます。
 
-- **多対多パターン**：[`ObjectOutputStream`](../../../runtimes/java/jdk.ja.md#逆直列化の仕組み) は各コレクションを一度だけ書き、以降は後方参照で指す
-- **resource-monotonic な child-recursive なメソッド**：[ノード](README.ja.md#ノード)のクラスの `toString()`
-- **トランポリン**：`ObjectInputStream` がオブジェクトの再構築中に呼び出し、直接又は等価性のテストを通じてノードの `toString()` に達するメソッド
+- **多対多パターン**\
+  [`ObjectOutputStream`](../../../runtimes/java/jdk.ja.md#逆直列化の仕組み) は各コレクションを一度だけ書き、以降は後方参照で指す
+- **resource-monotonic な child-recursive なメソッド**\
+  [ノード](README.ja.md#ノード)のクラスの `toString()`
+- **トランポリン**\
+  `ObjectInputStream` がオブジェクトの再構築中に呼び出し、直接又は等価性のテストを通じてノードの `toString()` に達するメソッド
 
 ### トランポリン
 
-`ObjectInputStream` は、直接又は等価性のテストを通じてノードの `toString()` に達します。多くの場合、再構築されたクラスが、2つのオブジェクトを `equals()` で比較します。`equals()` か、比較の際の検索が、ノードの `toString()` を呼びます。比較するクラスは、ノードをハッシュする前に `toString()` へ達する必要があります。child-recursive な `hashCode()` のノードをハッシュすると、[SerialDOS](../../serialdos/README.ja.md) が先に走るからです。ペイロードは、ノードをハッシュしない比較か、同一性のハッシュ値を返すノードを使い、先に走る SerialDOS を避けます。どちらを選ぶかは [トランポリンの選び方](../README.ja.md#トランポリンの選び方) で述べます。
+現行の Java では、ペイロードは等価性のテストを通じてノードの `toString()` に達します。直接のトランポリンである `BadAttributeValueExpException` がノードを文字列化するのは、Java 11 以前だけです。ほかの連鎖は、`ObjectInputStream` に2つのオブジェクトを `equals()` で比較させ、比較の中でノードの `toString()` を呼びます。途中でノードをハッシュすると、`hashCode()` が child-recursive なノードでは [SerialDOS](../../serialdos/README.ja.md) が先に走ります。したがって、ノードをハッシュしない比較か、`hashCode()` が内容をたどらないノードが必要です ([トランポリンの選び方](../README.ja.md#トランポリンの選び方)を参照)。
 
-ペイロードは2つのクラスを組み合わせます。終端のクラスは、`equals()` 又は検索でノードの `toString()` に達します。比較するクラスは、逆直列化の途中で等価性のテストを引き起こします。比較の要らない直接の終端があれば単純ですが、`jdk` には `BadAttributeValueExpException` しかありません。`BadAttributeValueExpException` は JDK-8019292 の修正により Java 11 以前に限られます[[6]](#参考文献)。終端は次のとおりです。
-
-- **`XString`、`XStringForFSB`** (`java.xml`)\
-  `equals()` は `str().equals(obj.toString())` を返すので、ノードと比較するとハッシュせずに `toString()` を呼ぶ [[3]](#参考文献)
-- **`UIDefaults$TextAndMnemonicHashMap`**\
-  Map が保持していないキーに対する `get()` が、ノードの `toString()` を呼ぶが、先にノードをハッシュする [[7]](#参考文献)
-- **`BadAttributeValueExpException`** (直接、比較するクラスは不要)\
-  `readObject` が、比較なしにノードを文字列化する。Java 11 以前のみ [[6]](#参考文献)
-
-等価性のテストを引き起こすクラスは、次のとおりです。
+連鎖は2つの部分からなります。等価性トランポリンが担うのは `readObject` から `equals()` までで、`equals()` からノードの `toString()` までは別のクラスが担います。前半を担う比較するクラスは、次のとおりです。
 
 - **`JComponent`** (`JPanel`)\
   `ArrayTable` が、パネルの2つのクライアントプロパティを `equals()` で、ハッシュせずに比較する [[4]](#参考文献)
 - **`HashMap`、`Hashtable`、`ConcurrentHashMap`**\
-  衝突する2つの内側の Map を `AbstractMap.equals` で比較し、先にノードをハッシュする
+  ノードをハッシュした後、衝突する2つの内側の Map を `AbstractMap.equals` で比較する
 
-既定のノードは `ArrayDeque` です。`hashCode()` が `Object` の同一性のハッシュ値なので、ノードをハッシュする終端や比較でも、足されるハッシュ値は1つだけです。ノードをハッシュしない構成、例えば `JComponent` と `XString` なら、どのノードでも受け付けます。
+後半を担う文字列化するクラスは、次のとおりです。
 
-[dsdos](../../../../tools/java/README.md) は連鎖を組み立てます。GadgetBuilder のカタログは、各クラスを、ほかの `toString()`・等価性トランポリンと併せて収録しています[[5]](#参考文献)。コマンドは[再現](#再現)にあります。
+- **`XString`、`XStringForFSB`** (`java.xml`)\
+  `equals()` は `str().equals(obj.toString())` を返すので、ハッシュせずにノードの `toString()` を呼ぶ [[3]](#参考文献)
+- **`UIDefaults$TextAndMnemonicHashMap`**\
+  `get()` は、保持していないキーをハッシュした後に、キーの `toString()` を呼ぶ [[7]](#参考文献)
+
+既定のノードは `ArrayDeque` です。`hashCode()` が `Object` の同一性のハッシュ値なので、ハッシュは1回の呼び出しで済みます。`HashSet` ノードは異なります。Set の再構築が要素をハッシュするので、どの連鎖でも、SerialDOS のハッシュ計算が文字列化より先に走ります。
+
+`BadAttributeValueExpException` は比較するクラスを必要とせず、`readObject` がノードを文字列化します。Java 8 と 11 で検証したところ文字列化しましたが、JDK-8019292 の修正が呼び出しを置き換えた Java 17 以降では文字列化しません[[6]](#参考文献)。
 
 ### ペイロードの書き出し
 
-[Java における Pufferfish](README.ja.md#グラフの組み立て) のグラフは、`new ObjectOutputStream(out).writeObject(root)` で書き出します。`root` は連鎖の先頭です。`JComponent` が比較を起こす場合は、パネル自体の直列化がグラフを文字列化しないように書き出します。`ArrayTable.writeArrayTable` は各値を `get()` で引き、これが同じ `equals()` を呼びます。そこで、ジェネレータはトップのノードの位置にプレースホルダを書き、`ObjectOutputStream.replaceObject` でトップのノードに置き換えます。書き出されたストリームはグラフ全体を保持し、書き出しだけが文字列化を避けます。
+[Java における Pufferfish](README.ja.md#グラフの組み立て) のグラフは、`new ObjectOutputStream(out).writeObject(root)` で書き出します。`root` は連鎖の先頭です。`JPanel` の直列化も比較の `equals()` を呼びます。そこでジェネレータは、直列化するパネルではなく、書き出すストリームにだけトップのノードを入れます。
 
 ## 再現
 
-[dsdos](../../../../tools/java/README.md) はペイロードを生成し、子プロセスでテストします。次のコマンドは、緩い既定の連鎖、幅の広いグラフ、SerialDOS を回避する `ArrayDeque` ノードのハッシュに基づくトリガを試します。さらに `xstringforfsb` と `uidefaults` のガジェットも試します。
+[dsdos](../../../../tools/java/README.md) はペイロードを生成し、子プロセスでテストします。次のコマンドは、既定の連鎖、幅の広いグラフ、SerialDOS を避ける `ArrayDeque` ノードと `HashMap` の比較を試します。`XStringForFSB` と `UIDefaults$TextAndMnemonicHashMap` のクラスも試します。
 
 ```bash
 ./dsdos java generate java/jdk/pufferfish --param depth=40 --out pufferfish.bin
@@ -59,7 +60,7 @@ source-commit: 4e1b02c
 ./dsdos java test java/jdk/pufferfish --param node=arraydeque --param trampoline=tostring:uidefaults,equals:hashmap --param depth=28
 ```
 
-パラメータは [dsdos for Java](../../../../tools/java/README.md#parameters-of-javajdkpufferfish) に記述しています。`node`、`trampoline`、`width`、`depth`、`marker` がグラフの各部を選びます。`./dsdos java describe java/jdk/pufferfish` が連鎖の文法を表示します。`tostring:badattribute` の連鎖は `JDK_VERSION=8` 又は `11` でビルドしたイメージが要り、より新しいバージョンでは使用法のエラーになります。ほかの JDK のバージョンは、別の `JDK_VERSION` でイメージをビルドすればテストできます。
+パラメータは [dsdos for Java](../../../../tools/java/README.md#parameters-of-javajdkpufferfish) に記述しています。`node` はノードのクラス、`trampoline` は逆直列化から `toString()` までのクラスを選びます。`width` と `depth` はグラフの形を、`marker` はマーカを持つコレクションを選びます。`./dsdos java describe java/jdk/pufferfish` が連鎖の文法を表示します。`tostring:badattribute` の連鎖は `JDK_VERSION=8` 又は `11` でビルドしたイメージが要り、より新しいバージョンでは使用法のエラーになります。ほかの JDK のバージョンは、別の `JDK_VERSION` でイメージをビルドすればテストできます。GadgetBuilder のカタログは、ほかのトランポリンと併せて、ここで使うクラスを収録しています[[5]](#参考文献)。
 
 ## 影響
 
@@ -71,7 +72,7 @@ source-commit: 4e1b02c
 
 既定の連鎖、`XString` に達する `JComponent`、幅 2 の `ArrayDeque` ノード：
 
-| 深さ | ペイロード (バイト) | 結果 | 時間 (ms) | ピークメモリ (MiB) |
+| 深さ | ペイロード (B) | 結果 | 時間 (ms) | ピークメモリ (MiB) |
 |---:|---:|---|---:|---:|
 | 20 | 3,752 | 完了 | 281 | 176 |
 | 22 | 3,832 | 完了 | 709 | 392 |
@@ -79,7 +80,7 @@ source-commit: 4e1b02c
 | 26 | 3,992 | `OutOfMemoryError` | 4,878 | 571 |
 | 28 | 4,072 | `OutOfMemoryError` | 5,240 | 571 |
 
-1段下がるごとに結果が2倍になるので、割り当てが失敗するまでヒープも2倍ずつ増えます。深さ 24 はピーク 570 MiB で完了し、深さ 26 はヒープを使い切りました。512 MiB の上限はヒープ (`-Xmx`) に対するもので、実メモリではありません。深さ 24 の実メモリのピークは 570 MiB で 512 MiB を超えるため、プロセス全体のメモリを 512 MiB に制限すると深さ 24 で終了します。ペイロードは1段当たり約 80 B 増えます。
+1段下がるごとに結果が2倍になります。ピークメモリは、深さ 20 の 176 MiB から深さ 24 の 570 MiB まで増え、深さ 26 はヒープを使い切りました。512 MiB の上限はヒープ (`-Xmx`) に対するもので、実メモリではありません。深さ 24 の実メモリのピークは 570 MiB です。プロセス全体を 512 MiB に制限すると、深さ 24 に必要な量を下回ります。ペイロードは1段当たり約 80 B 増えます。
 
 比較する各クラスが `XString` に達する、幅 2 の `ArrayDeque` ノード、深さ 28 (いずれもヒープ 512 MiB)：
 
@@ -90,7 +91,7 @@ source-commit: 4e1b02c
 | `Hashtable` | `OutOfMemoryError` | 4,465 |
 | `ConcurrentHashMap` | `OutOfMemoryError` | 4,867 |
 
-`JComponent` が起こす比較で `toString()` に達する3つのクラス、同じグラフ：
+`JComponent` が起こす比較や検索で `toString()` を呼ぶ3つのクラス、同じグラフ：
 
 | クラス | 結果 | 時間 (ms) |
 |---|---|---:|
@@ -98,7 +99,7 @@ source-commit: 4e1b02c
 | `XStringForFSB` | `OutOfMemoryError` | 3,999 |
 | `UIDefaults$TextAndMnemonicHashMap` | `OutOfMemoryError` | 3,955 |
 
-`hashCode()` が child-recursive なノードでは、衝突する2つの Map は [SerialDOS](../../serialdos/java/jdk.ja.md) を先に走らせます。`HashSet` ノードと `HashMap` の組み合わせでは、深さ 30 がハッシュで時間を費やし、85 s 後に `OutOfMemoryError` へ達しました。深さ 34 では、120 s たってもハッシュが終わりませんでした。`ArrayDeque` ノードでは、同じ `HashMap` が、深さ 30 で 4.8 s 後に `OutOfMemoryError` へ達しました。トップのノードのハッシュ値が同一性のハッシュ値1つだからです。`JComponent` はハッシュ値を計算しないので、`HashSet` ノードもグラフを文字列化した後にヒープを使い切ります。
+`hashCode()` が child-recursive なノードでは、衝突する2つの Map は [SerialDOS](../../serialdos/java/jdk.ja.md) を先に走らせます。`HashSet` ノードと `HashMap` の組み合わせでは、深さ 30 がハッシュで時間を費やし、`OutOfMemoryError` まで 85 s 掛かりました。深さ 34 では、120 s たってもハッシュが終わりませんでした。`ArrayDeque` ノードでは、同じ `HashMap` が、深さ 30 で 4.8 s 後に `OutOfMemoryError` へ達しました。トップのノードのハッシュ値が同一性のハッシュ値1つだからです。`JComponent` はハッシュ値を計算しませんが、`HashSet` ノードの再構築はハッシュ値を計算します。Java 21 で検証したところ、深さ 28 と 30 では、先にハッシュで時間を費やしてから `OutOfMemoryError` に達しました。
 
 Java 8u462、11.0.28、17.0.16、25.0.1 でも、`ArrayDeque` ノードは深さ 28 で `OutOfMemoryError` に終わりました。`JComponent` と `ConcurrentHashMap` の両方で確認しました。Java 8・11・17 は 2.1～2.4 s、Java 25 は 4.6～4.7 s でした。
 
@@ -110,19 +111,19 @@ Java 8u462、11.0.28、17.0.16、25.0.1 でも、`ArrayDeque` ノードは深さ
 
 ### 信頼できないデータを逆直列化しない
 
-信頼できない入力に `ObjectInputStream` を使わないことは、別プロセス以外でペイロードの形によらない唯一の対策です。ほかの対策は、いずれも一部のペイロードを通します。
+信頼できない入力に `ObjectInputStream` を使わなければ、ペイロードによらず Pufferfish を防げます。ヒープの上限と別プロセスは消費を抑えるだけで、以下のほかの対策は一部のペイロードを通します。
 
 ### メモリを制限する
 
-ヒープの上限 (`-Xmx`) は、結果が空きヒープを超えると文字列化を `OutOfMemoryError` で失敗させます。途中までの結果が回収可能になるので、JVM は続きます ([メモリを制限する](README.ja.md#メモリを制限する)を参照)。測定では、512 MiB のヒープで全てのペイロードが `OutOfMemoryError` になりました。ただし、運んだリクエストは失敗しました。失敗が逆直列化するスレッドだけにとどまらないので、アプリケーションを隔離するのは独立したヒープを持つ別プロセスです。
+ヒープの上限 (`-Xmx`) は、結果が空きヒープを超えると文字列化を `OutOfMemoryError` で失敗させます。途中までの結果が回収可能になるので、JVM は続きます ([メモリを制限する](README.ja.md#メモリを制限する)を参照)。512 MiB のヒープで測定したところ、深さ 26 と 28 のペイロードは `OutOfMemoryError` で失敗しました。失敗が逆直列化するスレッドだけにとどまらないので、アプリケーションを隔離するのは独立したヒープを持つ別プロセスです。
 
 ### 別プロセスで時間とメモリを制限する
 
-時間とメモリの上限に達すると終了する別プロセスで逆直列化すれば、あらゆるペイロードの両方の資源を抑えます。どの Java のバージョンでも、フィルタが受け付けるクラスによらず働きます。これは [Java における SerialDOS](../../serialdos/java/README.ja.md#時間を制限する) が記述する対策に、メモリの上限を加えたものです。`dsdos test` がこれを行います。独自の `-Xmx` と実時間のタイムアウトを持つ子 JVM で逆直列化するので、上のペイロードはツールのメモリを取る代わりに `OutOfMemoryError` で失敗します。
+時間とメモリの上限に達すると終了する別プロセスで逆直列化すれば、あらゆるペイロードの両方の資源を抑えます。どの Java のバージョンでも、フィルタが受け付けるクラスによらず働きます。これは [Java における SerialDOS](../../serialdos/java/README.ja.md#時間を制限する) が記述する対策に、メモリの上限を加えたものです。`dsdos test` がこれを行います。独自の `-Xmx` と実時間のタイムアウトを持つ子 JVM で逆直列化するので、測定したペイロードはツールのメモリを取る代わりに `OutOfMemoryError` で失敗します。
 
 ### クラスを制限する
 
-[`ObjectInputFilter`](../../../runtimes/java/jdk.ja.md#型の検証) によるクラスの許可リストが、ノードとトランポリンの対を1つも許可しない場合、ペイロードを拒否します。[SerialDOS](../../serialdos/java/jdk.ja.md#クラスを制限する) と同じ条件です。Pufferfish のトランポリンは、上に挙げたいずれかの連鎖のクラスです。
+[`ObjectInputFilter`](../../../runtimes/java/jdk.ja.md#型の検証) によるクラスの許可リストが、ノードとトランポリンの対を1つも許可しない場合、ペイロードを拒否します。[SerialDOS](../../serialdos/java/jdk.ja.md#クラスを制限する) と同じ条件です。[トランポリン](#トランポリン)の連鎖は、次のとおりです。
 
 - `BadAttributeValueExpException` だけ
 - 文字列化するクラスと、比較するクラスの組み合わせ
@@ -131,27 +132,27 @@ Java 8u462、11.0.28、17.0.16、25.0.1 でも、`ArrayDeque` ノードは深さ
 
 ### グラフの大きさを制限する
 
-フィルタは `maxdepth`、`maxrefs`、`maxbytes` を制限します ([複雑さの制限](../../../runtimes/java/jdk.ja.md#複雑さの制限)を参照)。Pufferfish に対しては、深さと参照数で結果を抑えます。結果をヒープ内に収める上限は [SerialDOS](../../serialdos/java/jdk.ja.md#グラフの大きさを制限する) より低くなります。CPU を占有し続ける深さより浅い深さでヒープが埋まるからです。測定では深さ 20 台で既に 512 MiB のヒープを使い切ったので、メモリを抑えるほど低い `maxdepth` は、約 20 段より深く入れ子になったストリームを拒みます。サイズの上限 (`maxbytes`) は効きません。約 4 KB のペイロードが、512 MiB のヒープを使い切る文字列を作るからです。
+フィルタは `maxdepth`、`maxrefs`、`maxbytes` を制限します ([複雑さの制限](../../../runtimes/java/jdk.ja.md#複雑さの制限)を参照)。Pufferfish に対しては、深さと参照数で結果を抑えます。結果をヒープ内に収める上限は [SerialDOS](../../serialdos/java/jdk.ja.md#グラフの大きさを制限する) より低くなります。CPU を占有し続ける深さより浅い深さでヒープが埋まるからです。測定では深さ 20 台で既に 512 MiB のヒープを使い切ったので、メモリを抑えるほど低い `maxdepth` は、約 20 段より深く入れ子になったストリームを拒みます。サイズの上限 (`maxbytes`) は結果を抑えません。約 4 KB のペイロードが、512 MiB のヒープを使い切る文字列を作るからです。
 
 ### 時間を制限する
 
-逆直列化するスレッドを中断するだけの時間の上限は、メモリを抑えません。上限が発火する前に結果がヒープを埋めうるうえ、そもそもスレッドを外から停止できません ([Java における SerialDOS](../../serialdos/java/README.ja.md#時間を制限する)を参照)。時間とメモリの両方を抑えるのは別プロセスだけです。
+時間とメモリの両方を抑えるのは別プロセスだけです。スレッドを中断する時間の上限は、メモリを抑えません。中断は処理を止めないので、結果がヒープを埋めることがあります。Java 20 以降は `Thread.stop()` でも停止できません ([Java における SerialDOS](../../serialdos/java/README.ja.md#時間を制限する)を参照)。
 
 ### jdk では使えない対策
 
 手法の2つの対策は `jdk` では使えません。理由は [SerialDOS](../../serialdos/java/jdk.ja.md#jdk-では使えない対策) で挙げたとおりです。
 
-**[共有参照を拒否する](../README.ja.md#serialdos-と共有する対策)**ことはフィルタではできません。`ObjectInputStream` は常に共有参照を保持します。
+**[共有参照を拒否する](../README.ja.md#serialdos-と共有する対策)** ことはフィルタではできません。`ObjectInputStream` は常に共有参照を保持します。
 
-**[経路の数を数える](../README.ja.md#serialdos-と共有する対策)**こともできません。フィルタは一度に1つのオブジェクトを受け取り、グラフ全体を受け取らないからです。
+**[経路の数を数える](../README.ja.md#serialdos-と共有する対策)** こともできません。フィルタは一度に1つのオブジェクトを受け取り、グラフ全体を受け取らないからです。
 
 ### 処理系による対策
 
 2つの対策は `jdk` ではなく処理系のクラスに関わり、[Java における Pufferfish](README.ja.md#対策) で扱います。
 
-**[child-recursive なメソッドを避ける](README.ja.md#child-recursive-なメソッドを避ける)**ことは、保持するコレクションを `toString()` から外して、アプリケーション自身のクラスがノードになるのを止めます。標準のコレクションには当てはめられません。
+**[child-recursive なメソッドを避ける](README.ja.md#child-recursive-なメソッドを避ける)** ことは、保持するコレクションを `toString()` から外して、アプリケーション自身のクラスがノードになるのを止めます。標準のコレクションには当てはめられません。
 
-**[メモリを制限する](README.ja.md#メモリを制限する)**ことと別プロセスは処理系に関わり、前の項でまとめています。
+**[メモリを制限する](README.ja.md#メモリを制限する)** ことは全てのペイロードを抑えます。[メモリを制限する](#メモリを制限する)でまとめています。
 
 ## 参考文献
 

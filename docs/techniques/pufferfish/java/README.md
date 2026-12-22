@@ -13,11 +13,14 @@ On Java, the graph described in [Pufferfish](../README.md#mechanism) is the grap
 
 The [requirements](../README.md#requirements) are met as follows:
 
-- **Many-to-many pattern**: a serializer that preserves shared references writes each collection once, as in [SerialDOS on Java](../../serialdos/java/README.md#realization).
-- **Resource-monotonic child-recursive method**: the `toString()` of the node class, which builds the text from the elements on every call (see [String conversion and comparison](../../../runtimes/java/README.md#string-conversion-and-comparison)).
-- **Trampoline**: a method that `ObjectInputStream` calls while rebuilding an object and that reaches `toString()`, through an equality test, as the [`jdk` page](jdk.md#trampolines) describes.
+- **Many-to-many pattern**\
+  a serializer that preserves shared references writes each collection once, as in [SerialDOS on Java](../../serialdos/java/README.md#realization).
+- **Resource-monotonic child-recursive method**\
+  the `toString()` of the node class, which builds the text from the elements on every call (see [String conversion and comparison](../../../runtimes/java/README.md#string-conversion-and-comparison)).
+- **Trampoline**\
+  a method that `ObjectInputStream` calls while rebuilding an object and that reaches `toString()`, directly or through an equality test, as the [`jdk` page](jdk.md#trampolines) describes.
 
-`AbstractCollection.toString()` and `AbstractMap.toString()` build the text from the `toString()` of every element [[2]](#references), without caching and without a guard against shared elements, so the result repeats the text of a shared node once per path. No standard `readObject` in current Java calls `toString()` on an element directly, so the trampoline reaches it through another method; the [`jdk` page](jdk.md#trampolines) covers the one that did and no longer does.
+`AbstractCollection.toString()` and `AbstractMap.toString()` build the text from the `toString()` of every element [[2]](#references), without caching and without a guard against shared elements, so the result repeats the text of a shared node once per path. `BadAttributeValueExpException`, whose `readObject` converts an object directly on Java 11 and earlier, no longer does so on Java 17, so there the trampoline reaches `toString()` through another method (see [Trampolines](jdk.md#trampolines)).
 
 ### Nodes
 
@@ -27,9 +30,9 @@ The choice of node interacts with the trampoline. Where the trampoline reaches `
 
 ### Building the graph
 
-The graph is built from the root down, through the public methods of the collections, exactly as in [SerialDOS on Java](../../serialdos/java/README.md#building-the-graph). The top node is the object whose `toString()` the trampoline reaches, and it takes the place of the root of that construction. The markers that make the collections of a level unequal are needed only below a hash-based node, as there; below the lists and deques used here no marker is needed.
+The graph is built from the root down, through the public methods of the collections, exactly as in [SerialDOS on Java](../../serialdos/java/README.md#building-the-graph). The top node is the object whose `toString()` the trampoline reaches, and it takes the place of the root of that construction. The markers that make the collections of a level unequal are needed for sets, as there; lists and deques need none.
 
-Pufferfish on Java adds no cycle. The [amplification with a cycle](../../serialdos/README.md#amplification-with-a-cycle) of SerialDOS reaches the limit of the stack, which bounds a string conversion the same way it bounds a hash code computation, so it adds nothing to a technique that already exhausts the heap at a shallow depth.
+Pufferfish on Java needs no cycle, because the acyclic graph already exhausts the heap at a shallow depth. The [amplification with a cycle](../../serialdos/README.md#amplification-with-a-cycle) isn't used here.
 
 ## Mitigation
 
@@ -39,11 +42,11 @@ On Java, the memory is bounded by a heap limit or by a separate process, and the
 
 A heap limit (`-Xmx`, see [Memory allocation](../../../runtimes/java/README.md#memory-allocation)) makes the conversion fail with `java.lang.OutOfMemoryError` once the result exceeds the free heap, and the partial result becomes collectable, so the JVM continues [[3]](#references). The options that change what happens at an `OutOfMemoryError`, such as `-XX:+ExitOnOutOfMemoryError`, turn the failure into the end of the process.
 
-The limit doesn't confine the failure to the deserializing thread. While the heap is full, an allocation on another thread throws `OutOfMemoryError` instead, so a request that carries the payload can make an unrelated request fail (see [Memory allocation](../../../runtimes/java/README.md#memory-allocation)). A separate process with its own heap limits the memory without this effect.
+The limit doesn't confine the failure to the deserializing thread. While the heap is full, an allocation on another thread can fail with `OutOfMemoryError` first, so a request that carries the payload can make an unrelated request fail (see [Memory allocation](../../../runtimes/java/README.md#memory-allocation)). A separate process with its own heap limits the memory without this effect.
 
 ### Limiting the time and memory in a separate process
 
-A separate process that is terminated at a time and memory limit bounds both resources on every Java version. This is the measure that [SerialDOS on Java](../../serialdos/java/README.md#limiting-the-time) describes under limiting the time, and the measurements there apply. The memory limit, a child heap or an operating-system limit, also stops the result from filling the heap of the application. Terminating the deserializing thread from inside the JVM doesn't bound the memory: the result can fill the heap before a timeout fires, and `Thread.stop()` throws from Java 20 on (see [Stopping a computation](../../../runtimes/java/README.md#stopping-a-computation)).
+A separate process that is terminated at a time and memory limit bounds both resources on every Java version. This is the measure that [SerialDOS on Java](../../serialdos/java/README.md#limiting-the-time) describes under limiting the time, and the time measurements there apply. The memory limit, a child heap or an operating-system limit, also stops the result from filling the heap of the application. Terminating the deserializing thread from inside the JVM doesn't bound the memory: the result can fill the heap before a timeout fires, and `Thread.stop()` always throws `UnsupportedOperationException` from Java 20 on (see [Stopping a computation](../../../runtimes/java/README.md#stopping-a-computation)).
 
 ### Avoiding child-recursive methods
 
