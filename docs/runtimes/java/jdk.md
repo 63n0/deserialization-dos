@@ -168,6 +168,7 @@ The table below lists the techniques of this repository and whether they apply t
 |---|---|---|
 | [SerialDOS](../../techniques/serialdos/java/jdk.md) (`java/jdk/serialdos`) | Yes | - |
 | [Turtles all the way down](../../techniques/turtles/java/jdk.md) (`java/jdk/turtles`) | Yes | - |
+| [Pre-Allocation](../../techniques/pre-allocation/java/jdk.md) (`java/jdk/pre-allocation`) | Yes | - |
 
 ## References
 

@@ -14,7 +14,7 @@ source-commit: ae0a9e68a2b0
 
 [要件](../README.ja.md#要件)は次のように満たされます。
 
-- **多対多パターン**：[`ObjectOutputStream`](../../../runtimes/java/jdk.ja.md#逆直列化の仕組み) は各コレクションを一度だけ書き、以降は後方参照で指す。そのため、幅 2 のペイロードは1段当たり 56 バイトしか増えない
+- **多対多パターン**：[`ObjectOutputStream`](../../../runtimes/java/jdk.ja.md#逆直列化の仕組み) は各コレクションを一度だけ書き込み、以降は後方参照で指す。そのため、幅 2 のペイロードは1段当たり 56 バイトしか増えない
 - **child-recursive なメソッド**：[ノード](README.ja.md#ノード)のクラスの `hashCode()`
 - **トランポリン**：ハッシュに基づくコレクションの `readObject` メソッド。各要素やキーをハッシュテーブルへ入れるので、その `hashCode()` を呼び出す[[5]](#参考文献)
 
@@ -35,7 +35,7 @@ java.util.HashSet.readObject(HashSet.java:354)
 java.io.ObjectInputStream.readObject(...)
 ```
 
-トランポリンになるのは、`HashSet`、`LinkedHashSet`、`HashMap`、`LinkedHashMap`、`Hashtable`、`Properties`、`ConcurrentHashMap` です。Java 9 以降では、`ImmutableCollections$SetN` と `ImmutableCollections$MapN` もトランポリンです。これらは `java.util.CollSer` として書かれ、その `readResolve` が要素から新たに作り直します。Map の場合、ノードはそのキーです。これらをフィールドに持つクラスもトランポリンになります。`ObjectInputStream` は、そのクラスを読む途中でフィールドを再構築し、フィールドの `readObject` を実行するからです。逆直列化の際にどのコレクションがハッシュ、比較、等価性の判定をするかは、[`jdk` のページ](../../../runtimes/java/jdk.ja.md#コレクション)にまとめています。
+トランポリンになるのは、`HashSet`、`LinkedHashSet`、`HashMap`、`LinkedHashMap`、`Hashtable`、`Properties`、`ConcurrentHashMap` です。Java 9 以降では、`ImmutableCollections$SetN` と `ImmutableCollections$MapN` もトランポリンです。これらは `java.util.CollSer` として書き込まれ、その `readResolve` が要素から新たに作り直します。Map の場合、ノードはそのキーです。これらをフィールドに持つクラスもトランポリンになります。`ObjectInputStream` は、そのクラスを読む途中でフィールドを再構築し、フィールドの `readObject` を実行するからです。逆直列化の際にどのコレクションがハッシュ、比較、等価性の判定をするかは、[`jdk` のページ](../../../runtimes/java/jdk.ja.md#コレクション)にまとめています。
 
 Java 8、11、17、21、25 で検証したところ、[観測結果](#観測結果)の6つのノードのクラスと6つのトランポリンは、どの組み合わせでも逆直列化され、再帰しました。クラスの選択が主に効くのは、[クラスの許可リスト](#クラスを制限する)に対してです。処理量も定数倍変わります。ハッシュに基づくノードは再構築の際に自分の要素もハッシュしますが、List のノードはしません。
 

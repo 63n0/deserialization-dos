@@ -12,7 +12,7 @@ check() { # check <description> <python expression on d>
   echo "ok: $1"
 }
 
-"$dsdos" java list --json | check "list --json" 'any(t["id"] == "java/jdk/serialdos" for t in d["techniques"])'
+"$dsdos" java list --json | check "list --json" 'any(t["id"] == "java/jdk/serialdos" for t in d["techniques"]) and any(t["id"] == "java/jdk/pre-allocation" for t in d["techniques"])'
 "$dsdos" java list --json | python3 -c '
 import json, sys
 for t in json.load(sys.stdin)["techniques"]:
@@ -21,10 +21,27 @@ for t in json.load(sys.stdin)["techniques"]:
   "$dsdos" java describe "$id" --json | check "describe $id parameter types" 'all(p["type"] in ("integer", "choice") and (p["type"] != "choice" or p["default"] in p["choices"]) for p in d["params"])'
   case "$id" in
     */turtles) expected='d["outcome"] == "exception" and "StackOverflowError" in d["exception"]' ;;
+    */pre-allocation)
+      "$dsdos" java test "$id" --timeout 30 | check "test $id (small)" 'd["outcome"] == "completed"'
+      continue
+      ;;
     *) expected='d["outcome"] == "completed"' ;;
   esac
   "$dsdos" java test "$id" --param depth=8 --timeout 30 | check "test $id (small)" "$expected"
 done
+
+for node in byte-array object-array arraylist hashmap; do
+  "$dsdos" java test java/jdk/pre-allocation --param node=$node --param declared-length=1024 --timeout 30 \
+    | check "test pre-allocation $node truncated" 'd["outcome"] == "exception" and "EOFException" in d["exception"]'
+  "$dsdos" java test java/jdk/pre-allocation --param node=$node --param declared-length=67108864 --memory 32m --timeout 30 \
+    | check "test pre-allocation $node large" 'd["outcome"] == "exception" and "OutOfMemoryError" in d["exception"]'
+done
+"$dsdos" java test java/jdk/pre-allocation --param declared-length=2097152 --param depth=4 --memory 32m --timeout 30 \
+  | check "test pre-allocation nested" 'd["outcome"] == "exception" and "OutOfMemoryError" in d["exception"] and d["payload_bytes"] < 100'
+"$dsdos" java test java/jdk/pre-allocation --param declared-length=2097152 --param count=4 --memory 32m --timeout 30 \
+  | check "test pre-allocation several" 'd["outcome"] == "exception" and "OutOfMemoryError" in d["exception"]'
+"$dsdos" java test java/jdk/pre-allocation --param node=arraylist --param declared-length=4 --param depth=3 --timeout 30 \
+  | check "test pre-allocation nested small" 'd["outcome"] == "exception" and "EOFException" in d["exception"]'
 
 for node in hashset linkedhashset arraylist linkedlist vector copyonwritearraylist; do
   for trampoline in hashset linkedhashset hashmap linkedhashmap hashtable concurrenthashmap; do
@@ -65,3 +82,5 @@ set +e
 "$dsdos" java generate java/jdk/serialdos --param depth=x --out - >/dev/null 2>&1; [ $? -eq 2 ] && echo "ok: bad parameter exits 2" || { echo "FAIL: bad parameter" >&2; exit 1; }
 "$dsdos" java generate java/jdk/serialdos --param node=treeset --out - >/dev/null 2>&1; [ $? -eq 2 ] && echo "ok: bad choice exits 2" || { echo "FAIL: bad choice" >&2; exit 1; }
 "$dsdos" java generate java/jdk/serialdos --param width=1 --out - >/dev/null 2>&1; [ $? -eq 2 ] && echo "ok: out-of-range parameter exits 2" || { echo "FAIL: out-of-range parameter" >&2; exit 1; }
+"$dsdos" java generate java/jdk/pre-allocation --param count=2 --param declared-length=2147483647 --out - >/dev/null 2>&1; [ $? -eq 2 ] && echo "ok: complete containers limit exits 2" || { echo "FAIL: complete containers limit" >&2; exit 1; }
+"$dsdos" java generate java/jdk/pre-allocation --param node=byte-array --param depth=2 --param declared-length=1 --out - >/dev/null 2>&1; [ $? -eq 2 ] && echo "ok: nested byte-array exits 2" || { echo "FAIL: nested byte-array" >&2; exit 1; }

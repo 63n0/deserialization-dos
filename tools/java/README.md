@@ -10,6 +10,7 @@ dsdos for Java implements the following techniques:
 |---|---|---|
 | `java/jdk/serialdos` | [SerialDOS on Java with jdk](../../docs/techniques/serialdos/java/jdk.md) | CPU time |
 | `java/jdk/turtles` | [Turtles all the way down on Java with jdk](../../docs/techniques/turtles/java/jdk.md) | Stack |
+| `java/jdk/pre-allocation` | [Pre-Allocation on Java with jdk](../../docs/techniques/pre-allocation/java/jdk.md) | Heap |
 
 ## Parameters of `java/jdk/serialdos`
 
@@ -83,6 +84,41 @@ How the generator builds the cycle:
 - With `count`, the first collection receives the list of `count` references to the same `Integer` before the next collection, so that a list node hashes it before it recurses. With `hashset` or `linkedhashset` nodes, the order of the two elements decides whether every level hashes the list.
 - `depth` is limited to 100, because `ObjectOutputStream` writes nested collections recursively, and a cycle of 1,000 collections overflowed the stack of the generator.
 
+## Parameters of `java/jdk/pre-allocation`
+
+`java/jdk/pre-allocation` takes the following parameters:
+
+| Parameter | Type | Default | Values | Meaning |
+|---|---|---|---|---|
+| `node` | choice | `object-array` | see below | Class of the containers that declare a length |
+| `declared-length` | integer | `0` | 0 to 2,147,483,647 | Elements (entries for `hashmap`) that each container declares |
+| `depth` | integer | `1` | 1 to 64 | Containers in the chain, each the first element of the one preceding; 1 means a single container |
+| `count` | integer | `1` | 1 to 8 | Containers under an `Object[]` root, with no root when 1; all but the last are complete |
+
+Choices for `node`:
+
+| Value | Class | Allocation from the declared length |
+|---|---|---|
+| `byte-array` | `byte[]` | `ObjectInputStream` creates the array |
+| `object-array` | `Object[]` | `ObjectInputStream` creates the array |
+| `arraylist` | `java.util.ArrayList` | `readObject` creates an `Object[]` of the size |
+| `hashmap` | `java.util.HashMap` | `readObject` creates a table for the number of entries |
+
+With both `depth` and `count` above 1, the last container under the root is the top of the chain.
+
+For example, the following command tests four nested `ArrayList` objects that each declare 2,097,152 elements, under a heap of 32 MiB:
+
+```bash
+./dsdos java test java/jdk/pre-allocation --param node=arraylist --param declared-length=2097152 --param depth=4 --memory 32m
+```
+
+How the generator writes the stream:
+
+- It writes the stream byte by byte from the grammar of the stream protocol, so that it never allocates the declared lengths itself. A container with a declared length of 0 is written complete.
+- The stream ends right after the declared length of the last container. With a depth above 1, every container above the last holds only its first element, the next container. The stream holds none of the other elements.
+- With `count` above 1, the containers before the last one hold their elements: bytes of value 0 for `byte-array`, `null` for the others, and `null` keys and values for `hashmap`. `(count - 1) * declared-length` is limited to 8,388,608, so that the stream stays below 17 MiB.
+- `byte-array` holds no references, so it allows only a depth of 1.
+
 ## Build and JDK versions
 
 The image can be built by hand:
@@ -137,4 +173,5 @@ The implementation consists of the following files:
 | `src/dsdos/Json.java` | JSON output |
 | `src/dsdos/SerialDos.java` | `java/jdk/serialdos` |
 | `src/dsdos/Turtles.java` | `java/jdk/turtles` |
+| `src/dsdos/PreAllocation.java` | `java/jdk/pre-allocation` |
 | `ci.sh` | Checks run in CI |

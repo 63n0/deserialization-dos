@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 170" width="400" height="170" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="13">
+<style>
+  .n { fill: #f6f8fa; stroke: #1f2328; stroke-width: 1.2; }
+  .e { stroke: #59636e; stroke-width: 1.2; fill: none; marker-end: url(#a); }
+  .t { fill: #1f2328; text-anchor: middle; dominant-baseline: central; }
+  .o { fill: #59636e; font-size: 11; text-anchor: middle; dominant-baseline: central; }
+  #a path { fill: #59636e; }
+  @media (prefers-color-scheme: dark) {
+    .n { fill: #151b23; stroke: #e6edf3; }
+    .e { stroke: #9198a1; }
+    .t { fill: #e6edf3; }
+    .o { fill: #9198a1; }
+    #a path { fill: #9198a1; }
+  }
+</style>
+<defs><marker id="a" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker></defs>
+<line class="e" x1="90" y1="49" x2="45" y2="111"/><text class="o" x="57" y="76">1</text>
+<line class="e" x1="100" y1="54" x2="100" y2="111"/><text class="o" x="110" y="82">2</text>
+<line class="e" x1="110" y1="49" x2="155" y2="111"/><text class="o" x="143" y="76">3</text>
+<circle class="n" cx="100" cy="35" r="19"/><text class="t" x="100" y="35">r</text>
+<circle class="n" cx="40" cy="130" r="19"/><text class="t" x="40" y="130">c<tspan font-size="9" dy="4">1</tspan></text>
+<circle class="n" cx="100" cy="130" r="19"/><text class="t" x="100" y="130">c<tspan font-size="9" dy="4">2</tspan></text>
+<circle class="n" cx="160" cy="130" r="19"/><text class="t" x="160" y="130">c<tspan font-size="9" dy="4">3</tspan></text>
+<line class="e" x1="273" y1="48" x2="301" y2="76"/><text class="o" x="296" y="52">1</text>
+<line class="e" x1="323" y1="98" x2="351" y2="126"/><text class="o" x="346" y="102">2</text>
+<circle class="n" cx="260" cy="35" r="19"/><text class="t" x="260" y="35">n<tspan font-size="9" dy="4">1</tspan></text>
+<circle class="n" cx="310" cy="85" r="19"/><text class="t" x="310" y="85">n<tspan font-size="9" dy="4">2</tspan></text>
+<circle class="n" cx="360" cy="135" r="19"/><text class="t" x="360" y="135">n<tspan font-size="9" dy="4">3</tspan></text>
+</svg>
