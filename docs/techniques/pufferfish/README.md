@@ -60,7 +60,7 @@ Because the heap is shared, the failure isn't confined to the deserializing thre
 
 ## Detection
 
-Pufferfish is detected like [SerialDOS](../serialdos/README.md#detection), with the memory of the process watched alongside the response time, because the result grows in the heap before it grows the response time.
+Pufferfish is detected like [SerialDOS](../serialdos/README.md#detection), with the memory of the process watched alongside the response time, because the result accumulates on the heap.
 
 ### Black-box testing
 
@@ -72,7 +72,7 @@ A white-box review starts from the places where untrusted data reaches a deseria
 
 ## Mitigation
 
-The measures that stop Pufferfish are those of [SerialDOS](../serialdos/README.md#mitigation), applied to string conversion in place of hashing, with one measure that bounds this technique in particular. Of the shared measures, two work regardless of the details of the payload: not deserializing untrusted data, and running the deserialization in a separate process that is terminated at a limit. Where a measure stops Pufferfish but not a related technique, a note says so.
+The measures that stop Pufferfish are those of [SerialDOS](../serialdos/README.md#mitigation), applied to string conversion in place of hashing, with one measure that bounds this technique in particular. Of the shared measures, two work regardless of the details of the payload: not deserializing untrusted data, and running the deserialization in a separate process that is terminated at a limit.
 
 ### Limiting the memory
 
