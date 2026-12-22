@@ -638,6 +638,16 @@ A list item states a claim only. Give the reasons in one of these forms, by thei
 
 Left to review: look again at a list item of two or more sentences.
 
+### Break the line before a list item's explanation
+
+When a list item leads with a label, such as a term or a short heading, and then explains it, don't run the explanation onto the same line as `- label: explanation`: the explanation then starts at a different column for each label. End the label line with a backslash, a hard line break, and put the explanation on the next line, so that every explanation starts at the same indent. The break renders as `<br>` in both GitHub and Hugo. Use a table instead where each item lists the same three or more attributes, or where naming the columns makes each value clearer.
+
+| Avoid | Write |
+|---|---|
+| `- **長いラベル**: 説明` | `- **長いラベル**\` and, on the next line, `  説明` |
+
+Left to review.
+
 ### Put a long enumeration of system names in a code block
 
 Name at most four system names, such as classes, methods, configuration keys, commands, or file paths, in one sentence. Where more are needed, put them in a code block with one name per line. Write a class with its fully qualified name in the code block; in a sentence, drop the package unless two classes of the same name need to be told apart. The sentence stays short, and the list can be copied.
