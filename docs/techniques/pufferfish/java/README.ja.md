@@ -21,19 +21,19 @@ Java での Pufferfish のうち、処理系だけで決まる部分は、文字
 - **トランポリン**\
   `ObjectInputStream` が再構築中に呼び出し、直接又は等価性のテストを通じて `toString()` に達するメソッド。[Java の jdk における Pufferfish](jdk.ja.md#トランポリン) を参照
 
-`AbstractCollection.toString()` と `AbstractMap.toString()` は、全ての要素の `toString()` から文字列を組み立てます[[2]](#参考文献)。キャッシュせず、共有要素への対策もないので、結果は共有ノードの文字列を経路ごとに繰り返します。`BadAttributeValueExpException` の `readObject` は、Java 11 以前では、`SecurityManager` が無効な場合にオブジェクトを直接文字列化します。一方、Java 17 以降では文字列化しません。したがって、Java 17 では、トランポリンは別のメソッドを通じて `toString()` に達します ([トランポリン](jdk.ja.md#トランポリン)を参照)。
+`AbstractCollection.toString()` と `AbstractMap.toString()` は、全ての要素の `toString()` から文字列を組み立てます[[2]](#参考文献)。キャッシュせず、共有要素への対策もないので、結果は共有ノードの文字列を経路ごとに繰り返します。`BadAttributeValueExpException` の `readObject` は、Java 11 以前では、`SecurityManager` が無効な場合にオブジェクトを直接文字列化します。一方、Java 17 以降では文字列化しません。したがって、Java 17 以降では、このクラスは直接のトランポリンになりません。そこで、トランポリンは別のメソッドを通じて `toString()` に達します ([トランポリン](jdk.ja.md#トランポリン)を参照)。
 
 ### ノード
 
 呼び出しのたびに要素から文字列を組み立てるコレクションなら、どれでもノードになります ([文字列変換と比較](../../../runtimes/java/README.ja.md#文字列変換と比較)を参照)。`ArrayDeque`、`ArrayList`、`LinkedList`、`HashSet` など `java.util` の List、Set、Queue、Deque が含まれます。`AbstractCollection.toString()` が要素から文字列化を定義し、これらのクラスはキャッシュや対策のためにオーバーライドしないからです[[2]](#参考文献)。
 
-ノードの選択はトランポリンと関係します。まず、グラフの最上段のノードを *トップのノード* と呼びます。トランポリンがハッシュに基づくコレクションを通じて `toString()` に達する場合、トップのノードが再構築中にまずハッシュされます ([トランポリンの選び方](../README.ja.md#トランポリンの選び方)を参照)。`HashSet` や `ArrayList` のように `hashCode()` が child-recursive なノードは、ハッシュのときに [SerialDOS](../../serialdos/README.ja.md) の計算を文字列化より前に走らせます。したがって、ペイロードはヒープより先に時間を使い切ります。一方、`ArrayDeque` の `hashCode()` は `Object` のもので、内容をたどりません[[4]](#参考文献)。したがって、トップのノードのハッシュは同一性のハッシュ値1つで済みます。先に計算を走らせず、トランポリンがそのまま文字列化に達します。このような性質から、`ArrayDeque` が [dsdos](../../../../tools/java/README.md) の既定のノードです。
+ノードの選択はトランポリンと関係します。グラフの最上段のノードを *トップのノード* と呼びます。トランポリンがハッシュに基づくコレクションを通じて `toString()` に達する場合、トップのノードが再構築中にまずハッシュされます ([トランポリンの選び方](../README.ja.md#トランポリンの選び方)を参照)。`HashSet` や `ArrayList` のように `hashCode()` が child-recursive なノードは、ハッシュのときに [SerialDOS](../../serialdos/README.ja.md) の計算を文字列化より前に走らせます。深いグラフでは、指数的に長いハッシュ計算が、文字列化より先に時間を費やします。一方、`ArrayDeque` の `hashCode()` は `Object` のもので、内容をたどりません[[4]](#参考文献)。したがって、トップのノードのハッシュは同一性のハッシュ値1つで済みます。先に計算を走らせず、トランポリンがそのまま文字列化に達します。このような性質から、`ArrayDeque` が [dsdos](../../../../tools/java/README.md) の既定のノードです。
 
 ### グラフの組み立て
 
 グラフは、[Java における SerialDOS](../../serialdos/java/README.ja.md#グラフの組み立て) と全く同じく、ルートオブジェクトからコレクションの公開メソッドで組み立てられます。トップのノードは、トランポリンが `toString()` に達する対象のオブジェクトです。段のコレクションを互いに不等にするマーカは、SerialDOS と同じく Set では必要です。List と Deque では不要です。
 
-Java における Pufferfish は循環を加えません。なぜなら、非循環のグラフでも浅い深さでヒープを使い切るからです。したがって、[SerialDOS の循環による増幅](../../serialdos/README.ja.md#循環による増幅)を重ねる必要はありません。
+Java における Pufferfish は循環を加えません。非循環のグラフでも浅い深さでヒープを使い切るので、[SerialDOS の循環による増幅](../../serialdos/README.ja.md#循環による増幅)を重ねる必要はありません。
 
 ## 対策
 
@@ -41,9 +41,9 @@ Java では、メモリはヒープの上限か別プロセスで、時間は別
 
 ### メモリを制限する
 
-ヒープの上限 (`-Xmx`、[メモリ割り当て](../../../runtimes/java/README.ja.md#メモリ割り当て)を参照) は、結果が空きヒープを超えると文字列化を `java.lang.OutOfMemoryError` で失敗させます。ただし、途中までの結果が回収可能になるので、JVM は続きます[[3]](#参考文献)。一方、`-XX:+ExitOnOutOfMemoryError` など `OutOfMemoryError` 時の動作を変えるオプションは、この失敗をプロセスの終了に変えます。
+ヒープの上限 (`-Xmx`、[メモリ割り当て](../../../runtimes/java/README.ja.md#メモリ割り当て)を参照) は、結果が空きヒープを超えると文字列化を `java.lang.OutOfMemoryError` で失敗させます。そして、途中までの結果が回収可能になるので、JVM は続きます[[3]](#参考文献)。一方、`-XX:+ExitOnOutOfMemoryError` など `OutOfMemoryError` 時の動作を変えるオプションは、この失敗をプロセスの終了に変えます。
 
-また、この上限は、失敗を逆直列化するスレッドだけにとどめません。ヒープが満杯の間は、別のスレッドの割り当てが先に `OutOfMemoryError` で失敗することがあります。したがって、ペイロードを運ぶリクエストが無関係な処理を失敗させることがあります ([メモリ割り当て](../../../runtimes/java/README.ja.md#メモリ割り当て)を参照)。独立したヒープを持つ別プロセスは、この影響なしにメモリを制限します。
+ただし、この上限は、失敗を逆直列化するスレッドだけにとどめません。ヒープが満杯の間は、別のスレッドの割り当てが先に `OutOfMemoryError` で失敗することがあります。したがって、ペイロードを運ぶリクエストが無関係な処理を失敗させることがあります ([メモリ割り当て](../../../runtimes/java/README.ja.md#メモリ割り当て)を参照)。独立したヒープを持つ別プロセスは、この影響なしにメモリを制限します。
 
 ### 別プロセスで時間とメモリを制限する
 

@@ -23,7 +23,7 @@ source-commit: 5a7bfb0
 
 ### トランポリン
 
-現行の Java では、ペイロードは等価性のテストを通じてノードの `toString()` に達します。直接のトランポリンである `BadAttributeValueExpException` がノードを文字列化するのは、Java 11 以前だけです。これに対して、ほかの連鎖は、`ObjectInputStream` に2つのオブジェクトを `equals()` で比較させ、比較の中でノードの `toString()` を呼びます。途中でノードをハッシュすると、`hashCode()` が child-recursive なノードでは [SerialDOS](../../serialdos/README.ja.md) が先に走ります。したがって、ノードをハッシュしない比較か、`hashCode()` が内容をたどらないノードが必要です ([トランポリンの選び方](../README.ja.md#トランポリンの選び方)を参照)。
+現行の Java では、ペイロードは等価性のテストを通じてノードの `toString()` に達します。直接のトランポリンである `BadAttributeValueExpException` がノードを文字列化するのは、Java 11 以前だけです。これに対して、等価性のテストを通じる連鎖は、`ObjectInputStream` に2つのオブジェクトを `equals()` で比較させ、比較の中でノードの `toString()` を呼びます。途中でノードをハッシュすると、`hashCode()` が child-recursive なノードでは [SerialDOS](../../serialdos/README.ja.md) が先に走ります。したがって、比較がノードをハッシュしない場合でも、再構築でハッシュされる `HashSet` ノードは避けます。また、ノードをハッシュする比較には、`hashCode()` が内容をたどらないノードが必要です ([トランポリンの選び方](../README.ja.md#トランポリンの選び方)を参照)。
 
 `readObject` から `toString()` までに呼ばれるクラスの並びを、ここでは *連鎖* と呼びます。連鎖は2つの部分からなります。等価性トランポリンが担うのは `readObject` から `equals()` までで、`equals()` からノードの `toString()` までは別のクラスが担います。前半を担う比較するクラスは、次のとおりです。
 
@@ -45,7 +45,7 @@ source-commit: 5a7bfb0
 
 ### ペイロードの書き出し
 
-[Java における Pufferfish](README.ja.md#グラフの組み立て) のグラフは、`new ObjectOutputStream(out).writeObject(root)` で書き出します。`root` は連鎖の先頭です。ただし、`JPanel` の直列化も比較の `equals()` を呼びます。そこでジェネレータは、直列化するパネルではなく、書き出すストリームにだけトップのノードを入れます。
+[Java における Pufferfish](README.ja.md#グラフの組み立て) のグラフは、`new ObjectOutputStream(out).writeObject(root)` で書き出します。`root` は連鎖の先頭です。ただし、`JPanel` の直列化も比較の `equals()` を呼ぶので、トップのノードを入れたパネルを直列化すると、ペイロードの生成中に文字列化が走ります。そこでジェネレータは、直列化するパネルではなく、書き出すストリームにだけトップのノードを入れます。
 
 ## 再現
 
@@ -103,7 +103,7 @@ source-commit: 5a7bfb0
 
 Java 8u462、11.0.28、17.0.16、25.0.1 でも、`ArrayDeque` ノードは深さ 28 で `OutOfMemoryError` に終わりました。`JComponent` と `ConcurrentHashMap` の両方で確認しました。Java 8・11・17 は 2.1～2.4 s、Java 25 は 4.6～4.7 s でした。
 
-`BadAttributeValueExpException` は `toString()` に直接達するので、ハッシュ計算を経ずに文字列化が始まります。深さ 28 の `ArrayDeque` グラフは、Java 8 で 2.4 s、Java 11 で 2.7 s で `OutOfMemoryError` に達しました。`BadAttributeValueExpException.val` が `String` である Java 17 以降では、[dsdos](../../../../tools/java/README.md) はこの連鎖に使用法のエラーを報告します。
+`BadAttributeValueExpException` は `toString()` に直接達するので、`ArrayDeque` ノードではハッシュ計算を経ずに文字列化が始まります。深さ 28 の `ArrayDeque` グラフは、Java 8 で 2.4 s、Java 11 で 2.7 s で `OutOfMemoryError` に達しました。`BadAttributeValueExpException.val` が `String` である Java 17 以降では、[dsdos](../../../../tools/java/README.md) はこの連鎖に使用法のエラーを報告します。
 
 ## 対策
 
@@ -132,7 +132,7 @@ Java 8u462、11.0.28、17.0.16、25.0.1 でも、`ArrayDeque` ノードは深さ
 
 ### グラフの大きさを制限する
 
-フィルタは `maxdepth`、`maxrefs`、`maxbytes` を制限します ([複雑さの制限](../../../runtimes/java/jdk.ja.md#複雑さの制限)を参照)。Pufferfish に対しては、深さと参照数で結果を抑えます。結果をヒープ内に収める上限は [SerialDOS](../../serialdos/java/jdk.ja.md#グラフの大きさを制限する) より低くなります。CPU 時間の占有が問題になる深さより浅い深さで、ヒープが不足するからです。測定では深さ 20 台で既に 512 MiB のヒープを使い切ったので、メモリを抑えるほど低い `maxdepth` は、約 20 段より深く入れ子になったストリームを拒みます。サイズの上限 (`maxbytes`) は結果を抑えません。約 4 KB のペイロードが、512 MiB のヒープを使い切る文字列を生成させるからです。
+フィルタは `maxdepth`、`maxrefs`、`maxbytes` を制限します ([複雑さの制限](../../../runtimes/java/jdk.ja.md#複雑さの制限)を参照)。Pufferfish に対しては、深さと参照数で結果を抑えます。結果をヒープ内に収める上限は [SerialDOS](../../serialdos/java/jdk.ja.md#グラフの大きさを制限する) より低くなります。CPU 時間の占有が問題になる深さより浅い深さで、ヒープが不足するからです。測定では深さ 26 で 512 MiB のヒープを使い切ったので、メモリを抑えるには `maxdepth` を 20 台前半以下にします。この上限は、20 台前半より深く入れ子になった正当なストリームも拒みます。サイズの上限 (`maxbytes`) は結果を抑えません。約 4 KB のペイロードが、512 MiB のヒープを使い切る文字列を生成させるからです。
 
 ### 時間を制限する
 

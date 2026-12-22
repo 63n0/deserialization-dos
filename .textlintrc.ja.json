@@ -46,7 +46,7 @@
     "banned-words": {
       "words": [
         {"pattern": "作(?:る|り|っ|ら|れ)(?!方)", "message": "「作る」は使わず、「組み立てる」「生成する」「連結する」のように何をするかを書いてください (スタイルガイドの Terms for graphs and recursion を参照)。", "paths": ["docs/techniques/pufferfish/"]},
-        {"pattern": "戻った後", "message": "「呼び出しの完了後も」のように書いてください (スタイルガイドの Terms for graphs and recursion を参照)。", "paths": ["docs/techniques/pufferfish/"]},
+        {"pattern": "戻った後|完了後", "message": "呼び出しが終わった後ではなく、たどる間に何が蓄積するかを書いてください (スタイルガイドの Terms for graphs and recursion を参照)。", "paths": ["docs/techniques/pufferfish/"]},
         {"pattern": "負荷の(?:発生)?源", "message": "負荷は攻撃者なしには発生しないので、何を処理させることで掛かるかを書いてください。", "paths": ["docs/techniques/pufferfish/"]},
         {
           "pattern": "そう[すな]れば",
