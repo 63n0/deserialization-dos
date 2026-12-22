@@ -17,6 +17,8 @@
 // - section-intro: など or 例えば in the opening paragraphs of a section that has subsections
 //                  (an example that belongs in a subsection)
 // - repeated-noun: the same standalone noun twice within 12 characters of a sentence (要素を追加するときに要素の)
+// - two-contrasts: a paragraph with two しかし
+// - list-label:    a list item whose bold label is followed by a colon and the explanation on the same line
 //
 // Options: { "paths": ["<path prefix>", ...] } limits the rule to files under those prefixes.
 "use strict";
@@ -121,9 +123,21 @@ module.exports = function (context, options = {}) {
           "本文で dsdos に触れるときは、毎回 tools/ の README へのリンクにしてください (スタイルガイドの Japanese writing を参照)。"));
       }
     },
+    [Syntax.ListItem](node) {
+      if (!on("list-label")) return;
+      const first = context.getSource(node).split("\n")[0];
+      if (/^\s*[-*]\s+\*\*.+?\*\*[^。：:]*[：:]\s*\S/.test(first)) {
+        report(node, new RuleError(
+          `リスト項目のラベルと説明は行を分けてください (スタイルガイドの Break the line before a list item's explanation を参照): "${excerpt(first)}"`));
+      }
+    },
     async [Syntax.Paragraph](node) {
       if (inside(node, [Syntax.Table, Syntax.TableCell, Syntax.Header])) return;
       const text = textOf(node);
+      if (on("two-contrasts") && (text.match(/しかし/g) || []).length >= 2) {
+        report(node, new RuleError(
+          "1つの段落で「しかし」を2回使っています。段落を分けるか、論の順序を変えてください (スタイルガイドの Test every sentence with a conjunction を参照)。"));
+      }
       const sentences = text.split(/(?<=。)/);
       for (const sentence of sentences) {
         if (on("topic-wa") && !/一方|が、/.test(sentence) && (await topicCount(sentence)) >= 2) {

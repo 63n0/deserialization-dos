@@ -1,7 +1,7 @@
 ---
 title: Java の jdk における Turtles all the way down
 linkTitle: jdk
-source-commit: b420bdabcadf
+source-commit: 595d4c2
 ---
 
 識別子：`java/jdk/turtles`
@@ -24,7 +24,7 @@ Java に組み込まれたシリアライザ `jdk` (`java.io.ObjectInputStream`)
 
 トランポリンのクラスは [jdk における SerialDOS](../../serialdos/java/jdk.ja.md#トランポリン) と共通です。`HashSet`、`HashMap`、`ConcurrentHashMap` などの `readObject` メソッドは、トランポリンになり得ます。ハッシュに基づく Set や Map をフィールドに持つクラスも、トランポリンになり得ます。これらのクラスは、要素 (又はキー) をハッシュテーブルに入れるので、要素の `hashCode()` を呼びます。
 
-`toString()` を呼ぶトランポリンもあります。例えば、`XString` とノードの `ArrayDeque` を組み合わせると、ハッシュに基づくコレクションの `readObject` からノードの `toString()` を呼び出せます[[3]](#参考文献)。
+ノードの `toString()` には、直接ではなく等価性のテストを通じて達することもできます。例えば、比較するクラスが、`ArrayDeque` のノードを渡して `XString.equals` を呼びます。`XString.equals` はノードの `toString()` を呼びます[[3]](#参考文献) ([Java の jdk における Pufferfish](../../pufferfish/java/jdk.ja.md#トランポリン)を参照)。
 
 トランポリンは、通常、循環経路の外に置きます ([循環](../README.ja.md#循環)を参照)。
 
@@ -97,7 +97,7 @@ List のハッシュ計算が時間の大半を占めるようになると、時
 
 ### クラスを制限する
 
-`ObjectInputFilter` が、トランポリンのクラスとノードのクラスのいずれか又は両方を全て拒否するとします。この場合、逆直列化は child-recursive なメソッドを呼ぶ前に例外で失敗します ([jdk における SerialDOS](../../serialdos/java/jdk.ja.md#クラスを制限する) も参照)。SerialDOS と Turtles all the way down では、child-recursive なメソッドの条件が異なります。SerialDOS のノードだけを拒否するように選んだフィルタが、Turtles all the way down のノードも拒否するとは限りません。`HashSet` などの一部のクラスは、ノードとトランポリンを兼ねます。したがって、`HashSet` を受け付けるフィルタは、ほかのクラスを全て拒否しても、`HashSet` だけでできたペイロードを拒否できません。
+`ObjectInputFilter` が、トランポリンのクラスとノードのクラスのいずれか又は両方を全て拒否するとします。この場合、逆直列化の処理は child-recursive なメソッドを呼ぶ前に例外で失敗します ([jdk における SerialDOS](../../serialdos/java/jdk.ja.md#クラスを制限する) も参照)。SerialDOS と Turtles all the way down では、child-recursive なメソッドの条件が異なります。SerialDOS のノードだけを拒否するように選んだフィルタが、Turtles all the way down のノードも拒否するとは限りません。`HashSet` などの一部のクラスは、ノードとトランポリンを兼ねます。したがって、`HashSet` を受け付けるフィルタは、ほかのクラスを全て拒否しても、`HashSet` だけでできたペイロードを拒否できません。
 
 ### グラフの大きさを制限する
 

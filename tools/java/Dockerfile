@@ -10,9 +10,10 @@ ARG JDK_VERSION=21
 FROM eclipse-temurin:21-jdk AS build
 WORKDIR /src
 COPY src/ src/
+COPY MANIFEST.MF .
 RUN mkdir -p /out/classes \
  && javac -nowarn -Xlint:-options --release 8 -d /out/classes $(find src -name '*.java') \
- && jar --create --file /out/dsdos.jar --main-class dsdos.Main -C /out/classes .
+ && jar --create --file /out/dsdos.jar --manifest MANIFEST.MF -C /out/classes .
 
 FROM eclipse-temurin:${JDK_VERSION}-jre
 COPY --from=build /out/dsdos.jar /opt/dsdos/dsdos.jar
