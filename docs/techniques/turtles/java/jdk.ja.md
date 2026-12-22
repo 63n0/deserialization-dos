@@ -97,7 +97,7 @@ List のハッシュ計算が時間の大半を占めるようになると、時
 
 ### クラスを制限する
 
-`ObjectInputFilter` が、トランポリンのクラスとノードのクラスのいずれか又は両方を全て拒否するとします。この場合、逆直列化は child-recursive なメソッドを呼ぶ前に例外で失敗します ([jdk における SerialDOS](../../serialdos/java/jdk.ja.md#クラスを制限する) も参照)。SerialDOS と Turtles all the way down では、child-recursive なメソッドの条件が異なります。SerialDOS のノードだけを拒否するように選んだフィルタが、Turtles all the way down のノードも拒否するとは限りません。`HashSet` などの一部のクラスは、ノードとトランポリンを兼ねます。したがって、`HashSet` を受け付けるフィルタは、ほかのクラスを全て拒否しても、`HashSet` だけでできたペイロードを拒否できません。
+`ObjectInputFilter` が、トランポリンのクラスとノードのクラスのいずれか又は両方を全て拒否するとします。この場合、逆直列化の処理は child-recursive なメソッドを呼ぶ前に例外で失敗します ([jdk における SerialDOS](../../serialdos/java/jdk.ja.md#クラスを制限する) も参照)。SerialDOS と Turtles all the way down では、child-recursive なメソッドの条件が異なります。SerialDOS のノードだけを拒否するように選んだフィルタが、Turtles all the way down のノードも拒否するとは限りません。`HashSet` などの一部のクラスは、ノードとトランポリンを兼ねます。したがって、`HashSet` を受け付けるフィルタは、ほかのクラスを全て拒否しても、`HashSet` だけでできたペイロードを拒否できません。
 
 ### グラフの大きさを制限する
 

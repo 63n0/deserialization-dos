@@ -202,7 +202,7 @@ The same holds for nouns such as 増幅, 逆直列化, 文法, and 入力点. Af
 | 攻撃者は、…増幅対象の部分グラフを格納させます。 | 攻撃者は、…増幅対象の部分グラフを置きます。 (the attacker builds the payload, so nothing is made to act) |
 | ペイロードが増幅するのは `hashCode()` です。 | ペイロードで増幅できるのは `hashCode()` の処理量です。 |
 
-Checked by `banned-words` for 再帰, 循環, and 計算 followed by は, が, or も, and for 増幅 followed by は or が at the start of a sentence or clause. The other nouns, the subject–predicate check, and causatives are left to review.
+Checked by `banned-words` for 再帰, 循環, and 計算 followed by は, が, or も, for 逆直列化 and 文字列化 followed by は or が, and for 増幅 followed by は or が at the start of a sentence or clause. The other nouns, the subject–predicate check, and causatives are left to review.
 
 ### Call one thing by one name
 
@@ -555,13 +555,15 @@ These terms apply to the Japanese documents in addition to the table in [Japanes
 | 循環のコレクション | 循環経路上のコレクション, 循環を作るコレクション | 循環の reads as a part of an abstract notion |
 | ハッシュ値の計算 | ハッシュ計算 | Shorter, and keeps ハッシュ値 for the value |
 | 文字列への変換、文字列に変換 | 文字列化 | Shorter, and the established term |
-| (コストの) 源 | 発生源 | 源 alone is literary |
+| 負荷の源, 負荷の発生源 | what is processed to cause the load | A load doesn't arise without the attacker |
 | 再帰 (as a bare noun) | 再帰処理, 再帰呼び出し, 再帰的に | See [Make a process or an actor the subject](#make-a-process-or-an-actor-the-subject-not-an-abstract-noun) |
 | スタックの上限、スタックが許す段数 | スタック上限, スタック上限までの再帰の深さ | One term for one notion |
 | 段数 (of a recursion) | 再帰の深さ | 段 is used for the levels of a graph |
 | 長い List、長いコレクション | 要素数の多い List | A collection has a number of elements, not a length; 長い文字列 stays |
-| ため込む、溜め込む | 保持し続ける, 解放せずに確保する | Colloquial |
+| ため込む、溜め込む | メモリに保持し続ける, 解放せずに確保する | Colloquial. 保持 alone doesn't say that memory is meant |
 | 中身 | 要素, フィールド | Vague |
+| (結果や文字列を) 作る | 組み立てる, 生成する, 連結する | 作る doesn't say how |
+| 戻った後に | 呼び出しの完了後も | 戻る reads as going back |
 | (再帰呼び出しのたびにヒープが減っていく話で) 確保する | 解放せずに確保する, 保持し続ける | Memory that is freed again doesn't accumulate across the recursive calls. A single allocation larger than the free heap is another case: it fails at once (for example, an array allocated from a length declared in the stream) |
 | (ヒープの意味で) メモリが尽きる | ヒープが尽きる | The stack is memory too; name which one runs out |
 | 要素に持つ | 参照する; 要素として参照する where it matters that it's an element | A graph is made of references, whatever the runtime |
@@ -667,6 +669,59 @@ On a serializer page, the Mitigation section starts with one sentence that says 
 | (the section opens with the table, whose columns are 手法の対策 and `jdk` での扱い) | この節では、手法の対策のうち、シリアライザ `jdk` に関わるものを詳しく述べます。 (then the introducing sentence, and a table with 手法の対策, 対策する箇所, and `jdk` での扱い) |
 
 Left to review.
+
+### Test every sentence with a conjunction
+
+Before a Japanese document goes to review, put a conjunction in front of every sentence of a paragraph, using the meanings in [Use conjunctions and particles in one meaning](#use-conjunctions-and-particles-in-one-meaning). Remove the conjunction where the relation is obvious without it, and keep it where it isn't. Where no conjunction fits, the sentences aren't connected: reorder or rewrite them. Never remove a contrary conjunction (しかし), and don't let one paragraph turn twice.
+
+| Avoid | Write |
+|---|---|
+| グラフのノードは少数です。経路の数は指数的に多くなります。 | グラフのノードは少数です。しかし、共有参照があるので、経路の数は指数的に多くなります。 |
+
+`sentence-hints` warns about a paragraph with two しかし. The rest is left to review.
+
+### Name the compared things in a topic sentence
+
+The first sentence of a paragraph says what it is about without the previous paragraph, including both sides of a comparison.
+
+| Avoid | Write |
+|---|---|
+| SerialDOS との違いは、消費する資源です。 | Pufferfish と SerialDOS の違いは、消費する資源です。 |
+
+Left to review.
+
+### Don't make the payload the subject of its effect
+
+In a statement of fact, don't open with the thing the attacker sends and don't make ペイロード the subject of the damage. Say who processes what, and give the small payload as the condition of the load.
+
+| Avoid | Write |
+|---|---|
+| 小さなペイロードを逆直列化させると、… | …の負荷は、小さなペイロードでも掛かります。 |
+| ペイロードはヒープを使い切ります。 | 逆直列化するスレッドがヒープを使い切ります。 |
+
+Left to review.
+
+### Use the words of the example
+
+Where a passage explains a mechanism through an example, use the words of the example, such as 連結 and 長さ for strings, instead of staying abstract. Keep one level of abstraction within a sentence. In a summary, start from the example (文字列化など) and say later that the technique isn't limited to it. Say which resource the technique exhausts first, and give the other as the minor effect.
+
+| Avoid | Write |
+|---|---|
+| 要素ごとの結果を作るので、結果の大きさは… | 要素の文字列を連結するので、文字列の長さは… |
+
+Left to review.
+
+### Start every paragraph with its conclusion
+
+The first sentences of the paragraphs alone summarize the section, and the first one says what the section is for (paragraph reading). Keep one topic per paragraph.
+
+Left to review.
+
+### Check a universal claim against its data
+
+Where a sentence says 全て, どれでも, or gives a ratio such as 2倍, check it against the measurement or the source it rests on.
+
+Left to review. Don't check it mechanically.
 
 ## Technical content
 
