@@ -563,7 +563,7 @@ These terms apply to the Japanese documents in addition to the table in [Japanes
 | ため込む、溜め込む | メモリに保持し続ける, 解放せずに確保する | Colloquial. 保持 alone doesn't say that memory is meant |
 | 中身 | 要素, フィールド | Vague |
 | (結果や文字列を) 作る | 組み立てる, 生成する, 連結する | 作る doesn't say how |
-| 戻った後に | 呼び出しの完了後も | 戻る reads as going back |
+| 戻った後 | 呼び出しの完了後も | 戻る reads as going back |
 | (再帰呼び出しのたびにヒープが減っていく話で) 確保する | 解放せずに確保する, 保持し続ける | Memory that is freed again doesn't accumulate across the recursive calls. A single allocation larger than the free heap is another case: it fails at once (for example, an array allocated from a length declared in the stream) |
 | (ヒープの意味で) メモリが尽きる | ヒープが尽きる | The stack is memory too; name which one runs out |
 | 要素に持つ | 参照する; 要素として参照する where it matters that it's an element | A graph is made of references, whatever the runtime |
@@ -672,7 +672,7 @@ Left to review.
 
 ### Test every sentence with a conjunction
 
-Before a Japanese document goes to review, put a conjunction in front of every sentence of a paragraph, using the meanings in [Use conjunctions and particles in one meaning](#use-conjunctions-and-particles-in-one-meaning). Remove the conjunction where the relation is obvious without it, and keep it where it isn't. Where no conjunction fits, the sentences aren't connected: reorder or rewrite them. Never remove a contrary conjunction (しかし), and don't let one paragraph turn twice.
+Before a Japanese document goes to review, put a conjunction in front of every sentence of a paragraph, using the meanings in [Use conjunctions and particles in one meaning](#use-conjunctions-and-particles-in-one-meaning). Remove the conjunction where the relation is obvious without it, and keep it where it isn't. Where no conjunction fits, the sentences aren't connected: reorder or rewrite them. Never remove a contrary conjunction (しかし), and don't use two contrary conjunctions in one paragraph. Check that each remaining conjunction has its meaning from that table.
 
 | Avoid | Write |
 |---|---|
@@ -682,7 +682,7 @@ Before a Japanese document goes to review, put a conjunction in front of every s
 
 ### Name the compared things in a topic sentence
 
-The first sentence of a paragraph says what it is about without the previous paragraph, including both sides of a comparison.
+The first sentence of a paragraph can be understood without reading the previous paragraph, including both sides of a comparison.
 
 | Avoid | Write |
 |---|---|
