@@ -1,7 +1,7 @@
 ---
 title: Java の jdk における Pufferfish
 linkTitle: jdk
-source-commit: 595d4c2
+source-commit: 5a7bfb0
 ---
 
 識別子：`java/jdk/pufferfish`
