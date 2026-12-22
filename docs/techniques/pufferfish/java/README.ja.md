@@ -1,7 +1,7 @@
 ---
 title: Java における Pufferfish
 linkTitle: Java
-source-commit: 5a7bfb0
+source-commit: 5384f73
 ---
 
 Java での Pufferfish のうち、処理系だけで決まる部分は、文字列化を通じてノードになるクラス、グラフの組み立て方、シリアライザに依存しない対策です。トランポリン、ペイロードの形式、測定結果、シリアライザ固有の対策は、各シリアライザの文書で扱います。
