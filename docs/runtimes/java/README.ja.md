@@ -4,7 +4,7 @@ weight: 10
 source-commit: 44cfb1e5117a
 ---
 
-このページは、逆直列化の手法が依存する Java の処理系と標準ライブラリの知識をまとめます。シリアライザは、[シリアライザ](#シリアライザ)に挙げた個別のページで説明します。パッケージを書いていないクラスは、`java.lang`、`java.util`、`java.util.concurrent` のいずれかのクラスです。
+このページは、逆直列化の手法が依存する Java の処理系と標準ライブラリの知識をまとめます。シリアライザは、[シリアライザ](#シリアライザ)に挙げた個別のページで説明します。パッケージ名を記載していないクラスは、`java.lang`、`java.util`、`java.util.concurrent` のいずれかのクラスです。
 
 ## オブジェクトモデル
 
@@ -64,8 +64,8 @@ OpenJDK の JVM である HotSpot では、次の2種類の配列の割り当て
 |---|---|
 | `-Xmx`、`-XX:MaxRAMPercentage` | ヒープの最大サイズを、バイト数又は使えるメモリに対する割合で指定する |
 | `-XX:+ExitOnOutOfMemoryError` | 最初の `OutOfMemoryError` で JVM を終了する |
-| `-XX:+CrashOnOutOfMemoryError` | 最初の `OutOfMemoryError` で JVM を異常終了させ、クラッシュログを書く |
-| `-XX:+HeapDumpOnOutOfMemoryError`、`-XX:HeapDumpPath` | `OutOfMemoryError` が起きたときに、指定したパスへヒープダンプを書く |
+| `-XX:+CrashOnOutOfMemoryError` | 最初の `OutOfMemoryError` で JVM を異常終了させ、クラッシュログを書き出す |
+| `-XX:+HeapDumpOnOutOfMemoryError`、`-XX:HeapDumpPath` | `OutOfMemoryError` が起きたときに、指定したパスへヒープダンプを書き出す |
 | `-XX:OnOutOfMemoryError` | `OutOfMemoryError` が起きたときに、指定したコマンドを実行する |
 
 ## 再帰とスタックの深さ

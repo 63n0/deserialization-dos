@@ -204,6 +204,27 @@ The same holds for nouns such as 増幅, 逆直列化, 文法, and 入力点. Af
 
 Checked by `banned-words` for 再帰, 循環, and 計算 followed by は, が, or も, and for 増幅 followed by は or が at the start of a sentence or clause. The other nouns, the subject–predicate check, and causatives are left to review.
 
+### Use 書く only for a person writing text
+
+書く is the act of a person putting letters on paper or on a screen. In these documents the thing that writes is usually a program, a stream, or an attacker who builds bytes, and the thing written is data, a document, or code. 書く hides which of these is meant, and a program that 書く reads as if it were a person. Choose the verb by what is written:
+
+| What is written | Write |
+|---|---|
+| Data into a stream, a file, or memory | 書き込む, 書き出す, 記録する |
+| A statement in a document or a source | 記載する, 述べる, 説明する |
+| Code | 実装する, 定義する |
+
+| Avoid | Write |
+|---|---|
+| 攻撃者は、要素の数より大きい宣言長を書けます。 | 攻撃者は、要素の数より大きい宣言長を入力に書き込めます。 |
+| `ObjectOutputStream` は配列の実際の長さを書きます。 | `ObjectOutputStream` は配列の実際の長さを書き込みます。 |
+| 作者のブログに書かれています。 | 作者のブログに記載されています。 |
+| `readObject` を書けます。 | `readObject` を実装できます。 |
+
+Checked by `banned-words` in every Japanese document; 書き込む, 書き換える, 書き出す, and 読み書き are allowed.
+
+The same reasoning applies to 逆直列化処理 as a subject: the word names neither the serializer nor the class whose code runs, so the reader can't tell who allocates or reads. Name the actor (シリアライザ, クラスの逆直列化のコード, 攻撃者). Checked by `banned-words` for 逆直列化処理 followed by は, が, も, or a comma in the Pre-Allocation documents.
+
 ### Call one thing by one name
 
 Once something is called by the name of a kind (ペイロード, ルート, 循環, コレクション), keep that name in the paragraph. Switching to another kind's name makes the reader think a second thing was introduced.
