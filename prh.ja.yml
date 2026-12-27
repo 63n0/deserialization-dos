@@ -181,6 +181,11 @@ rules:
   # 尽きる is not used for a resource (see Neutral wording in templates/style-guide.md).
   - expected: 枯渇する
     pattern: 尽きる
+  # 保つ is ambiguous: a serializer 表現できる shared references, a collection 保持する the order.
+  - expected: 保持する
+    pattern: 保つ
+  - expected: かつ child-recursive な
+    pattern: /な child-recursive な/
   - expected: 枯渇し$1
     pattern: /尽き(た|て|ま)/
   - expected: エラーハンドリング

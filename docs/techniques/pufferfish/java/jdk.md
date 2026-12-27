@@ -26,7 +26,7 @@ There are two kinds of trampolines. The one that uses `BadAttributeValueExpExcep
 
 A trampoline that uses `equals()` combines two classes: one that compares two objects while it's deserialized, and one that calls the `toString()` of the root object of the graph during the comparison.
 
-Some of the classes also call the `hashCode()` of the root object before its `toString()`. If that `hashCode()` visits every path, CPU time is consumed for a long time before the heap runs out (see [Combinations where the effect of SerialDOS comes first](../README.md#combinations-where-the-effect-of-serialdos-comes-first)). So combine a trampoline that calls `hashCode()` with a node whose `hashCode()` doesn't visit its elements or fields.
+Some of the classes also call the `hashCode()` of the root object before its `toString()`. If that `hashCode()` visits every path, CPU time is consumed for a long time before the heap runs out (see [the trampoline requirement of Pufferfish](../README.md#trampoline)). So combine a trampoline that calls `hashCode()` with a node whose `hashCode()` doesn't visit its elements or fields.
 
 Each of the following classes compares two objects that the attacker chooses. Which objects to choose depends on the class that calls `toString()`, and is described after this list.
 
