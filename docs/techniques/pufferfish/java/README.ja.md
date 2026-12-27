@@ -4,13 +4,13 @@ linkTitle: Java
 source-commit: 764fbb0
 ---
 
-Java での Pufferfish のうち、シリアライザによらない部分である、ノードになるクラス、グラフの組み立て方、対策を扱います。トランポリン、ペイロードの形式、測定結果、シリアライザ固有の対策は、各シリアライザの文書で扱います。
+Java での Pufferfish のうち、シリアライザによらない部分を扱います。具体的には、ノードになるクラス、グラフの組み立て方、対策です。トランポリン、ペイロードの形式、測定結果、シリアライザ固有の対策は、各シリアライザの文書で扱います。
 
 - [`jdk`](jdk.ja.md) (`java/jdk/pufferfish`)
 
 ## 実現方法
 
-[Pufferfish](../README.ja.md#仕組み) では、[Java における SerialDOS](../../serialdos/java/README.ja.md#グラフの組み立て) と同じ形のグラフを使います。resource-monotonic なメソッドとしては、ノードの `toString()` を使います。
+[Pufferfish](../README.ja.md#仕組み) では、[Java における SerialDOS](../../serialdos/java/README.ja.md#グラフの組み立て) と同じ形のグラフを使います。resource-monotonic なメソッドとしては、ノードの `toString()` を使います[[1]](#参考文献)。
 
 [要件](../README.ja.md#要件)は次のように満たされます。
 
@@ -21,13 +21,13 @@ Java での Pufferfish のうち、シリアライザによらない部分であ
 - **トランポリン**\
   逆直列化の開始から、ルートオブジェクトの `toString()` の呼び出しまでをつなぐガジェットチェーン。[Java の jdk における Pufferfish](jdk.ja.md#トランポリン) を参照
 
-`AbstractCollection.toString()` と `AbstractMap.toString()` は、全ての要素の `toString()` から文字列を組み立てます[[2]](#参考文献)。したがって、共有されたノードの文字列は、経路の数だけ繰り返し現れます。
+`AbstractCollection.toString()` [[2]](#参考文献) と `AbstractMap.toString()` [[5]](#参考文献) は、全ての要素の `toString()` から文字列を組み立てます。したがって、共有されたノードの文字列は、経路の数だけ繰り返し現れます。
 
 ### ノード
 
 全ての要素を文字列化した値を連結するコレクションなら、どれでもノードになります ([文字列変換と比較](../../../runtimes/java/README.ja.md#文字列変換と比較)を参照)。`ArrayDeque`、`ArrayList`、`LinkedList`、`HashSet` など `java.util` の List、Set、Queue、Deque が含まれます。いずれも、`AbstractCollection.toString()` を継承し、全ての要素を文字列化するからです[[2]](#参考文献)。
 
-ノードの選択はトランポリンと関係します。一部のトランポリンは、`toString()` を呼び出す前に、ルートオブジェクトの `hashCode()` を呼び出します ([トランポリン](jdk.ja.md#トランポリン)、[SerialDOS の効果が先に生じる組み合わせ](../README.ja.md#serialdos-の効果が先に生じる組み合わせ)を参照)。`HashSet` や `ArrayList` の `hashCode()` は、全ての要素をたどるので、文字列化の前に [SerialDOS](../../serialdos/README.ja.md) の効果が生じます。深いグラフでは、いつまでもハッシュ計算が終わらず、`toString()` は呼び出されません。一方、`ArrayDeque` の `hashCode()` は、`Object` から継承したメソッドで、要素をたどりません[[4]](#参考文献)。したがって、`ArrayDeque` をノードに使うと、ハッシュ計算はすぐに終わり、`toString()` が呼び出されます。なお、`HashSet` は、逆直列化の途中で要素の `hashCode()` を呼び出すので、どのトランポリンと組み合わせてもハッシュ計算が先に行われます。`ArrayDeque` は、[dsdos](../../../../tools/java/README.md) の既定のノードでもあります。
+ノードの選択はトランポリンと関係します。一部のトランポリンは、`toString()` を呼び出す前に、ルートオブジェクトの `hashCode()` を呼び出します ([トランポリン](jdk.ja.md#トランポリン)、[SerialDOS の効果が先に生じる組み合わせ](../README.ja.md#serialdos-の効果が先に生じる組み合わせ)を参照)。`HashSet` や `ArrayList` の `hashCode()` は、全ての要素をたどるので、文字列化の前に [SerialDOS](../../serialdos/README.ja.md) の効果が生じます。十分に深いグラフでは、ハッシュ計算が現実的な時間では終わらず、`toString()` は呼び出されません。一方、`ArrayDeque` の `hashCode()` は、`Object` から継承したメソッドで、要素をたどりません[[4]](#参考文献)。したがって、`ArrayDeque` をノードに使うと、ハッシュ計算はすぐに終わり、`toString()` が呼び出されます。なお、`HashSet` は、逆直列化の途中で要素の `hashCode()` を呼び出すので、どのトランポリンと組み合わせてもハッシュ計算が先に行われます。
 
 ### グラフの組み立て
 
@@ -37,11 +37,11 @@ SerialDOS では、[グラフを循環させて処理量を増やす方法](../.
 
 ## 対策
 
-Java では、ヒープの容量に上限を設定し、逆直列化を別のプロセスに隔離します。対策の内容は、[Pufferfish の対策](../README.ja.md#対策)で述べています。アプリケーション独自のクラスでは、child-recursive なメソッドを避ける対策も使えます。ほかの対策は、シリアライザの機能を使います。
+Java では、ヒープの容量に上限を設定し、逆直列化を別のプロセスに隔離します。対策の内容は、[Pufferfish の対策](../README.ja.md#対策)で述べています。アプリケーション独自のクラスでは、child-recursive なメソッドを避ける対策も使えます。ほかの対策は、シリアライザによって異なります。
 
 ### メモリの使用量を制限する
 
-ヒープの容量の上限は、`-Xmx` オプションで設定します ([メモリ割り当て](../../../runtimes/java/README.ja.md#メモリ割り当て)を参照)。文字列化に必要なメモリが足りなくなると、JVM は `java.lang.OutOfMemoryError` を投げます[[3]](#参考文献)。`OutOfMemoryError` を投げても、JVM は終了しません。`-XX:+ExitOnOutOfMemoryError` オプションを指定した場合は、JVM のプロセスが終了します。
+ヒープの容量の上限は、`-Xmx` オプションで設定します ([メモリ割り当て](../../../runtimes/java/README.ja.md#メモリ割り当て)を参照)。文字列化に必要なメモリが足りなくなると、JVM は `java.lang.OutOfMemoryError` を投げます[[3]](#参考文献)。ヒープが大きくても、文字列が配列の長さの上限 (約 $2^{31}$ 要素) を超えると、`OutOfMemoryError` が発生します。`OutOfMemoryError` を投げても、JVM は終了しません。`-XX:+ExitOnOutOfMemoryError` オプションを指定した場合は、JVM のプロセスが終了します。
 
 ただし、`OutOfMemoryError` は、逆直列化を行うスレッド以外でも発生する場合があります。JVM の全てのスレッドが、1つのヒープを共有するからです ([メモリ割り当て](../../../runtimes/java/README.ja.md#メモリ割り当て)を参照)。ほかのスレッドへの影響を防ぐには、逆直列化を別のプロセスに隔離します。
 
@@ -49,17 +49,17 @@ Java では、ヒープの容量に上限を設定し、逆直列化を別のプ
 
 逆直列化を行う専用の JVM を起動し、`-Xmx` オプションとタイムアウトを設定します。専用の JVM で `OutOfMemoryError` が発生しても、アプリケーション本体の JVM は影響を受けません。タイムアウトの設定は、[Java における SerialDOS](../../serialdos/java/README.ja.md#時間を制限する) で述べています。
 
-JVM の内部でタイムアウトを設定しても、Pufferfish は防げません。ヒープは、タイムアウトの前に不足する場合があるからです。また、Java 20 以降では、`Thread.stop()` が常に `UnsupportedOperationException` を投げるので、スレッドを強制終了できません ([計算の停止](../../../runtimes/java/README.ja.md#計算の停止)を参照)。
+JVM の内部でタイムアウトを設定しても、Pufferfish は防げません。ヒープは、タイムアウトの前に不足する場合があるからです。また、タイムアウトになっても、割り込みでは `toString()` を中断できません。Java 20 以降では、`Thread.stop()` でもスレッドを停止できません ([計算の停止](../../../runtimes/java/README.ja.md#計算の停止)を参照)。
 
 ### child-recursive なメソッドを避ける
 
-アプリケーション独自のクラスでは、コレクションのフィールドを `toString()` の出力から除きます。`toString()` がコレクションのフィールドをたどらないクラスは、ノードとして使えません。
+アプリケーション独自のクラスでは、コレクションや `Object` 型など、ノードを参照できるフィールドを `toString()` の出力から除きます。`toString()` がノードを参照できるフィールドをたどらないクラスは、ノードとして使えません。
 
-標準のコレクションの `toString()` は、アプリケーションからは変更できません。`AbstractCollection.toString()` と `AbstractMap.toString()` は、全ての要素を文字列化します[[2]](#参考文献)。したがって、標準のコレクションを逆直列化できる場合は、ほかの対策も必要です。
+標準のコレクションの `toString()` は、アプリケーションからは変更できません。`AbstractCollection.toString()` [[2]](#参考文献) と `AbstractMap.toString()` [[5]](#参考文献) は、全ての要素を文字列化します。したがって、標準のコレクションを逆直列化できる場合は、ほかの対策も必要です。
 
 ### シリアライザによる対策
 
-次の対策は、シリアライザごとに使える機能が異なるので、各シリアライザの文書で述べています。
+次の対策は、シリアライザによって異なるので、各シリアライザの文書で述べています。
 
 **[信頼できないデータを逆直列化しない](../README.ja.md#serialdos-と共通する対策)**\
 [`jdk`](jdk.ja.md#信頼できないデータを逆直列化しない)
@@ -79,3 +79,4 @@ JVM の内部でタイムアウトを設定しても、Pufferfish は防げま�
 2. `java.util.AbstractCollection.toString()` (Java SE API): <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/AbstractCollection.html#toString()>
 3. `java.lang.OutOfMemoryError` (Java SE API): <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/OutOfMemoryError.html>
 4. `java.util.ArrayDeque` source (OpenJDK): <https://github.com/openjdk/jdk/blob/master/src/java.base/share/classes/java/util/ArrayDeque.java>
+5. `java.util.AbstractMap.toString()` (Java SE API): <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/AbstractMap.html#toString()>
