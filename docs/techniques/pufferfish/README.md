@@ -47,7 +47,7 @@ As in [SerialDOS](../serialdos/README.md#many-to-many-pattern), the graph needs 
 
 Objects of a class that serves as a node must be able to refer to objects of the same class, directly or through other classes. If the type definitions have no cycle, they fix the depth of the graph, and the attacker can't increase it. A collection that accepts any object as an element, in contrast, can be nested in collections of the same class, so it can serve as a node.
 
-The graph of the many-to-many pattern needs no cycle. On a cycle, if [each pass adds too little memory](#amplification-with-a-cycle), the recursion reaches the limit of the stack before the heap runs out.
+The many-to-many pattern itself needs no cycle. As an extension, the attacker can [add a cycle that leads back to the root object](#amplification-with-a-cycle). But if each pass around the cycle adds too little memory, the recursion reaches the limit of the call stack before the heap runs out.
 
 ### Resource-monotonic child-recursive method
 
@@ -74,7 +74,7 @@ Even with a trampoline that computes the hash code first, the string conversion 
 
 ## Impact
 
-Pufferfish makes the process that deserializes consume a large amount of memory. The attacker controls the amount through the width and the depth of the graph. With width 2, one more level roughly doubles the memory that an operation such as string conversion needs. The payload, in contrast, grows by only two nodes and four references per level.
+Pufferfish makes the process that deserializes consume a large amount of memory. The attacker controls the amount through the width and the depth of the graph. With width 2, one more level roughly doubles the memory that an operation such as string conversion needs. The payload, in contrast, grows by only two nodes and four references per level. Adding [a cycle](#amplification-with-a-cycle) increases the memory use further.
 
 If the memory use grows far enough, either the heap reaches the limit configured in the runtime, or the operating system runs out of memory. The effect depends on which happens first, or on whether neither happens.
 
@@ -152,13 +152,13 @@ In the classes of the application, keep resource-monotonic methods from visiting
 If shared references are rejected, the attacker can't build the many-to-many pattern that Pufferfish requires. Without shared references, each path needs its own nodes, so a large accumulated result requires a large payload.
 
 **[Counting the paths](../serialdos/README.md#counting-the-paths)**\
-Reject the data when the number of paths in the graph exceeds a threshold.
+Reject the data when the number of paths in the graph exceeds a threshold. A cycle of references makes the number of paths infinite, so also reject the data when the graph contains a cycle.
 
 **[Restricting the classes](../serialdos/README.md#restricting-the-classes)**\
 Reject the classes that serve as nodes, or the classes that form trampolines. Pufferfish doesn't work if all classes of either kind are rejected. Listing the classes that may be deserialized, and rejecting all others, avoids missing a class that should be rejected.
 
 **[Limiting the size of the graph](../serialdos/README.md#limiting-the-size-of-the-graph)**\
-Limit the depth and the number of references of the graph, which makes it harder for the attacker to increase the number of paths. With fewer paths, an operation such as string conversion also accumulates a smaller result. Pufferfish exhausts the heap at a smaller depth than SerialDOS needs to consume a problematic amount of CPU time, so set lower limits than you would for SerialDOS.
+Limit the depth and the number of references of the graph, which makes it harder for the attacker to increase the number of paths. With fewer paths, an operation such as string conversion also accumulates a smaller result. Pufferfish exhausts the heap at a smaller depth than SerialDOS needs to consume a problematic amount of CPU time, so set lower limits than you would for SerialDOS. But with [a cycle added to the graph](#amplification-with-a-cycle), an even shallower graph can exhaust the heap.
 
 **[Limiting the rate of requests](../serialdos/README.md#limiting-the-rate-of-requests)**\
 For requests from the same source, limit how often the application accepts them and how many it processes at the same time, to reduce the total memory in use. The memory that one request consumes stays the same, so combine this with a measure that limits the memory use.
