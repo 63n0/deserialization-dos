@@ -24,9 +24,9 @@ The [requirements](../README.md#requirements) are met as follows:
 
 ### Nodes
 
-Any collection that concatenates the converted values of all its elements can serve as a node (see [String conversion and comparison](../../../runtimes/java/README.md#string-conversion-and-comparison)). This includes the lists, sets, and deques of `java.util`, such as `ArrayDeque`, `ArrayList`, and `HashSet`. They inherit `AbstractCollection.toString()`, which converts every element [[2]](#references).
+A collection can serve as a node if it concatenates the converted values of all its elements, and if other collections can be its elements (see [String conversion and comparison](../../../runtimes/java/README.md#string-conversion-and-comparison)). Examples are `ArrayDeque`, `ArrayList`, `LinkedList`, and `HashSet`. They inherit `AbstractCollection.toString()`, which converts every element [[2]](#references).
 
-The choice of node depends on the trampoline. Some trampolines call the `hashCode()` of the root object before its `toString()` (see [Trampolines](jdk.md#trampolines) and [Combinations where the effect of SerialDOS comes first](../README.md#combinations-where-the-effect-of-serialdos-comes-first)). The `hashCode()` of a `HashSet` or an `ArrayList` visits every element, so the effect of [SerialDOS](../../serialdos/README.md) comes before the string conversion. With a deep enough graph, the hash code computation doesn't finish in a practical time, so `toString()` isn't called. An `ArrayDeque` inherits the `hashCode()` of `Object`, which doesn't visit the elements [[4]](#references). So with `ArrayDeque` nodes the hash code computation finishes at once, and `toString()` is called. A `HashSet` calls the `hashCode()` of its elements while it's deserialized, so its hash codes are computed first with every trampoline.
+The choice of node depends on the trampoline. Some trampolines call the `hashCode()` of the root object before its `toString()` (see [Trampolines](jdk.md#trampolines) and [Combinations where the effect of SerialDOS comes first](../README.md#combinations-where-the-effect-of-serialdos-comes-first)). The `hashCode()` of a `HashSet` or an `ArrayList` visits every element, so the effect of [SerialDOS](../../serialdos/README.md) comes before the string conversion. With a deep enough graph, the hash code computation doesn't finish in a practical time, so `toString()` isn't called. An `ArrayDeque` inherits the `hashCode()` of `Object`, which doesn't visit the elements [[4]](#references). So with `ArrayDeque` nodes the hash code computation finishes at once, and `toString()` is called. A `HashSet` calls the `hashCode()` of its elements while it's deserialized, so with `HashSet` nodes, the hash codes are computed before the string conversion with every trampoline.
 
 ### Building the graph
 
@@ -36,11 +36,11 @@ SerialDOS can also [use a cycle to increase the amount of work](../../serialdos/
 
 ## Mitigation
 
-On Java, set a limit on the heap size, and isolate the deserialization in a separate process. [Mitigation of Pufferfish](../README.md#mitigation) describes these measures. The classes of the application can also avoid child-recursive methods. The other measures depend on the serializer.
+On Java, set a limit on the heap size, and isolate the deserialization in a separate process. [Mitigation of Pufferfish](../README.md#mitigation) describes these measures. The classes of the application can also avoid child-recursive methods. The other measures depend on the serializer, except for [limiting the rate of requests](../README.md#measures-shared-with-serialdos).
 
 ### Limiting the memory use
 
-The `-Xmx` option sets the limit on the heap size (see [Memory allocation](../../../runtimes/java/README.md#memory-allocation)). When the string conversion needs more memory than the heap has left, the JVM throws `java.lang.OutOfMemoryError` [[3]](#references). Even with a large heap, the error occurs once the string needs an array longer than the limit of about $2^{31}$ elements. The error by itself doesn't end the JVM, unless the `-XX:+ExitOnOutOfMemoryError` option is set.
+The `-Xmx` option sets the limit on the heap size (see [Memory allocation](../../../runtimes/java/README.md#memory-allocation)). When the string conversion needs more memory than the heap has left, the JVM throws `java.lang.OutOfMemoryError` [[3]](#references). When the heap runs out, the error by itself doesn't end the JVM, unless the `-XX:+ExitOnOutOfMemoryError` option is set. Even with a large heap, the error occurs once the string needs an array longer than the limit of about $2^{31}$ elements.
 
 The `OutOfMemoryError` can also occur on threads other than the one that deserializes, because all threads of the JVM share one heap (see [Memory allocation](../../../runtimes/java/README.md#memory-allocation)). To protect the other threads, isolate the deserialization in a separate process.
 
@@ -48,7 +48,7 @@ The `OutOfMemoryError` can also occur on threads other than the one that deseria
 
 Start a dedicated JVM for the deserialization, and set the `-Xmx` option and a timeout for it. An `OutOfMemoryError` in the dedicated JVM doesn't affect the main JVM of the application. [SerialDOS on Java](../../serialdos/java/README.md#limiting-the-time) describes how to set the timeout.
 
-A timeout inside the JVM doesn't prevent Pufferfish, because the heap can run out before the timeout. The timeout can't stop the thread either: the string conversion ignores interruption, and `Thread.stop()` doesn't work on Java 20 and later (see [Stopping a computation](../../../runtimes/java/README.md#stopping-a-computation)).
+A timeout inside the JVM doesn't prevent Pufferfish, because the heap can run out before the timeout. Interrupting the thread at the timeout doesn't stop the string conversion, and on Java 20 and later, `Thread.stop()` doesn't work either (see [Stopping a computation](../../../runtimes/java/README.md#stopping-a-computation)).
 
 ### Avoiding child-recursive methods
 
@@ -64,10 +64,10 @@ The following measures depend on the serializer, so the page of each serializer 
 [`jdk`](jdk.md#not-deserializing-untrusted-data)
 
 **[Restricting the classes](../README.md#measures-shared-with-serialdos)**\
-Use the feature of the serializer that validates types. [`jdk`](jdk.md#restricting-the-classes)
+Use the feature of the serializer that validates types (see [`jdk`](jdk.md#restricting-the-classes)).
 
 **[Limiting the size of the graph](../README.md#measures-shared-with-serialdos)**\
-Use the feature of the serializer that limits the depth and the number of references. [`jdk`](jdk.md#limiting-the-size-of-the-graph)
+Use the feature of the serializer that limits the depth and the number of references (see [`jdk`](jdk.md#limiting-the-size-of-the-graph)).
 
 **[Rejecting shared references](../README.md#measures-shared-with-serialdos)**, **[Counting the paths](../README.md#measures-shared-with-serialdos)**\
 Not available in `jdk` (see [Measures that jdk doesn't offer](jdk.md#measures-that-jdk-doesnt-offer)).

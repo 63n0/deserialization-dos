@@ -15,7 +15,7 @@ In Pufferfish, a graph with many paths is processed by a method that accumulates
 
 ![Object graph of Pufferfish with width 2 and depth 3](graph.svg)
 
-`r` is the root object, and each `n` is a node, with subscripts for the level and the position in the level. Each arrow is a reference.
+`r` is the root object, and each `n` is a node below it, with subscripts for the level and the position in the level. These names are unrelated to the depth $n$. Each arrow is a reference.
 
 A method that converts a collection to a string converts each element and concatenates the converted values in order. The attacker builds the graph so that the elements are collections too, which makes the conversion recurse into the next level. The string of a shared node is written into the string of every collection that refers to it. So the string of the root object contains the string of a bottom node once for every path that leads there. A graph of depth $n$ and width $w$ has $w^n$ paths, so the finished string has at least $w^n$ characters. The graph itself, in contrast, has only about $n w$ collections and $n w^2$ references.
 
@@ -25,7 +25,7 @@ Both the width and the depth increase the load, but in different ways. The size 
 
 ## Requirements
 
-Like [SerialDOS](../serialdos/README.md#requirements), Pufferfish has three requirements: a many-to-many pattern in the object graph, a child-recursive method that is *resource-monotonic*, and a trampoline that causes the method to be called during deserialization. If any of them is missing, Pufferfish doesn't work.
+Like [SerialDOS](../serialdos/README.md#requirements), Pufferfish has three requirements: a many-to-many pattern in the object graph, a [child-recursive method](#resource-monotonic-child-recursive-method) that is *resource-monotonic*, and a trampoline that causes the method to be called during deserialization. If any of them is missing, Pufferfish doesn't work.
 
 ### Many-to-many pattern
 
@@ -49,7 +49,7 @@ A trampoline is a gadget chain that connects the start of the deserialization to
 
 ### Combinations where the effect of SerialDOS comes first
 
-Pufferfish and [SerialDOS](../serialdos/README.md) use a graph of the same shape, so some combinations of trampoline and node consume CPU time for a long time, as SerialDOS does, before the heap runs out. For example, where the hash code of a node is computed before the node is converted to a string, the string conversion doesn't start until the hash code computation has visited every path. Dietrich et al. also describe combinations where the hash code computation runs for a long time before the heap runs out [[1]](#references).
+Pufferfish and [SerialDOS](../serialdos/README.md) use a graph of the same shape, so some combinations of trampoline and node consume CPU time for a long time, as SerialDOS does, before the heap runs out. For example, where the hash code of a node is computed before the node is converted to a string, the string conversion doesn't start until the hash code computation has visited every path. Dietrich et al. describe such combinations too [[1]](#references).
 
 The effect of SerialDOS alone is often enough for a denial of service. But if the target has a suitable timeout, these combinations reach the timeout before they exhaust the memory. To test the effect of the memory consumption, choose a trampoline and a node that don't first call a method that consumes only CPU time, such as a hash code computation. The available classes depend on the runtime and the serializer.
 
@@ -62,7 +62,7 @@ The effect of SerialDOS alone is often enough for a denial of service. But if th
 
 Pufferfish makes the process that deserializes consume a large amount of memory. The attacker controls the amount through the width and the depth of the graph. With width 2, one more level roughly doubles the memory that an operation such as string conversion needs. The payload, in contrast, grows by only two nodes and four references per level.
 
-As the memory use grows, either the heap reaches the limit configured in the runtime, or the operating system runs out of memory. The impact depends on which happens first.
+If the memory use grows far enough, either the heap reaches the limit configured in the runtime, or the operating system runs out of memory. The impact depends on which happens first.
 
 **Where the heap reaches its limit first**, memory allocations fail and the runtime raises an error. In a runtime whose threads share the heap, allocations can also fail on threads that have nothing to do with the deserialization, and interrupt their work.
 

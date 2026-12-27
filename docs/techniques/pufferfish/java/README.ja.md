@@ -25,7 +25,7 @@ Java での Pufferfish のうち、シリアライザによらない部分を扱
 
 ### ノード
 
-全ての要素を文字列化した値を連結するコレクションなら、どれでもノードになります ([文字列変換と比較](../../../runtimes/java/README.ja.md#文字列変換と比較)を参照)。`ArrayDeque`、`ArrayList`、`LinkedList`、`HashSet` など `java.util` の List、Set、Queue、Deque が含まれます。いずれも、`AbstractCollection.toString()` を継承し、全ての要素を文字列化するからです[[2]](#参考文献)。
+全ての要素を文字列化した値を連結し、ほかのコレクションを要素として参照できるコレクションが、ノードになります ([文字列変換と比較](../../../runtimes/java/README.ja.md#文字列変換と比較)を参照)。`ArrayDeque`、`ArrayList`、`LinkedList`、`HashSet` などです。いずれも、`AbstractCollection.toString()` を継承し、全ての要素を文字列化するからです[[2]](#参考文献)。
 
 ノードの選択はトランポリンと関係します。一部のトランポリンは、`toString()` を呼び出す前に、ルートオブジェクトの `hashCode()` を呼び出します ([トランポリン](jdk.ja.md#トランポリン)、[SerialDOS の効果が先に生じる組み合わせ](../README.ja.md#serialdos-の効果が先に生じる組み合わせ)を参照)。`HashSet` や `ArrayList` の `hashCode()` は、全ての要素をたどるので、文字列化の前に [SerialDOS](../../serialdos/README.ja.md) の効果が生じます。十分に深いグラフでは、ハッシュ計算が現実的な時間では終わらず、`toString()` は呼び出されません。一方、`ArrayDeque` の `hashCode()` は、`Object` から継承したメソッドで、要素をたどりません[[4]](#参考文献)。したがって、`ArrayDeque` をノードに使うと、ハッシュ計算はすぐに終わり、`toString()` が呼び出されます。なお、`HashSet` は、逆直列化の途中で要素の `hashCode()` を呼び出すので、どのトランポリンと組み合わせてもハッシュ計算が先に行われます。
 
@@ -37,11 +37,11 @@ SerialDOS では、[グラフを循環させて処理量を増やす方法](../.
 
 ## 対策
 
-Java では、ヒープの容量に上限を設定し、逆直列化を別のプロセスに隔離します。対策の内容は、[Pufferfish の対策](../README.ja.md#対策)で述べています。アプリケーション独自のクラスでは、child-recursive なメソッドを避ける対策も使えます。ほかの対策は、シリアライザによって異なります。
+Java では、ヒープの容量に上限を設定し、逆直列化を別のプロセスに隔離します。対策の内容は、[Pufferfish の対策](../README.ja.md#対策)で述べています。アプリケーション独自のクラスでは、child-recursive なメソッドを避ける対策も使えます。[リクエストの頻度を制限する対策](../README.ja.md#serialdos-と共通する対策)を除き、ほかの対策は、シリアライザによって異なります。
 
 ### メモリの使用量を制限する
 
-ヒープの容量の上限は、`-Xmx` オプションで設定します ([メモリ割り当て](../../../runtimes/java/README.ja.md#メモリ割り当て)を参照)。文字列化に必要なメモリが足りなくなると、JVM は `java.lang.OutOfMemoryError` を投げます[[3]](#参考文献)。ヒープが大きくても、文字列が配列の長さの上限 (約 $2^{31}$ 要素) を超えると、`OutOfMemoryError` が発生します。`OutOfMemoryError` を投げても、JVM は終了しません。`-XX:+ExitOnOutOfMemoryError` オプションを指定した場合は、JVM のプロセスが終了します。
+ヒープの容量の上限は、`-Xmx` オプションで設定します ([メモリ割り当て](../../../runtimes/java/README.ja.md#メモリ割り当て)を参照)。文字列化に必要なメモリが足りなくなると、JVM は `java.lang.OutOfMemoryError` を投げます[[3]](#参考文献)。ヒープが不足して `OutOfMemoryError` を投げても、JVM は終了しません。`-XX:+ExitOnOutOfMemoryError` オプションを指定した場合は、JVM のプロセスが終了します。ヒープが大きくても、文字列が配列の長さの上限 (約 $2^{31}$ 要素) を超えると、`OutOfMemoryError` が発生します。
 
 ただし、`OutOfMemoryError` は、逆直列化を行うスレッド以外でも発生する場合があります。JVM の全てのスレッドが、1つのヒープを共有するからです ([メモリ割り当て](../../../runtimes/java/README.ja.md#メモリ割り当て)を参照)。ほかのスレッドへの影響を防ぐには、逆直列化を別のプロセスに隔離します。
 
