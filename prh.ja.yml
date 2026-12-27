@@ -178,6 +178,11 @@ rules:
     pattern: スタック上限でのエラー
   - expected: ヒープ枯渇によるエラー
     pattern: /ヒープが(?:尽き|枯渇し)たエラー/
+  # 尽きる is not used for a resource (see Neutral wording in templates/style-guide.md).
+  - expected: 枯渇する
+    pattern: 尽きる
+  - expected: 枯渇し$1
+    pattern: /尽き(た|て|ま)/
   - expected: エラーハンドリング
     pattern: エラーの扱い
   - expected: 未捕捉の$1

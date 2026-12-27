@@ -159,7 +159,7 @@ java.util.concurrent.PriorityBlockingQueue
 javax.management.openmbean.TabularDataSupport
 ```
 
-JDK の外のクラスはこのメソッドを使えないので、それらが作る配列は `maxarray` の対象になりません。ストリームが大きな長さを宣言すれば、そのクラスはその分のメモリを確保します。そうしたクラスは、ストリームが宣言する長さで配列を作らないことで、自身を守ります。Guava 24.1 までは、`AtomicDoubleArray` の配列を直列化形式が宣言する長さで作っていました (CVE-2018-10237)。Guava 24.1.1 は、要素を読むたびに大きくなるビルダへ要素を追加していきます[[10]](#参考文献)[[11]](#参考文献)。Guava 24.1 で試したところ、要素数を1億と宣言する 87 バイトのストリームで、`maxarray=1000` でもヒープ 256 MiB が尽きました。この例は [`examples/java/filter-arrays`](../../../examples/java/filter-arrays/README.md) で再現できます。
+JDK の外のクラスはこのメソッドを使えないので、それらが作る配列は `maxarray` の対象になりません。ストリームが大きな長さを宣言すれば、そのクラスはその分のメモリを確保します。そうしたクラスは、ストリームが宣言する長さで配列を作らないことで、自身を守ります。Guava 24.1 までは、`AtomicDoubleArray` の配列を直列化形式が宣言する長さで作っていました (CVE-2018-10237)。Guava 24.1.1 は、要素を読むたびに大きくなるビルダへ要素を追加していきます[[10]](#参考文献)[[11]](#参考文献)。Guava 24.1 で試したところ、要素数を1億と宣言する 87 バイトのストリームで、`maxarray=1000` でもヒープ 256 MiB が枯渇しました。この例は [`examples/java/filter-arrays`](../../../examples/java/filter-arrays/README.md) で再現できます。
 
 ## 手法
 

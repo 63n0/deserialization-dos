@@ -88,11 +88,12 @@ Loanwords are written without a middle dot (オブジェクトグラフ, not オ
 
 ## Neutral wording
 
-The documents describe what a runtime or a payload does, not how the writer feels about it. Words that judge, dramatize, or attribute intent are replaced with what happens, and the most common ones are rejected by `banned-words` in both configurations. Words that name a technical state stay, even when they sound strong: the stack overflows (あふれる), a resource is exhausted (使い切る, 尽きる, 枯渇, exhausts), the operating system kills a process, the JVM terminates abnormally (異常終了), and data is legitimate (正当な). 実際に (actually) and 際限なく also stay, because they contrast a nominal limit with what the computation does.
+The documents describe what a runtime or a payload does, not how the writer feels about it. Words that judge, dramatize, or attribute intent are replaced with what happens, and the most common ones are rejected by `banned-words` in both configurations. Words that name a technical state stay, even when they sound strong: the stack overflows (あふれる), a resource is exhausted (使い切る, 枯渇, exhausts), the operating system kills a process, the JVM terminates abnormally (異常終了), and data is legitimate (正当な). 実際に (actually) and 際限なく also stay, because they contrast a nominal limit with what the computation does.
 
 | Avoid | Use instead | Note |
 |---|---|---|
 | 陥る | 〜になる、〜の状態になる | |
+| 尽きる | 枯渇する | |
 | 悪用する | 利用する | Allowed when the attacker is the subject of the sentence (攻撃者は〜を悪用します) |
 | 奪う | 窃取する, or the result (使えないようにする) | |
 | 狙う | 対象にする | |
