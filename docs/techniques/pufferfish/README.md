@@ -31,7 +31,7 @@ Like [SerialDOS](../serialdos/README.md#requirements), Pufferfish has three requ
 
 As in [SerialDOS](../serialdos/README.md#many-to-many-pattern), the graph needs objects of the same type that are each referenced by several objects and themselves refer to several objects. The pattern needs a serializer that can represent shared references.
 
-Objects of a class that serves as a node must be able to refer to objects of the same class, directly or through other classes. For example, if a `Person` refers to a `House`, and a `House` refers only to an address string, a `House` can't refer to a `Person`. These type definitions have no cycle, so they fix the depth of the graph, and the attacker can't increase it. A collection that accepts any object as an element, in contrast, can be nested in collections of the same class, so it can serve as a node.
+Objects of a class that serves as a node must be able to refer to objects of the same class, directly or through other classes. If the type definitions have no cycle, they fix the depth of the graph, and the attacker can't increase it. A collection that accepts any object as an element, in contrast, can be nested in collections of the same class, so it can serve as a node.
 
 Pufferfish uses an acyclic graph, because on a cycle the recursion can reach the limit of the stack before the heap runs out.
 
