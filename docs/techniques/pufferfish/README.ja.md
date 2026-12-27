@@ -36,7 +36,7 @@ Pufferfish は、経路の多いグラフを、経路ごとの結果を蓄積す
 
 `r` が自身を直接参照せず、`c` を経由するのは、自身である要素を文字列化しない処理系があるからです ([Java での例](../turtles/java/README.ja.md#増幅)を参照)。
 
-循環による増幅の詳細は、[Turtles all the way down の増幅](../turtles/README.ja.md#増幅)で述べています。以降の各節では、循環のないグラフを使う手法だけを Pufferfish として扱います。
+循環による増幅の詳細は、[Turtles all the way down の増幅](../turtles/README.ja.md#増幅)で述べています。
 
 ## 要件
 

@@ -35,7 +35,7 @@ Each time the recursion goes around the cycle, the heap holds one more copy of t
 
 The cycle goes through `c`, not from `r` directly to itself, because some runtimes don't convert an element that is the collection itself (see [an example on Java](../turtles/java/README.md#amplification)).
 
-For the details, see [the amplification of Turtles all the way down](../turtles/README.md#amplification). The following sections use the name Pufferfish only for the technique without a cycle.
+For the details, see [the amplification of Turtles all the way down](../turtles/README.md#amplification).
 
 ## Requirements
 
