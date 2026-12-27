@@ -1,7 +1,7 @@
 ---
 title: Pufferfish
 weight: 20
-source-commit: 1e8742c
+source-commit: a0384e0
 ---
 
 ## 概要
