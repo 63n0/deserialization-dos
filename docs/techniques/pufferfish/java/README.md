@@ -32,7 +32,7 @@ The choice of node depends on the trampoline. Some trampolines call the `hashCod
 
 The graph is built from the root object down, through the public methods of the collections, as in [SerialDOS on Java](../../serialdos/java/README.md#building-the-graph). In a graph of sets, the nodes of a level need *markers*, extra elements that make them unequal, because a set keeps only one of several equal elements. Lists and deques keep equal elements, so they need no markers.
 
-SerialDOS can also [use a cycle to increase the amount of work](../../serialdos/README.md#amplification-with-a-cycle). Pufferfish doesn't use a cycle, because a `StackOverflowError` can occur before the heap runs out.
+The attacker leaves cycles out of the graph, because on a cycle a `StackOverflowError` can occur before the heap runs out. [Turtles all the way down on Java](../../turtles/java/README.md#amplification) describes how a cycle can exhaust the heap.
 
 ## Mitigation
 

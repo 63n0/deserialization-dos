@@ -23,6 +23,18 @@ The deserializing thread builds this long string on the heap, intermediate value
 
 Both the width and the depth increase the load, but in different ways. The size of the payload follows the number of references, $n w^2$, so it grows linearly with the depth and quadratically with the width. The size of the result follows $w^n$, so it grows exponentially with the depth, and as the $n$-th power of the width. For a result of a given size, the depth needed is proportional to $1 / \log w$, and each level has $w^2$ references. So the total number of references is proportional to $w^2 / \log w$, which is lowest at width 2. But where the depth is limited, a larger width reaches the same size with a shallower graph. The same holds for [SerialDOS](../serialdos/README.md#mechanism), with the amount of work in place of the size of the result.
 
+### Amplification with a cycle
+
+With a cycle of references, an attacker can sometimes exhaust the heap without the stacked levels of the preceding graph. The following figure shows an example of a graph with a cycle.
+
+![A graph in which r refers to s and c, and c refers to r. The numbers on the arrows give the order of the elements of r](cycle.svg)
+
+`r` and `c` are collections that refer to each other, and `r` is the root object. `s` is a long string. Each arrow is a reference, and the numbers give the order of the elements of `r`.
+
+Each time the recursion goes around the cycle, the memory use grows by the length of `s`. The method that converts `r` to a string appends `s` and then converts `c`, and the conversion of `c` converts `r` again. Each call that converts `r` builds its own string, which isn't freed until that call returns, so the unfinished strings accumulate. If `s` is long enough, the heap runs out before the recursion reaches the limit of the stack [[6]](#references).
+
+For the details, see [the amplification of Turtles all the way down](../turtles/README.md#amplification). The following sections use the name Pufferfish only for the technique without a cycle.
+
 ## Requirements
 
 Like [SerialDOS](../serialdos/README.md#requirements), Pufferfish has three requirements: a many-to-many pattern in the object graph, a [child-recursive method](#resource-monotonic-child-recursive-method) that is *resource-monotonic*, and a trampoline that causes the method to be called during deserialization. If any of them is missing, Pufferfish doesn't work.
@@ -33,9 +45,7 @@ As in [SerialDOS](../serialdos/README.md#many-to-many-pattern), the graph needs 
 
 Objects of a class that serves as a node must be able to refer to objects of the same class, directly or through other classes. If the type definitions have no cycle, they fix the depth of the graph, and the attacker can't increase it. A collection that accepts any object as an element, in contrast, can be nested in collections of the same class, so it can serve as a node.
 
-Pufferfish uses an acyclic graph, because on a cycle the recursion can reach the limit of the stack before the heap runs out.
-
-> **Note:** There is also an attack that uses a cycle and exhausts the heap before the recursion reaches the limit of the stack. See [the amplification of Turtles all the way down](../turtles/README.md#amplification).
+The attacker builds the graph of the many-to-many pattern without cycles. On a cycle, if [each pass adds too little memory](#amplification-with-a-cycle), the recursion reaches the limit of the stack before the heap runs out.
 
 ### Resource-monotonic child-recursive method
 
@@ -158,3 +168,4 @@ For requests from the same source, limit how often the application accepts them 
 3. *The /proc Filesystem* (Linux kernel documentation), 3.1 Adjust the oom-killer score: <https://docs.kernel.org/filesystems/proc.html#proc-pid-oom-adj-proc-pid-oom-score-adj-adjust-the-oom-killer-score>
 4. *Description of core php.ini directives* (PHP Manual), `memory_limit`: <https://www.php.net/manual/en/ini.core.php#ini.memory-limit>
 5. *Control Group v2* (Linux kernel documentation), `memory.max`: <https://docs.kernel.org/admin-guide/cgroup-v2.html#memory-interface-files>
+6. Trail of Bits, *Input-Driven Recursion: Ongoing Security Risks*, white paper, 2024: <https://github.com/trailofbits/publications/blob/master/papers/trailofbits-20241218-recursion-whitepaper.pdf>

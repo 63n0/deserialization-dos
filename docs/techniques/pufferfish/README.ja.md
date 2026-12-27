@@ -24,6 +24,18 @@ Pufferfish は、経路の多いグラフを、経路ごとの結果を蓄積す
 
 幅と深さは、どちらも負荷を増やしますが、増え方が異なります。ペイロードの大きさが参照数 $n w^2$ に応じるので、深さに対しては線形に、幅に対しては2乗で増えます。一方、結果の大きさは $w^n$ に応じるので、深さに対しては指数的に、幅に対しては多項式的に ($n$ 次で) 増えます。同じ大きさの結果を得る場合を考えると、必要な深さは $\log w$ に反比例し、1段当たりの参照数は $w^2$ に比例します。したがって、参照の総数は $w^2 / \log w$ に比例し、幅 2 のときに最も少なくなります。ただし、深さが制限されている場合は、幅を大きくすると、浅いグラフでも同じ大きさの結果を得られます。[SerialDOS](../serialdos/README.ja.md#仕組み) でも、結果の大きさを処理量に置き換えると同じ関係が成り立ちます。
 
+### 循環による増幅
+
+参照を循環させると、段を重ねたグラフを使わなくても、ヒープを不足させられる場合があります。以下の図は、参照が循環するグラフの例を示します。
+
+![r が s と c を参照し、c が r を参照するグラフ。矢印の番号は r の中での要素の順序](cycle.svg)
+
+`r` と `c` は互いに参照するコレクションで、`r` がルートオブジェクトです。`s` は長い文字列です。矢印は参照を、番号は `r` の中での要素の順序を表します。
+
+循環を1周するたびに、メモリの使用量が `s` の長さの分だけ増えます。`r` を文字列化するメソッドが、`s` を連結してから `c` を文字列化し、`c` を文字列化するメソッドが、再び `r` を文字列化するからです。`r` の文字列は1周ごとに新しく組み立てられ、文字列化を終えるまで解放されません。`s` を十分に長くすれば、スタック上限までの再帰呼び出しを終える前に、ヒープが不足します[[6]](#参考文献)。
+
+循環による増幅の詳細は、[Turtles all the way down の増幅](../turtles/README.ja.md#増幅)で述べています。以降の各節では、循環のないグラフを使う手法だけを Pufferfish として扱います。
+
 ## 要件
 
 Pufferfish には、[SerialDOS](../serialdos/README.ja.md#要件) と同じく3つの要件があります。オブジェクトグラフの多対多パターン、[*resource-monotonic* かつ child-recursive なメソッド](#resource-monotonic-かつ-child-recursive-なメソッド)、逆直列化の途中でメソッドを呼び出させるトランポリンです。1つでも欠けると、Pufferfish は成立しません。
@@ -34,9 +46,7 @@ Pufferfish には、[SerialDOS](../serialdos/README.ja.md#要件) と同じく3�
 
 ノードになるクラスは、同じクラスのオブジェクトを、直接又はほかのクラスを経由して参照できる必要があります。型定義が循環しないクラスでは、グラフの深さが型定義で決まり、攻撃者は深さを増やせません。一方、任意のオブジェクトを要素にできるコレクションは、同じクラスのコレクションを入れ子にできるので、ノードになります。
 
-Pufferfish では、非循環のグラフを使います。循環したグラフでは、ヒープが不足する前に、再帰の深さがスタック上限に達して処理を中断する場合があるからです。
-
-> **注記：** 参照が循環するグラフを使い、スタック上限に達する前にヒープを不足させる攻撃もあります。詳細は [Turtles all the way down の増幅](../turtles/README.ja.md#増幅)で述べています。
+攻撃者は、多対多パターンのグラフを、循環のない形に組み立てます。参照を循環させると、[1周ごとに増えるメモリの使用量](#循環による増幅)が少ない場合に、ヒープの不足より先に、スタック上限によるエラーで処理が中断されるからです。
 
 ### resource-monotonic かつ child-recursive なメソッド
 
@@ -159,3 +169,4 @@ Pufferfish の要件である多対多パターンを、攻撃者が組み立て
 3. *The /proc Filesystem* (Linux kernel documentation), 3.1 Adjust the oom-killer score: <https://docs.kernel.org/filesystems/proc.html#proc-pid-oom-adj-proc-pid-oom-score-adj-adjust-the-oom-killer-score>
 4. *Description of core php.ini directives* (PHP Manual), `memory_limit`: <https://www.php.net/manual/en/ini.core.php#ini.memory-limit>
 5. *Control Group v2* (Linux kernel documentation), `memory.max`: <https://docs.kernel.org/admin-guide/cgroup-v2.html#memory-interface-files>
+6. Trail of Bits, *Input-Driven Recursion: Ongoing Security Risks*, white paper, 2024: <https://github.com/trailofbits/publications/blob/master/papers/trailofbits-20241218-recursion-whitepaper.pdf>
