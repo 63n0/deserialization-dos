@@ -45,6 +45,17 @@
     },
     "banned-words": {
       "words": [
+        {"pattern": "満杯|空きヒープ|(?:メモリ|ヒープ|結果|グラフ)[^。、]{0,8}埋(?:め|ま)", "message": "「ヒープの容量の上限に達する」のように、何が何に達するかを書いてください (スタイルガイドの Write plainly を参照)。", "paths": ["docs/techniques/pufferfish/"]},
+        {"pattern": "拒(?:む|み|ま|め|ん)", "message": "「拒否する」と書いてください (スタイルガイドの Write plainly を参照)。", "paths": ["docs/techniques/pufferfish/"]},
+        {"pattern": "運(?:ぶ|び|ん)", "message": "「含む」「送信する」のように、何をするかを書いてください (スタイルガイドの Write plainly を参照)。", "paths": ["docs/techniques/pufferfish/"]},
+        {"pattern": "発火|時間の(?:上限|制限)", "message": "「タイムアウト」「タイムアウトになる」と書いてください (スタイルガイドの Write plainly を参照)。", "paths": ["docs/techniques/pufferfish/"]},
+        {"pattern": "(?:メモリ|ヒープ|資源|結果|消費)を[^。、]{0,6}抑え", "message": "何の量をどうするかを「メモリの使用量を制限する」のように書いてください (スタイルガイドの Write plainly を参照)。", "paths": ["docs/techniques/pufferfish/"]},
+        {"pattern": "働(?:く|き|か|け)", "message": "対策には「有効です」「防げます」と書いてください (スタイルガイドの Write plainly を参照)。", "paths": ["docs/techniques/pufferfish/"]},
+        {"pattern": "内容から|内容に基づく", "message": "何の内容かを「要素やフィールドを文字列化した値」のように書いてください (スタイルガイドの Write plainly を参照)。", "paths": ["docs/techniques/pufferfish/"]},
+        {"pattern": "手法(?:は|が|を)[^。]{0,12}(?:成立|防|止)", "message": "「手法」で指さず、手法の名前を書いてください (スタイルガイドの Write plainly を参照)。", "paths": ["docs/techniques/pufferfish/"]},
+        {"pattern": "(?<!単体)(?:の|で|する|、|。|^)テスト", "message": "脆弱性を確かめる文脈では「検証」と書いてください (スタイルガイドの Write plainly を参照)。", "paths": ["docs/techniques/pufferfish/"]},
+        {"pattern": "逆直列化する(?:スレッド|プロセス)", "message": "「逆直列化を行うスレッド」と書いてください (スタイルガイドの Write plainly を参照)。", "paths": ["docs/techniques/pufferfish/"]},
+        {"pattern": "ペイロードを制限|ペイロード(?:は|が)[^。]{0,40}(?:使い切|埋|失敗|消費|占有|組み立て|生成)", "message": "ペイロードを効果の主語にせず、何がメモリを消費するかを書いてください (スタイルガイドの Don't make the payload the subject of its effect を参照)。", "paths": ["docs/techniques/pufferfish/"]},
         {"pattern": "作(?:る|り|っ|ら|れ)(?!方)", "message": "「作る」は使わず、「組み立てる」「生成する」「連結する」のように何をするかを書いてください (スタイルガイドの Terms for graphs and recursion を参照)。", "paths": ["docs/techniques/pufferfish/"]},
         {"pattern": "戻った後|完了後", "message": "呼び出しが終わった後ではなく、たどる間に何が蓄積するかを書いてください (スタイルガイドの Terms for graphs and recursion を参照)。", "paths": ["docs/techniques/pufferfish/"]},
         {"pattern": "負荷の(?:発生)?源", "message": "負荷は攻撃者なしには発生しないので、何を処理させることで掛かるかを書いてください。", "paths": ["docs/techniques/pufferfish/"]},

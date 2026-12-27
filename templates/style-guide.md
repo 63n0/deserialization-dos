@@ -670,6 +670,30 @@ On a serializer page, the Mitigation section starts with one sentence that says 
 
 Left to review.
 
+### Write plainly
+
+Write what happens, to what, in the words a reader already knows. A sentence that has to be decoded is the fault of the text, not of the reader. Replace a figure of speech, an abstract noun, or a word coined for the page with the ordinary technical term, and name the amount that a measure limits.
+
+| Avoid | Write |
+|---|---|
+| ヒープが満杯の間、結果がヒープを埋める、空きヒープを超える | ヒープが容量の上限に達する |
+| 時間の上限が発火する | タイムアウトになる |
+| メモリを抑える | メモリの使用量を制限する |
+| 対策が働く | 対策が有効である |
+| ペイロードを拒む、ペイロードを運ぶリクエスト | ペイロードを拒否する、ペイロードを含むリクエスト |
+| 内容から文字列化が定義されるノード | 要素やフィールドを文字列化した値を連結するノード |
+| 手法を防ぐ (the noun points back to the technique) | Pufferfish を防ぐ |
+| Pufferfish は SerialDOS と同じく検出します。 | Pufferfish を検出するには、SerialDOS の検出と同じ手順で、メモリの使用量も測定します。 |
+| ブラックボックスでのテスト (checking for a vulnerability) | ブラックボックスでの検証. テスト is for software tests such as 単体テスト |
+| エラーで失敗する (an error of the runtime, or a kill by the operating system?) | 処理系がエラーを発生させる、OS がプロセスを強制終了する |
+
+- State a choice of the attacker or of the page as a choice (攻撃者は、要素もコレクションになるようにグラフを組み立て), not as a fact (要素もコレクションなので).
+- Don't assume a setting that the text hasn't introduced, such as a web application (ほかのリクエスト), garbage collection, or the example of the page (文字列化). Introduce it as an example, or write the general statement.
+- Open a section with the answer to the question that its heading asks. A section that introduces a concept opens with its definition (トランポリンは、…です).
+- When a recommended limit has no value, say what it's chosen from: 適切な上限 alone, or 上限, also describes a limit of 10 GB.
+
+`banned-words` checks the words of the table, for now only in the documents of Pufferfish. The rest is left to review.
+
 ### Test every sentence with a conjunction
 
 Before a Japanese document goes to review, put a conjunction in front of every sentence of a paragraph, using the meanings in [Use conjunctions and particles in one meaning](#use-conjunctions-and-particles-in-one-meaning). Remove the conjunction where the relation is obvious without it, and keep it where it isn't. Where no conjunction fits, the sentences aren't connected: reorder or rewrite them. Never remove a contrary conjunction (しかし), and don't use two contrary conjunctions in one paragraph. Check that each remaining conjunction has its meaning from that table. A conjunction that doesn't hold shows that content is missing: supply the missing step as a sentence instead of keeping or swapping the word.
@@ -677,7 +701,7 @@ Before a Japanese document goes to review, put a conjunction in front of every s
 | Avoid | Write |
 |---|---|
 | グラフのノードは少数です。経路の数は指数的に多くなります。 | グラフのノードは少数です。しかし、共有参照があるので、経路の数は指数的に多くなります。 |
-| 要素の文字列を連結します。したがって、全ての経路をたどります。 | 各要素を文字列化して連結します。要素もコレクションなので、次の段へ再帰します。同じノードに達する経路があっても、値を再利用しません。したがって、全ての経路をたどります。 |
+| 要素の文字列を連結します。したがって、全ての経路をたどります。 | 各要素を文字列化した値を連結します。攻撃者は、要素もコレクションになるようにグラフを組み立て、文字列化を次の段へ再帰させます。したがって、全ての経路をたどります。 |
 
 `sentence-hints` warns about a paragraph with two しかし. The rest is left to review.
 
@@ -699,7 +723,7 @@ Left to review.
 
 ### Don't make the payload the subject of its effect
 
-In a statement of fact, don't open with the thing the attacker sends and don't make ペイロード the subject of the damage. Say who processes what, and give the small payload as the condition of the load.
+In a statement of fact, don't open with the thing the attacker sends and don't make ペイロード the subject of the damage. ペイロード alone doesn't say which payload: a reader takes it as some payload, not every one, and one technique has many. Say who processes what, and give the small payload as the condition of the load.
 
 | Avoid | Write |
 |---|---|
