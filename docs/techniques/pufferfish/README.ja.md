@@ -109,7 +109,9 @@ Pufferfish は、[SerialDOS の検出](../serialdos/README.ja.md#検出)と同�
 - **プロセス全体に適用される場合**\
   Java のように、プロセス内の全てのスレッドが1つのヒープを共有する処理系では、逆直列化と無関係なスレッドもメモリを割り当てられなくなる。逆直列化を別のプロセスに隔離する必要がある
 - **リクエストなどの処理ごとに適用される場合**\
-  PHP のように、処理ごとにメモリの上限を適用する処理系では、上限に達した処理だけがエラーで終了する[[4]](#参考文献)。並行するほかの処理には影響しない
+  PHP のように、処理ごとにメモリの上限を適用する処理系では、上限に達した処理だけがエラーで終了する[[4]](#参考文献)。上限は、1つの処理に必要な量まで小さくできる
+
+処理ごとに上限を適用する場合も、同時に行う処理の数を制限する必要があります。処理ごとの上限と処理の数を掛けた量が、コンテナなどに設定したメモリの上限や、マシンのメモリを超える場合があるからです。例えば Linux では、コンテナなどのメモリの上限に達すると、OOM Killer が、ほかの処理を行うプロセスを強制終了する場合があります[[5]](#参考文献)。
 
 ### 逆直列化を別のプロセスに隔離する
 
@@ -156,3 +158,4 @@ Pufferfish の要件である多対多パターンを、攻撃者が組み立て
 2. *Concepts overview* (Linux kernel documentation), OOM killer: <https://docs.kernel.org/admin-guide/mm/concepts.html#oom-killer>
 3. *The /proc Filesystem* (Linux kernel documentation), 3.1 Adjust the oom-killer score: <https://docs.kernel.org/filesystems/proc.html#proc-pid-oom-adj-proc-pid-oom-score-adj-adjust-the-oom-killer-score>
 4. *Description of core php.ini directives* (PHP Manual), `memory_limit`: <https://www.php.net/manual/en/ini.core.php#ini.memory-limit>
+5. *Control Group v2* (Linux kernel documentation), `memory.max`: <https://docs.kernel.org/admin-guide/cgroup-v2.html#memory-interface-files>

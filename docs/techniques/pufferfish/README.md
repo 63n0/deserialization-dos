@@ -108,7 +108,9 @@ Whether reaching the limit also affects other work in the same process depends o
 - **The whole process**\
   In a runtime where all threads of a process share one heap, such as Java, threads that have nothing to do with the deserialization can run out of memory too. Isolate the deserialization in a separate process
 - **Each unit of work, such as a request**\
-  In a runtime that applies a memory limit to each unit of work, such as PHP, only the work that reaches the limit ends with an error [[4]](#references). Other work that runs at the same time isn't affected
+  In a runtime that applies a memory limit to each unit of work, such as PHP, only the work that reaches the limit ends with an error [[4]](#references). The limit can be as low as what one unit of work needs
+
+Even where the limit applies to each unit of work, also limit how many units run at the same time. The limit times the number of units can exceed the memory limit of a container, or the memory of the machine. On Linux, for example, when the memory limit of a container is reached, the OOM killer can kill a process that does other work [[5]](#references).
 
 ### Isolating the deserialization in a separate process
 
@@ -155,3 +157,4 @@ For requests from the same source, limit how often the application accepts them 
 2. *Concepts overview* (Linux kernel documentation), OOM killer: <https://docs.kernel.org/admin-guide/mm/concepts.html#oom-killer>
 3. *The /proc Filesystem* (Linux kernel documentation), 3.1 Adjust the oom-killer score: <https://docs.kernel.org/filesystems/proc.html#proc-pid-oom-adj-proc-pid-oom-score-adj-adjust-the-oom-killer-score>
 4. *Description of core php.ini directives* (PHP Manual), `memory_limit`: <https://www.php.net/manual/en/ini.core.php#ini.memory-limit>
+5. *Control Group v2* (Linux kernel documentation), `memory.max`: <https://docs.kernel.org/admin-guide/cgroup-v2.html#memory-interface-files>
