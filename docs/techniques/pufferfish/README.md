@@ -25,7 +25,7 @@ Both the width and the depth increase the load, but in different ways. The size 
 
 ### Amplification with a cycle
 
-Even where the depth is limited and the stack of levels alone doesn't exhaust the heap, adding a cycle of references can exhaust it. The following figure shows an example that adds a cycle to the stack of levels.
+Amplification with a cycle is an extension that bypasses a limit on the size of the graph. If a graph within the limit is too small to exhaust the heap, the attacker adds a cycle of references to it. The following figure shows an example that adds a cycle to the stack of levels.
 
 ![The root object r, drawn as its slots of references, refers to the two nodes of the first level and then to c, and c refers to r](cycle.svg)
 
@@ -47,7 +47,7 @@ As in [SerialDOS](../serialdos/README.md#many-to-many-pattern), the graph needs 
 
 Objects of a class that serves as a node must be able to refer to objects of the same class, directly or through other classes. If the type definitions have no cycle, they fix the depth of the graph, and the attacker can't increase it. A collection that accepts any object as an element, in contrast, can be nested in collections of the same class, so it can serve as a node.
 
-The many-to-many pattern itself needs no cycle. As an extension, the attacker can [add a cycle that leads back to the root object](#amplification-with-a-cycle). But if each pass around the cycle adds too little memory, the recursion reaches the limit of the call stack before the heap runs out.
+Pufferfish normally uses an acyclic graph, because on a cycle the recursion can reach the limit of the call stack before the heap runs out. Where the size of the graph is limited, though, the attacker can [add a cycle](#amplification-with-a-cycle) to bypass the limit.
 
 ### Resource-monotonic child-recursive method
 
@@ -74,7 +74,7 @@ Even with a trampoline that computes the hash code first, the string conversion 
 
 ## Impact
 
-Pufferfish makes the process that deserializes consume a large amount of memory. The attacker controls the amount through the width and the depth of the graph. With width 2, one more level roughly doubles the memory that an operation such as string conversion needs. The payload, in contrast, grows by only two nodes and four references per level. Adding [a cycle](#amplification-with-a-cycle) increases the memory use further.
+Pufferfish makes the process that deserializes consume a large amount of memory. The attacker controls the amount through the width and the depth of the graph. With width 2, one more level roughly doubles the memory that an operation such as string conversion needs. The payload, in contrast, grows by only two nodes and four references per level. Even where the size of the graph is limited, adding [a cycle](#amplification-with-a-cycle) can increase the memory use.
 
 If the memory use grows far enough, either the heap reaches the limit configured in the runtime, or the operating system runs out of memory. The effect depends on which happens first, or on whether neither happens.
 
