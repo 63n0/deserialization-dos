@@ -22,7 +22,7 @@ The [requirements](../README.md#requirements) are met as follows:
 
 ### Trampolines
 
-There are two kinds of trampolines. The one that uses `BadAttributeValueExpException` works on Java 11 and earlier, but not on Java 17 and later. The ones that use `equals()` also work on Java 17 and later.
+There are two kinds of trampolines. The one that uses `BadAttributeValueExpException` works on Java 8 and 11, but not on Java 17 and later. The ones that use `equals()` also work on Java 17 and later.
 
 A trampoline that uses `equals()` combines two classes: one that compares two objects while it's deserialized, and one that calls the `toString()` of the root object of the graph during the comparison.
 
@@ -33,7 +33,7 @@ Each of the following classes compares two objects that the attacker chooses. Wh
 - **`JComponent`** (through its subclass `JPanel`)\
   The keys of two client properties of a `JPanel` are the two objects. The `ArrayTable` that stores the properties compares the keys during deserialization, without calling their `hashCode()` [[4]](#references).
 - **`HashMap`, `Hashtable`, `ConcurrentHashMap`**\
-  An outer map has two inner maps with the same hash code as its keys. When the outer map is deserialized, it compares the two inner maps, which compares the two objects.
+  The keys of an outer map are two inner maps that have the same hash code. When the outer map is deserialized, it compares the two inner maps, which compares the two objects.
 
 The two inner maps have the same two keys: different strings with the same hash code, such as `"yy"` and `"zZ"`. The first inner map assigns object A to `"yy"` and object B to `"zZ"`, and the second assigns B to `"yy"` and A to `"zZ"`. So the hash codes of the inner maps are equal, and comparing them compares A with B. To compute the hash codes of the inner maps, the `hashCode()` of both objects is called first.
 
@@ -44,11 +44,11 @@ Each of the following classes calls the `toString()` of the root object during t
 - **`UIDefaults$TextAndMnemonicHashMap`**\
   The two objects are an instance of this class with one entry, and a map whose only key is the root object [[7]](#references).
 
-With `UIDefaults$TextAndMnemonicHashMap`, the `equals()` of the map passes its key to the `get()` of the instance. `get()` calls the `hashCode()` of the root object to look it up. The instance doesn't hold that key, so `get()` then calls the `toString()` of the root object.
+With `UIDefaults$TextAndMnemonicHashMap`, the `equals()` of the map passes its only key, the root object, to the `get()` of the instance. `get()` calls the `hashCode()` of the root object to look it up. The instance doesn't hold that key, so `get()` then calls the `toString()` of the root object.
 
 An `ArrayDeque` works as a node with every trampoline on this page. It inherits `hashCode()` from `Object`, and that method doesn't visit the elements. The `hashCode()` of a `HashSet` visits its elements, and deserializing a `HashSet` calls the `hashCode()` of its elements. So with `HashSet` nodes, CPU time is consumed first with every trampoline.
 
-The trampoline that uses `BadAttributeValueExpException` doesn't need `equals()`, because its `readObject` calls the `toString()` of the root object. On Java 11 and earlier, it doesn't work if a `SecurityManager` is set. On Java 17 and later, `readObject` doesn't call `toString()` [[6]](#references). Java 12 to 16 weren't tested.
+The trampoline that uses `BadAttributeValueExpException` doesn't need `equals()`, because its `readObject` calls the `toString()` of the root object. On Java 8 and 11, it doesn't work if a `SecurityManager` is set. On Java 17 and later, `readObject` doesn't call `toString()` [[6]](#references). Java 12 to 16 weren't tested.
 
 GadgetBuilder, a tool that generates gadget chains, also implements trampolines with these classes [[5]](#references).
 
@@ -60,7 +60,7 @@ A `JPanel` compares the keys of its two client properties not only during deseri
 
 ## Reproduction
 
-dsdos generates the payload and tests it in a child process. By default, the nodes are `ArrayDeque`, the width is 2, and the heap limit is 512 MiB. A graph of width 2 completes at depth 24, and causes an `OutOfMemoryError` at depth 28 (see [Observed results](#observed-results)). The first command writes a payload to a file. The next two set `trampoline=tostring` without naming classes, which selects the default combination of `JComponent` and `XString`. The second of these two also uses a wider graph. The others test, in order, trampolines that use `HashMap`, `XStringForFSB`, and `UIDefaults$TextAndMnemonicHashMap`:
+[dsdos](../../../../tools/java/README.md) generates the payload and tests it in a child process. By default, the nodes are `ArrayDeque`, the width is 2, and the heap limit is 512 MiB. A graph of width 2 completes at depth 24, and causes an `OutOfMemoryError` at depth 28 (see [Observed results](#observed-results)). The first command writes a payload to a file. The next two set `trampoline=tostring` without naming classes, which selects the default combination of `JComponent` and `XString`. The second of these two uses a graph of width 8, which causes an `OutOfMemoryError` at depth 9. The others test, in order, trampolines that use `HashMap`, `XStringForFSB`, and `UIDefaults$TextAndMnemonicHashMap`:
 
 ```bash
 ./dsdos java generate java/jdk/pufferfish --param depth=40 --out pufferfish.bin
@@ -114,7 +114,7 @@ If the trampoline or the rebuilding of the node calls a `hashCode()` that visits
 
 On Java 8u462, 11.0.28, 17.0.16, and 25.0.1, a graph of `ArrayDeque` nodes at depth 28 also caused an `OutOfMemoryError`. This was the result both with the `JComponent` trampoline and with the `ConcurrentHashMap` trampoline. With either one, the error occurred after 2.1 to 2.4 seconds on Java 8, 11, and 17, and after 4.6 to 4.7 seconds on Java 25.
 
-The trampoline that uses `BadAttributeValueExpException` works on Java 11 and earlier. An `ArrayDeque` graph of depth 28 reached `OutOfMemoryError` in 2.4 seconds on Java 8 and in 2.7 seconds on Java 11.
+The trampoline that uses `BadAttributeValueExpException` works on Java 8 and 11. An `ArrayDeque` graph of depth 28 reached `OutOfMemoryError` in 2.4 seconds on Java 8 and in 2.7 seconds on Java 11.
 
 ## Mitigation
 
@@ -138,14 +138,14 @@ Set an allowlist of classes with [`ObjectInputFilter`](../../../runtimes/java/jd
 
 A class serves as a node if its `toString()` concatenates the converted values of its elements or fields. Most collections of `java.util` do. Either of the following forms a trampoline:
 
-- `BadAttributeValueExpException` (Java 11 and earlier; Java 12 to 16 weren't tested)
+- `BadAttributeValueExpException` (Java 8 and 11; Java 12 to 16 weren't tested)
 - A class that compares two objects, combined with a class that calls the `toString()` of the root object during the comparison (see [Trampolines](#trampolines))
 
 Rejecting only some classes, such as `XString`, doesn't prevent Pufferfish. The attacker may be able to combine other classes of the application or its libraries to call `toString()`.
 
 ### Limiting the size of the graph
 
-Limit the depth of the graph with `maxdepth` of the filter, and the number of internal references (objects and back-references) with `maxrefs` (see [Complexity limits](../../../runtimes/java/jdk.md#complexity-limits)). In the measurements with a heap limit of 512 MiB, a graph of width 2 completed at depth 24 and ran out of heap at depth 26. Set `maxdepth` to the depth that legitimate data needs. The depth that the filter counts also includes the objects of the trampoline. So the graph in a payload is a few levels shallower than `maxdepth`. If legitimate data needs a `maxdepth` that admits a graph of depth 25 or more, `maxdepth` alone may not protect a heap of 512 MiB, even from a graph of width 2. A wider graph exhausts the heap at a smaller depth but needs more references, so also set `maxrefs`.
+Limit the depth of the graph with `maxdepth` of the filter, and the number of internal references (objects and back-references) with `maxrefs` (see [Complexity limits](../../../runtimes/java/jdk.md#complexity-limits)). In the measurements with a heap limit of 512 MiB, a graph of width 2 completed at depth 24 and ran out of heap at depth 26. Set `maxdepth` to the depth that legitimate data needs. The depth that the filter counts also includes the objects of the trampoline. So the deepest graph that the filter accepts is a few levels shallower than `maxdepth`. If legitimate data needs a `maxdepth` that admits a graph of depth 25 or more, `maxdepth` alone may not protect a heap of 512 MiB, even from a graph of width 2. A wider graph exhausts the heap at a smaller depth but needs more references, so also set `maxrefs`.
 
 `maxbytes` isn't effective against Pufferfish. A payload of about 4 KB exhausts a heap of 512 MiB, so a limit that accepts most legitimate data also accepts the payload.
 

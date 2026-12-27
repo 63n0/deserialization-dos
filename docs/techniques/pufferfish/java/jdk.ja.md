@@ -23,7 +23,7 @@ source-commit: 0c349fd
 
 ### トランポリン
 
-トランポリンは、2種類あります。`BadAttributeValueExpException` を使うトランポリンは、Java 11 以前で使えますが、Java 17 以降では使えません。`equals()` を使うトランポリンは、Java 17 以降でも使えます。
+トランポリンは、2種類あります。`BadAttributeValueExpException` を使うトランポリンは、Java 8 と 11 で使えますが、Java 17 以降では使えません。`equals()` を使うトランポリンは、Java 17 以降でも使えます。
 
 `equals()` を使うトランポリンは、逆直列化の途中で2つのオブジェクトを比較するクラスと、比較されるとルートオブジェクトの `toString()` を呼び出すクラスで構成します。
 
@@ -49,7 +49,7 @@ source-commit: 0c349fd
 
 `ArrayDeque` は、ここで挙げたどのトランポリンでもノードに使えます。`ArrayDeque` の `hashCode()` は、`Object` から継承したメソッドで、要素をたどりません。一方、`HashSet` は、逆直列化の途中で要素の `hashCode()` を呼び出すので、どのトランポリンでも CPU 時間が先に消費されます。
 
-`BadAttributeValueExpException` を使うトランポリンでは、`equals()` を使わず、`readObject` がルートオブジェクトの `toString()` を呼び出します。ただし、Java 11 以前でも、`SecurityManager` が有効な場合は使えません。Java 17 以降の `readObject` は、`toString()` を呼び出しません[[6]](#参考文献)。Java 12 から 16 までは検証していません。
+`BadAttributeValueExpException` を使うトランポリンでは、`equals()` を使わず、`readObject` がルートオブジェクトの `toString()` を呼び出します。ただし、Java 8 と 11 でも、`SecurityManager` が有効な場合は使えません。Java 17 以降の `readObject` は、`toString()` を呼び出しません[[6]](#参考文献)。Java 12 から 16 までは検証していません。
 
 ここで挙げたクラスは、ガジェットチェーンを生成するツールの GadgetBuilder にも収録されています[[5]](#参考文献)。
 
@@ -61,7 +61,7 @@ source-commit: 0c349fd
 
 ## 再現
 
-[dsdos](../../../../tools/java/README.md) はペイロードを生成し、子プロセスで逆直列化して検証します。既定では、ノードは `ArrayDeque`、幅は 2、ヒープの上限は 512 MiB です。幅 2 のグラフでは、深さ 24 で文字列化が完了し、深さ 28 で `OutOfMemoryError` が発生します ([観測結果](#観測結果)を参照)。最初のコマンドは、ペイロードをファイルに書き出します。2番目は、`JComponent` と `XString` を組み合わせた既定のトランポリンを検証します。3番目は、同じトランポリンで、幅 8 のグラフを検証します。残りのコマンドは、順に、`HashMap`、`XStringForFSB`、`UIDefaults$TextAndMnemonicHashMap` を使うトランポリンを検証します。
+[dsdos](../../../../tools/java/README.md) はペイロードを生成し、子プロセスで逆直列化して検証します。既定では、ノードは `ArrayDeque`、幅は 2、ヒープの上限は 512 MiB です。幅 2 のグラフでは、深さ 24 で文字列化が完了し、深さ 28 で `OutOfMemoryError` が発生します ([観測結果](#観測結果)を参照)。最初のコマンドは、ペイロードをファイルに書き出します。2番目は、`JComponent` と `XString` を組み合わせた既定のトランポリンを検証します。3番目は、同じトランポリンで、幅 8 のグラフを検証します。幅 8 では、深さ 9 で `OutOfMemoryError` が発生します。残りのコマンドは、順に、`HashMap`、`XStringForFSB`、`UIDefaults$TextAndMnemonicHashMap` を使うトランポリンを検証します。
 
 ```bash
 ./dsdos java generate java/jdk/pufferfish --param depth=40 --out pufferfish.bin
@@ -117,7 +117,7 @@ source-commit: 0c349fd
 
 Java 8u462、11.0.28、17.0.16、25.0.1 でも、深さ 28 の `ArrayDeque` ノードで `OutOfMemoryError` が発生しました。`JComponent` を使うトランポリンと、`ConcurrentHashMap` を使うトランポリンで、それぞれ確認しました。`OutOfMemoryError` が発生するまでの時間は、Java 8、11、17 で 2.1～2.4 s、Java 25 で 4.6～4.7 s でした。
 
-`BadAttributeValueExpException` を使うトランポリンは、Java 11 以前で検証しました。深さ 28 の `ArrayDeque` グラフで `OutOfMemoryError` が発生するまでの時間は、Java 8 で 2.4 s、Java 11 で 2.7 s でした。
+`BadAttributeValueExpException` を使うトランポリンは、Java 8 と 11 で検証しました。深さ 28 の `ArrayDeque` グラフで `OutOfMemoryError` が発生するまでの時間は、Java 8 で 2.4 s、Java 11 で 2.7 s でした。
 
 ## 対策
 
@@ -129,7 +129,7 @@ Java 8u462、11.0.28、17.0.16、25.0.1 でも、深さ 28 の `ArrayDeque` ノ�
 
 ### メモリの使用量を制限する
 
-ヒープの容量の上限を `-Xmx` オプションで設定します ([メモリの使用量を制限する](README.ja.md#メモリの使用量を制限する)を参照)。上限を設定しても `OutOfMemoryError` は発生しますが、ほかのプロセスのメモリは不足しません。上限を 512 MiB にした測定では、深さ 26 と 28 のペイロードで `OutOfMemoryError` が発生しました。ただし、`OutOfMemoryError` は、逆直列化を行うスレッド以外でも発生する場合があるので、逆直列化を別のプロセスに隔離する対策と組み合わせます。
+ヒープの容量の上限を `-Xmx` オプションで設定します ([メモリの使用量を制限する](README.ja.md#メモリの使用量を制限する)を参照)。上限を設定しても `OutOfMemoryError` は発生しますが、ほかのプロセスへの影響を防げます。上限を 512 MiB にした測定では、深さ 26 と 28 のペイロードで `OutOfMemoryError` が発生しました。ただし、`OutOfMemoryError` は、逆直列化を行うスレッド以外でも発生する場合があるので、逆直列化を別のプロセスに隔離する対策と組み合わせます。
 
 ### 逆直列化を別のプロセスに隔離する
 
@@ -141,7 +141,7 @@ Java 8u462、11.0.28、17.0.16、25.0.1 でも、深さ 28 の `ArrayDeque` ノ�
 
 ノードになるのは、要素やフィールドを文字列化した値を `toString()` で連結するクラスです。`java.util` のコレクションの多くが当てはまります。トランポリンを構成するのは、次のどちらかです。
 
-- `BadAttributeValueExpException` (Java 11 以前。Java 12 から 16 までは検証していない)
+- `BadAttributeValueExpException` (Java 8 と 11。Java 12 から 16 までは検証していない)
 - 2つのオブジェクトを比較するクラスと、比較されるとルートオブジェクトの `toString()` を呼び出すクラスの組み合わせ ([トランポリン](#トランポリン)を参照)
 
 `XString` など、一部のクラスだけを拒否しても、Pufferfish は防げません。攻撃者は、アプリケーションやライブラリにあるほかのクラスを組み合わせて、`toString()` を呼び出せる場合があるからです。

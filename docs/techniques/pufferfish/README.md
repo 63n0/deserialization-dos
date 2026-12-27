@@ -78,7 +78,7 @@ To detect Pufferfish, follow the same steps as for [the detection of SerialDOS](
 
 A black-box test sends payloads that differ only in depth and compares the response times. Where the memory use can be observed too, for example with a monitoring tool, it also compares the memory use of the process that deserializes. The response time alone doesn't distinguish Pufferfish from SerialDOS. [Black-box testing of SerialDOS](../serialdos/README.md#black-box-testing) describes how to send the payloads.
 
-With width 2, each level roughly doubles the memory that an operation such as string conversion needs. So even if there is memory to spare at one depth, one or two more levels can exhaust it. Raise the depth one level at a time, and stop once the response time or the memory use has roughly doubled for two or three levels in a row. There is no need to continue until the process stops.
+With width 2, each level roughly doubles the memory that an operation such as string conversion needs. So even if there is memory to spare at one depth, one or two more levels can exhaust it. Raise the depth one level at a time, and stop once the response time or the memory use has increased noticeably with each level for two or three levels in a row. There is no need to continue until the process stops.
 
 ### White-box review
 
