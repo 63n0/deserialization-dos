@@ -25,13 +25,15 @@ Both the width and the depth increase the load, but in different ways. The size 
 
 ### Amplification with a cycle
 
-With a cycle of references, an attacker can sometimes exhaust the heap without the stacked levels of the preceding graph. The following figure shows an example of a graph with a cycle.
+Even where the depth is limited and the stack of levels alone doesn't exhaust the heap, adding a cycle of references can exhaust it. The following figure shows an example that adds a cycle to the stack of levels.
 
-![A graph in which r refers to s and c, and c refers to r. The numbers on the arrows give the order of the elements of r](cycle.svg)
+![The root object r, drawn as its slots of references, refers to the two nodes of the first level and then to c, and c refers to r](cycle.svg)
 
-`r` and `c` are collections that refer to each other, and `r` is the root object. `s` is a long string. Each arrow is a reference, and the numbers give the order of the elements of `r`.
+The figure draws the root object `r` as its slots of references. The first two refer to the nodes of the first level, and the last one refers to a collection `c`. `c` refers to `r`. Each `n` with subscripts is a node of a level, and each arrow is a reference.
 
-Each time the recursion goes around the cycle, the memory use grows by the length of `s`. The method that converts `r` to a string appends `s` and then converts `c`, and the conversion of `c` converts `r` again. Each call that converts `r` builds its own string, which isn't freed until that call returns, so the unfinished strings accumulate. If `s` is long enough, the heap runs out before the recursion reaches the limit of the stack [[6]](#references).
+Each time the recursion goes around the cycle, the heap holds one more copy of the strings of all first-level nodes. The method that converts `r` to a string converts all nodes of the first level and then converts `c`, and the conversion of `c` converts `r` again. The string that each call builds isn't freed until that call returns. If these strings are long enough, the heap runs out before the recursion reaches the limit of the stack [[6]](#references).
+
+The cycle goes through `c`, not from `r` directly to itself, because some runtimes don't convert an element that is the collection itself (see [an example on Java](../turtles/java/README.md#amplification)).
 
 For the details, see [the amplification of Turtles all the way down](../turtles/README.md#amplification). The following sections use the name Pufferfish only for the technique without a cycle.
 
@@ -45,7 +47,7 @@ As in [SerialDOS](../serialdos/README.md#many-to-many-pattern), the graph needs 
 
 Objects of a class that serves as a node must be able to refer to objects of the same class, directly or through other classes. If the type definitions have no cycle, they fix the depth of the graph, and the attacker can't increase it. A collection that accepts any object as an element, in contrast, can be nested in collections of the same class, so it can serve as a node.
 
-The attacker builds the graph of the many-to-many pattern without cycles. On a cycle, if [each pass adds too little memory](#amplification-with-a-cycle), the recursion reaches the limit of the stack before the heap runs out.
+The graph of the many-to-many pattern needs no cycle. On a cycle, if [each pass adds too little memory](#amplification-with-a-cycle), the recursion reaches the limit of the stack before the heap runs out.
 
 ### Resource-monotonic child-recursive method
 
