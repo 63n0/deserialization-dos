@@ -25,7 +25,7 @@ Both the width and the depth increase the load, but in different ways. The size 
 
 ### Amplification with a cycle
 
-Amplifying the memory use with a cycle of references is effective where the depth of the graph is limited. Even at a depth where the levels alone don't exhaust the heap, adding a cycle can exhaust it. The following figure shows an example that adds a cycle to the stack of levels.
+Amplifying the memory use with a cycle of references is effective where limits apply to the graph, such as on its depth and its number of references. The following figure shows an example that adds a cycle to a graph of width 2 and depth 3.
 
 ![The root object r, drawn as its slots of references, refers to the two nodes of the first level and then to c, and c refers to r](cycle.svg)
 
