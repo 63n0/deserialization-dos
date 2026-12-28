@@ -29,11 +29,11 @@ Amplifying the memory use with a cycle of references is effective where limits a
 
 ![A graph in which r refers to s, s refers to the two nodes of the first level and then to c, and c refers to s](cycle.svg)
 
-`r` is the root object, which refers to a collection `s` instead of the nodes of the first level. The figure draws `s` as its slots of references. The first two refer to the nodes of the first level, and the last one refers to a collection `c`. `c` refers to `s`. Each `n` with subscripts is a node of a level, and each arrow is a reference.
+`r` is the root object, which refers to a collection `s` instead of the nodes of the first level. The figure draws `s` as its slots of references. The first two refer to the nodes of the first level, and the last one refers to a collection `c`. `c` refers back to `s`, so `s` and `c` refer to each other. Each `n` with subscripts is a node of a level, and each arrow is a reference.
 
 Each time the recursion goes around the cycle, the heap holds one more copy of the strings of all first-level nodes. The method that converts `s` to a string converts all nodes of the first level and then converts `c`, and the conversion of `c` converts `s` again. The string that each call builds isn't freed until that call returns. If these strings are long enough, the heap runs out before the recursion reaches the limit of the stack [[6]](#references).
 
-The cycle goes through `c`, not from `s` directly to itself, because some runtimes don't convert an element that is the collection itself (see [an example on Java](../turtles/java/README.md#amplification)).
+`s` and `c` refer to each other, instead of `s` referring directly to itself, because some runtimes don't convert an element that is the collection itself (see [an example on Java](../turtles/java/README.md#amplification)).
 
 For the details, see [the amplification of Turtles all the way down](../turtles/README.md#amplification).
 
