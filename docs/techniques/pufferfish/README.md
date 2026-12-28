@@ -25,7 +25,7 @@ Both the width and the depth increase the load, but in different ways. The size 
 
 ### Amplification with a cycle
 
-Amplification with a cycle is an extension that bypasses a limit on the size of the graph. If a graph within the limit is too small to exhaust the heap, the attacker adds a cycle of references to it. The following figure shows an example that adds a cycle to the stack of levels.
+Where the size of the graph is limited, the levels alone may not exhaust the heap. The attacker can then add a cycle of references to bypass the limit and exhaust the heap. The following figure shows an example that adds a cycle to the stack of levels.
 
 ![The root object r, drawn as its slots of references, refers to the two nodes of the first level and then to c, and c refers to r](cycle.svg)
 

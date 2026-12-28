@@ -690,6 +690,7 @@ Write what happens, to what, in the words a reader already knows. A sentence tha
 | 要素を文字列化した値を連結する | 各要素を文字列化し、順に連結する (say that several are processed: 各, 全ての, 順に) |
 | resource-monotonic なメソッドは、使用量を増やし続けます。 (a definition written as a statement) | resource-monotonic なメソッドとは、使用量が増え続けるメソッドです。 |
 | 呼び出し先のメソッドも調べる (one call deep, or all of them?) | 間接的に呼び出されるメソッドも調べる |
+| 循環による増幅は、制限を回避するための応用です。 (a label for how the writer ranks the techniques, not a fact) | 攻撃者は、参照を循環させて制限を回避することがあります。 |
 | エラーで失敗する (an error of the runtime, or a kill by the operating system?) | 処理系がエラーを発生させる、OS がプロセスを強制終了する |
 
 - State a choice of the attacker or of the page as a choice (攻撃者は、要素もコレクションになるようにグラフを組み立て), not as a fact (要素もコレクションなので).
