@@ -271,8 +271,21 @@
           "pattern": "[1１]段目|各段|段ごと",
           "message": "再帰呼び出しには「段」を使わず、「1回目」「再帰呼び出しのたびに」と書いてください。段はグラフの入れ子に使います (スタイルガイドの Japanese writing を参照)。",
           "paths": [
-            "docs/techniques/turtles/",
+            "docs/techniques/turtles/"
+          ]
+        },
+        {
+          "pattern": "再帰(?:処理|呼び出し)?の(?:[1１]段目|各段|段ごと)",
+          "message": "再帰呼び出しには「段」を使わず、「1回目」「再帰呼び出しのたびに」と書いてください。段はグラフの入れ子に使います (スタイルガイドの Japanese writing を参照)。",
+          "paths": [
             "docs/techniques/pufferfish/"
+          ]
+        },
+        {
+          "pattern": "(?:^|[、。はがをとにで「(（])段(?![階落差取状ご])",
+          "message": "「段」だけでは、何の段か分かりません。「各段」「次の段」「n 個の段」のように、どの段かを示す語を付けてください (スタイルガイドの Japanese writing を参照)。",
+          "paths": [
+            "docs/"
           ]
         },
         {
