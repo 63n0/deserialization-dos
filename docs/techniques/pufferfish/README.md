@@ -25,17 +25,17 @@ Both the width and the depth increase the load, but in different ways. The size 
 
 ### Amplification with a cycle
 
-Amplifying the memory use with a cycle of references is effective where the graph is limited, for example in its depth and its number of references. Even a small graph uses more and more memory if its string conversion repeats. The following figure shows an example that adds a cycle to a graph of width 2 and depth 3.
+Amplifying the memory use with a cycle of references is effective where the graph is limited, for example in its depth and its number of references. The method that converts the graph to a string follows the cycle again and again, so its memory use keeps growing even if the graph is small. The following figure shows a graph of width 2 and depth 3 with a cycle added.
 
-![A graph in which r refers to s, and s refers to the two nodes of the first level and then to itself](cycle.svg)
+![A graph in which the trampoline t refers to r, and r refers to the two nodes of the first level and then to itself](cycle.svg)
 
-`r` is the root object, and `s` is a collection added between `r` and the first level. `s` refers to the two nodes of the first level, and then to itself. In the figure, the three slots below `s` are its references, in order from top to bottom. Each `n` with subscripts is a node of a level, and each arrow is a reference.
+`t` is the [trampoline](#trampoline), which causes the string conversion of `r` during deserialization. `r` is the root object, as in the previous figure, and refers to the two nodes of the first level and then to itself. In the figure, the three slots below `r` are its references, and the objects they refer to are converted from top to bottom. Each `n` is one of the other nodes, with subscripts for the level and the position in the level. Each arrow is a reference.
 
-Because `s` refers to itself, its string conversion repeats, and the memory use keeps increasing. The method that converts `s` converts the nodes of the first level in order, and then calls itself recursively to convert `s` again. Each call keeps the string that it has built so far until its recursive call returns. So with every recursive call, the strings of all first-level nodes accumulate on the heap. If they are long enough, the heap runs out before the recursion reaches the limit of the stack [[6]](#references).
+Because `r` refers to itself, its string conversion repeats, and the memory use keeps increasing. The method that converts `r` converts the nodes of the first level in order, and then calls itself recursively to convert `r` again. Each call keeps the string that it has built so far until its recursive call returns. So every recursive call adds another copy of the strings of all first-level nodes to the heap. If the strings that one call adds are long enough, the heap runs out before the recursion exhausts the stack [[6]](#references).
 
-Some collection classes detect a direct reference to the collection itself and don't convert it. Even then, if two such collections refer to each other, the string conversion repeats (see [an example on Java](../turtles/java/README.md#amplification)).
+In some collection classes, the string conversion method detects that a collection refers directly to itself, and doesn't make the recursive call. But if it detects only direct references, two collections that refer to each other still make the string conversion repeat (see [an example in Java](../turtles/java/README.md#amplification)).
 
-For the details, see [the amplification of Turtles all the way down](../turtles/README.md#amplification).
+[Turtles all the way down](../turtles/README.md) is another technique that uses a cycle. Its [amplification section](../turtles/README.md#amplification) explains the amplification with a cycle in more detail.
 
 ## Requirements
 
