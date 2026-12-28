@@ -32,7 +32,7 @@ The choice of node depends on the trampoline. Some trampolines call the `hashCod
 
 The graph is built from the root object down, through the public methods of the collections, as in [SerialDOS on Java](../../serialdos/java/README.md#building-the-graph). In a graph of sets, the nodes of a level need *markers*, extra elements that make them unequal, because a set keeps only one of several equal elements. Lists and deques keep equal elements, so they need no markers.
 
-The graph normally has no cycle, because on a cycle a `StackOverflowError` can occur before the heap runs out. Where the attacker [adds a cycle](../README.md#amplification-with-a-cycle) to bypass a limit on the size of the graph, two collections refer to each other, because `AbstractCollection.toString()` doesn't convert an element that is the collection itself. For the details, see [Turtles all the way down on Java](../../turtles/java/README.md#amplification).
+The graph normally has no cycle, because on a cycle a `StackOverflowError` can occur before the heap runs out. To bypass a limit on the size of the graph, the attacker adds a collection that refers to itself, which forms [a cycle](../README.md#amplification-with-a-cycle). But `AbstractCollection.toString()` doesn't convert an element that is the collection itself. If the added collection inherits that method, the cycle needs two collections that refer to each other. For the details, see [Turtles all the way down on Java](../../turtles/java/README.md#amplification).
 
 ## Mitigation
 

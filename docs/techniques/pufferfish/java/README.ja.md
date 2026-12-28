@@ -33,7 +33,7 @@ Java での Pufferfish のうち、シリアライザによらない部分を扱
 
 グラフは、[Java における SerialDOS](../../serialdos/java/README.ja.md#グラフの組み立て) と同じく、コレクションの公開メソッドで、ルートオブジェクトから順に組み立てられます。ノードに Set を使う場合は、*マーカ* と呼ぶ要素を加えて、同じ段のノードを互いに不等にします。Set は、等しい要素を1つしか保持しないからです。List と Deque は等しい要素も保持するので、マーカは不要です。
 
-グラフは、通常、循環させません。循環したグラフでは、ヒープが不足する前に `StackOverflowError` が発生する場合があるからです。グラフの大きさの制限を回避するために[循環を加える](../README.ja.md#循環による増幅)場合は、2つのコレクションを互いに参照させます。`AbstractCollection.toString()` が、コレクション自身である要素を文字列化しないからです。詳細は、[Java における Turtles all the way down](../../turtles/java/README.ja.md#増幅)で述べています。
+グラフは、通常、循環させません。循環したグラフでは、ヒープが不足する前に `StackOverflowError` が発生する場合があるからです。グラフの大きさの制限を回避する場合は、自身を参照するコレクションを加えて、[循環](../README.ja.md#循環による増幅)させます。ただし、`AbstractCollection.toString()` は、コレクション自身である要素を文字列化しません。メソッドを継承するコレクションを使う場合は、2つのコレクションを相互参照させます。詳細は、[Java における Turtles all the way down](../../turtles/java/README.ja.md#増幅)で述べています。
 
 ## 対策
 
