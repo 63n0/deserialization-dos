@@ -6,7 +6,7 @@ source-commit: 13b2032
 
 識別子：`java/jdk/pufferfish`
 
-`jdk` は Java に組み込まれたシリアライザ (`java.io.ObjectInputStream`) です。ここでは `jdk` で Pufferfish を実現する方法と、`jdk` での対策を説明します。ノードになるクラスとグラフの組み立て方は処理系だけで決まるため、 [Java における Pufferfish](README.ja.md) で説明しています。
+`jdk` は Java に組み込まれたシリアライザ (`java.io.ObjectInputStream`) です。ここでは `jdk` で Pufferfish を実現する方法と、`jdk` での対策を説明します。ノードになるクラスとグラフの組み立て方は処理系だけで決まるため、[Java における Pufferfish](README.ja.md) で説明しています。
 
 ## 実現方法
 
