@@ -7,7 +7,7 @@ This page collects the knowledge about the Java runtime and its standard library
 
 ## Object model
 
-Every Java object lives on the heap and is reached through references. Any number of references can point to the same object, so an object graph can share nodes and contain cycles; identity (`==`) determines whether two references point to the same object. A graph with shared nodes can be smaller than the tree of all its paths. A stack of $n$ levels in which every node refers to the same two nodes of the next level has $2n$ nodes, but $2^n$ distinct paths from the top.
+Every Java object lives on the heap and is reached through references. Any number of references can point to the same object, so an object graph can share nodes and contain cycles; identity (`==`) determines whether two references point to the same object. A graph with shared nodes can be smaller than the tree of all its paths. A stack of $d$ levels in which every node refers to the same two nodes of the next level has $2d$ nodes, but $2^d$ distinct paths from the top.
 
 Operations defined by recursion over an object's contents, such as hash codes, equality, and string conversion, follow references without regard to identity. Unless an implementation remembers what it has visited, it visits a shared node once per path that leads to it.
 

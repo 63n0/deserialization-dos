@@ -119,7 +119,7 @@ The rules that a pattern can check are enforced by `banned-words` in [`.textlint
 
 ### Name the thing instead of pointing back to it
 
-Don't refer to something in an earlier sentence or clause with a demonstrative (その, それ, そのような, このため). Repeat the noun, or a shorter noun for the same thing. A demonstrative makes the reader search for what it points to, and in technical text the nearest candidate is often the wrong one. Demonstratives whose target is clear without searching are fine: ここでは and ここで to set the scope of a passage, そのまま, その後, and このリポジトリ. A document isn't called ページ at all; see [Call a document by its title](#call-a-document-by-its-title).
+Don't refer to something in an earlier sentence or clause with a demonstrative (その, それ, そのような, このため). Repeat the noun, or a shorter noun for the same thing. A demonstrative makes the reader search for what it points to, and in technical text the nearest candidate is often the wrong one. Demonstratives whose target is clear without searching are fine: ここでは and ここで to set the scope of a passage, そのまま, その後, このリポジトリ, and この with a noun that names the thing, when the sentence before has only one candidate (このメソッド, この対策). Prefer この to repeating a long modifier. A document isn't called ページ at all; see [Call a document by its title](#call-a-document-by-its-title).
 
 | Avoid | Write |
 |---|---|
@@ -127,8 +127,9 @@ Don't refer to something in an earlier sentence or clause with a demonstrative (
 | そのような計算を呼び出すシリアライザでは | ハッシュ計算を呼び出すシリアライザでは |
 | その場合に影響を左右するのは、アプリケーションがそのエラーをどう扱うかです。 | サービス拒否になるかどうかは、アプリケーションが `StackOverflowError` をどう扱うかで決まります。 |
 | そのため、 | したがって、 or restructure into one sentence with ので |
+| シリアライザは、…メソッドを呼び出す場合があります。攻撃者は、シリアライザが呼び出すメソッドを起点に、… | シリアライザは、…メソッドを呼び出す場合があります。攻撃者は、このメソッドを起点に、… |
 
-Checked by `banned-words` for その, それ, and このため; そのまま, その後, and それぞれ aren't matched. Other demonstratives (この, これ, そう, こうした) are left to review, because a pattern can't tell whether they point back.
+Checked by `banned-words` for その, それ, and このため; そのまま, その後, and それぞれ aren't matched. Other demonstratives (これ, そう, こうした, and この with more than one candidate) are left to review, because a pattern can't tell what they point to.
 
 〜と同じです, 同じ点, 同じ再現で, 前者, and 後者 point back the same way: they leave the reader to look up what is the same, or which one is meant. Say what is the same, or name the thing. 〜と同じく followed by the statement itself in the same sentence is fine.
 
@@ -569,7 +570,7 @@ These terms apply to the Japanese documents in addition to the table in [Japanes
 | (ヒープの意味で) メモリが尽きる | ヒープが尽きる | The stack is memory too; name which one runs out |
 | 要素に持つ | 参照する; 要素として参照する where it matters that it's an element | A graph is made of references, whatever the runtime |
 | (再帰について) 段, 1段目, 各段 | 再帰呼び出しのたびに, 1回目 | 段 is used for the levels of a graph |
-| (グラフについて) 段 without a modifier (段を重ねた, 段の番号) | 各段, 次の段, 最初の段, *n* 個の段, ノードのある段 | 段 alone is easy to misread and doesn't say which level. Checked by `banned-words` |
+| (グラフについて) 段 without a modifier (段を重ねた, 段の番号) | 各段, 次の段, 最初の段, *d* 個の段, ノードのある段 | 段 alone is easy to misread and doesn't say which level. Checked by `banned-words` |
 | (循環経路上のノードの数として) 深さ | 循環経路上のノード数 | 深さ alone is the depth of a recursion or a graph; qualify 深さ wherever it appears (再帰の深さ, グラフの深さ, 入れ子の深さ) |
 | (手法のページで、循環経路上のオブジェクトを) コレクション | ノード | A technique page needs only an object with a child-recursive method, which isn't always a collection. Keep コレクション for trampolines, which rebuild hash tables, for concrete examples, and on runtime pages where the nodes are collections |
 | 記憶する, 再利用する (a hash code) | キャッシュする | One term for one mechanism |

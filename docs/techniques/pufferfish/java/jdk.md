@@ -75,7 +75,7 @@ The parameters are described in [dsdos for Java](../../../../tools/java/README.m
 
 ## Impact
 
-The thread that deserializes builds a string on the heap whose length grows in proportion to $w^n$ for width $w$ and depth $n$. It uses a full CPU core while it builds the string. Once the string needs more memory than the heap has left, the deserialization ends with `java.lang.OutOfMemoryError`. In the tests, every node except the first one in each level also held a one-character [marker](README.md#building-the-graph), although `ArrayDeque` nodes don't need one. With these markers and width 2, the string has about $8 \cdot 2^n$ characters. In a test on Java 21, the string of an `ArrayDeque` graph of depth 20 had 8,388,601 characters.
+The thread that deserializes builds a string on the heap whose length grows in proportion to $w^d$ for width $w$ and depth $d$. It uses a full CPU core while it builds the string. Once the string needs more memory than the heap has left, the deserialization ends with `java.lang.OutOfMemoryError`. In the tests, every node except the first one in each level also held a one-character [marker](README.md#building-the-graph), although `ArrayDeque` nodes don't need one. With these markers and width 2, the string has about $8 \cdot 2^d$ characters. In a test on Java 21, the string of an `ArrayDeque` graph of depth 20 had 8,388,601 characters.
 
 ### Observed results
 

@@ -15,13 +15,13 @@ The cost comes from processing a graph that has few nodes but exponentially many
 
 ![Object graph of SerialDOS with width 2 and depth 3](graph.svg)
 
-Where the hash code of a collection is defined from the hash codes of its elements and computed by visiting them, hashing the root visits every path from the root to the last level. Every collection of a level contains every collection of the next level, so a graph of depth $n$ and width $w$ has $w^n$ paths to visit. The graph itself has only $n w$ collections and about $n w^2$ references. For width 2, the call tree of the root has $5 \cdot 2^{n-1} - 2$ invocations [[2]](#references), about $3 \cdot 10^{30}$ for depth 100.
+Where the hash code of a collection is defined from the hash codes of its elements and computed by visiting them, hashing the root visits every path from the root to the last level. Every collection of a level contains every collection of the next level, so a graph of depth $d$ and width $w$ has $w^d$ paths to visit. The graph itself has only $d w$ collections and about $d w^2$ references. For width 2, the call tree of the root has $5 \cdot 2^{d-1} - 2$ invocations [[2]](#references), about $3 \cdot 10^{30}$ for depth 100.
 
 A deserializer that triggers such a computation lets a small stream deny service. Rebuilding a hash-based collection puts each element into a hash table, which asks for the element's hash code. The serializer rebuilds shared references as they were, so every collection is written once and its later occurrences are back-references.
 
 Unlike [*Turtles all the way down*](../turtles/README.md) [[2]](#references), this technique needs no cycle. In a cyclic graph, such as a collection that contains itself, the recursion eventually reaches the limit of the stack, and on many runtimes it then ends with an error. The SerialDOS graph is acyclic, and the recursion goes no deeper than the graph, so the computation doesn't fail and keeps running.
 
-The width and the depth determine the load, and they trade against each other. The work grows as $w^n$ and the payload as $n w^2$. Width 2 gives the smallest payload for a given amount of work, which is why the original uses it. A larger width reaches the same number of paths with fewer levels: width 16 and depth 7 have as many paths as width 2 and depth 28. Limits on the depth alone don't bound the work (see [Mitigation](#mitigation)).
+The width and the depth determine the load, and they trade against each other. The work grows as $w^d$ and the payload as $d w^2$. Width 2 gives the smallest payload for a given amount of work, which is why the original uses it. A larger width reaches the same number of paths with fewer levels: width 16 and depth 7 have as many paths as width 2 and depth 28. Limits on the depth alone don't bound the work (see [Mitigation](#mitigation)).
 
 ### Amplification with a cycle
 
@@ -174,7 +174,7 @@ A class allowlist stops SerialDOS if it leaves the attacker without a trampoline
 
 Limits on the depth and the number of references bound the size of the graph that a payload can build. They bound the work only if both are limited and the limits are low, because each limit alone leaves a way around it:
 
-- A depth limit alone leaves the width free, and the work $w^n$ is unbounded at any fixed depth.
+- A depth limit alone leaves the width free, and the work $w^d$ is unbounded at any fixed depth.
 - A reference limit alone leaves the depth free, and width 2 needs only a handful of references per level.
 
 Even with both limits, [a cycle](#amplification-with-a-cycle) multiplies the work by the number of recursion levels the stack allows. The limits that keep the amplified cost small are thus much lower than ordinary data needs. On Java, a combination that admits a graph ten levels deep with ten thousand objects also admits a payload that doesn't finish, even without a cycle. With a cycle, a combination of about a dozen levels and a few hundred references is already too generous (see the [Java measurements](java/jdk.md#limiting-the-size-of-the-graph)).
