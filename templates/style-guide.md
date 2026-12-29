@@ -402,6 +402,26 @@ Don't put 、 after the topic or subject (は, が, も) when only a short predi
 
 The local rule `sentence-hints` warns about は、, が、, or も、 followed by up to six characters and 。. The limit is six because at eight it also matches sentences where the comma helps, such as …コレクションは、ノードになります。
 
+### Put a comma only where the reader needs it
+
+Decide on each 、 by the distance between a word and the word it modifies. The sentence should read correctly without the comma; where it can only be read with one, rewrite the sentence first.
+
+- **The modified word follows directly or nearby**: no comma.
+- **The modified word is far away**, such as after a long topic, or behind a clause with its own subject and predicate: put a comma.
+- **A sentence would need two or more commas**: keep the one for the word whose target is farthest, and drop the one for the word whose target is closer.
+- **The sentence can be read in two ways without the comma**: put a comma, or change the word order. A comma that moves can change the meaning (公用文作成の考え方).
+- **A conjunction at the start of a sentence, and a list**: a comma is fine.
+
+は often reaches far and takes a comma; が usually relates to the words right after it and doesn't. Don't add a comma to silence the lint rule against a repeated particle (`no-doubled-joshi`), which accepts one; rewrite the sentence instead.
+
+| Avoid | Write |
+|---|---|
+| ルートオブジェクトは、すぐ下の段の全てのノードを参照します。 | ルートオブジェクトはすぐ下の段の全てのノードを参照します。 |
+| 経路の数が増えても、処理時間だけが、長くなります。 | 経路の数が増えても処理時間だけが長くなります。 |
+| 専用のプロセスの上限と同時に逆直列化する数 (reads as 上限と同時に) | 専用のプロセスの上限と、同時に逆直列化する数 |
+
+The local rule `sentence-hints` warns about a sentence with three or more 、, and `max-ten` rejects more than three. Whether each comma is needed is left to review.
+
 ### Add something new instead of repeating
 
 Don't repeat a conclusion that follows from the previous sentence with another example. Use a restatement or an example only where it helps the reader understand, and mark it with a conjunction such as つまり or 例えば, so that the reader doesn't take it for a new claim. Where another example is given, say what it adds, such as how efficient the attack becomes or how far the effect reaches.

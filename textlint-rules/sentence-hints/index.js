@@ -8,6 +8,7 @@
 // - ika:           以下 that isn't followed by の図, の表, のとおり, or の各, or used for a number
 // - double-cond:   a sentence with both たら and れば (a condition inside a condition)
 // - short-comma:   a comma after は, が, or も followed by a predicate of up to six characters
+// - many-commas:   three or more commas in a sentence
 // - bai:           倍 after something other than a number (再帰の深さ倍)
 // - teido:         程度 after something other than a number or a unit (増幅の程度)
 // - root:          ルートノード, or ルート not followed by オブジェクト
@@ -189,6 +190,10 @@ module.exports = function (context, options = {}) {
             report(node, new RuleError(
               `"${noun}": 1文の中で同じ名詞を繰り返さず、「追加する要素のハッシュ値」のように修飾でまとめてください (スタイルガイドの Japanese writing を参照): "${excerpt(sentence)}"`));
           }
+        }
+        if (on("many-commas") && (sentence.match(/、/g) || []).length >= 3) {
+          report(node, new RuleError(
+            `読点が1文に3つ以上あります。係る先が近い語の後の読点を省くか、文を分けてください。並列の区切りならこのままで構いません (スタイルガイドの Japanese writing を参照): "${excerpt(sentence)}"`));
         }
         if (on("short-comma")) {
           for (const m of sentence.matchAll(SHORT_COMMA)) {
