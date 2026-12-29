@@ -9,65 +9,77 @@ This page describes the parts of Pufferfish on Java that don't depend on the ser
 
 ## Realization
 
-On Java, [Pufferfish](../README.md#mechanism) uses a graph of the same shape as [SerialDOS on Java](../../serialdos/java/README.md#building-the-graph). The resource-monotonic method is the `toString()` of the nodes [[1]](#references).
+On Java, [Pufferfish](../README.md#mechanism) can be realized by converting a graph of nested standard collections to a string [[1]](#references). The graph has the same shape as in [SerialDOS on Java](../../serialdos/java/README.md#building-the-graph).
 
-The [requirements](../README.md#requirements) are met as follows:
+The three [requirements](../README.md#requirements) of Pufferfish are met as follows:
 
 - **Many-to-many pattern**\
-  a serializer that preserves shared references, and so writes each collection only once, as in [SerialDOS on Java](../../serialdos/java/README.md#realization).
+  A standard collection accepts any object as an element, so collections of the same class can be nested. When every collection of a level refers to every collection of the next level, they form the many-to-many pattern.
 - **Resource-monotonic child-recursive method**\
-  the `toString()` of the node class, which concatenates the converted values of all elements (see [String conversion and comparison](../../../runtimes/java/README.md#string-conversion-and-comparison)).
+  The `toString()` method of the standard collections can be used. In nested collections, this method calls itself recursively, and the string it returns grows with every element visited.
 - **Trampoline**\
-  a gadget chain from the start of the deserialization to the call of the `toString()` of the root object (see [Trampolines](jdk.md#trampolines)).
+  Classes are combined so that the `toString()` method of the root object is called during deserialization. The available classes depend on the serializer (see [Pufferfish on Java with jdk](jdk.md#trampolines)).
 
-`AbstractCollection.toString()` [[2]](#references) and `AbstractMap.toString()` [[5]](#references) build the text from the `toString()` of every element, or of every key and value, so the result repeats the text of a shared node once per path.
+When a graph with the many-to-many pattern is converted to a string, the string of a shared node is repeated once per path. For example, the `toString()` methods of `AbstractCollection` [[2]](#references) and `AbstractMap` [[5]](#references) convert each element, or each key and value, and concatenate the results. They don't check whether an object is shared.
 
 ### Nodes
 
-A collection can serve as a node if it concatenates the converted values of all its elements, and if other collections can be its elements (see [String conversion and comparison](../../../runtimes/java/README.md#string-conversion-and-comparison)). Examples are `ArrayDeque`, `ArrayList`, `LinkedList`, and `HashSet`. They inherit `AbstractCollection.toString()`, which converts every element [[2]](#references).
+A collection can serve as a node if it converts each element to a string and concatenates the results, and if it can refer to collections of the same class as elements. For example, `ArrayDeque`, `ArrayList`, and `LinkedList` can serve as nodes. These classes inherit the `toString()` method of `AbstractCollection`, which converts each element [[2]](#references).
 
-The choice of node depends on the trampoline. Some trampolines call the `hashCode()` of the root object before its `toString()` (see [Trampolines](jdk.md#trampolines) and [the trampoline requirement of Pufferfish](../README.md#trampoline)). The `hashCode()` of a `HashSet` or an `ArrayList` visits every element, so the effect of [SerialDOS](../../serialdos/README.md) comes before the string conversion. With a deep enough graph, the hash code computation doesn't finish in a practical time, so `toString()` isn't called. An `ArrayDeque` inherits the `hashCode()` of `Object`, which doesn't visit the elements [[4]](#references). So with `ArrayDeque` nodes the hash code computation finishes at once, and `toString()` is called. A `HashSet` calls the `hashCode()` of its elements while it's deserialized, so with `HashSet` nodes, the hash codes are computed before the string conversion with every trampoline.
+With a trampoline that computes the hash code of the root object before the string conversion, the node class must have a `hashCode()` method that doesn't recurse. For example, a trampoline that uses `HashMap` calls the `hashCode()` method of the root object before it compares the keys (see [Trampolines](jdk.md#trampolines)). The `hashCode()` methods of `ArrayList` and `LinkedList` call the `hashCode()` method of each element recursively, so [SerialDOS](../../serialdos/README.md) occurs before the string conversion. With a deep enough graph, the hash code computation doesn't finish in a practical time, and `toString()` is never called. Only CPU time is then consumed, and the heap doesn't run out. Such a payload has the effect of SerialDOS, so it neither works as Pufferfish nor shows whether the target is affected by Pufferfish.
 
-### Building the graph
+`ArrayDeque`, in contrast, can serve as a node even with a trampoline that computes the hash code of the root object first. `ArrayDeque` doesn't define a `hashCode()` method, so the method of `Object` is called [[4]](#references). That method doesn't recurse, so SerialDOS doesn't occur, and the `toString()` method of the root object is called.
 
-The graph is built from the root object down, through the public methods of the collections, as in [SerialDOS on Java](../../serialdos/java/README.md#building-the-graph). In a graph of sets, the nodes of a level need *markers*, extra elements that make them unequal, because a set keeps only one of several equal elements. Lists and deques keep equal elements, so they need no markers.
+`HashSet` also converts each element and concatenates the results, but it isn't suitable as a node. It calls the `hashCode()` method of each element when the deserialization rebuilds it, so SerialDOS occurs first with every trampoline.
 
-The graph normally has no cycle, because on a cycle a `StackOverflowError` can occur before the heap runs out. To bypass a limit on the size of the graph, the attacker adds a collection that refers to itself, which forms [a cycle](../README.md#amplification-with-a-cycle). But `AbstractCollection.toString()` doesn't convert an element that is the collection itself. If the added collection inherits that method, the cycle needs two collections that refer to each other. For the details, see [Turtles all the way down on Java](../../turtles/java/README.md#amplification).
+### How to build the graph
+
+The graph is built from the root object down: the collections of each level are added to every collection of the previous level. [SerialDOS on Java](../../serialdos/java/README.md#building-the-graph) describes the steps.
+
+Converting a graph with a cycle can cause a `StackOverflowError` before the heap runs out, so Pufferfish normally uses a graph without a cycle.
+
+Where the serializer limits the depth of the graph or the number of references, [amplification with a cycle](../README.md#amplification-with-a-cycle) can exhaust the heap with a graph that stays within the limits. But some conversion methods detect a self-reference and don't recurse into it. For example, the `toString()` method of `AbstractCollection` replaces a self-reference with the text `(this Collection)` (see [String conversion and comparison](../../../runtimes/java/README.md#string-conversion-and-comparison)). Two collections that refer to each other aren't detected by this check, so amplification with a cycle also works with such collections (see [Turtles all the way down on Java](../../turtles/java/README.md#amplification)).
 
 ## Mitigation
 
-[Not deserializing untrusted data](../README.md#measures-shared-with-serialdos) prevents Pufferfish whatever the runtime and the serializer. Where untrusted data must be deserialized, set a limit on the heap size, and isolate the deserialization in a separate process. The classes of the application can also avoid child-recursive methods. The other measures depend on the serializer, except for [limiting the rate of requests](../README.md#measures-shared-with-serialdos).
+[Not deserializing untrusted data](../README.md#measures-shared-with-serialdos) prevents Pufferfish, whatever the runtime and the serializer.
+
+Where untrusted data must be deserialized, isolate the deserialization in a separate process, and set a limit on the heap size of that process. If the application side accepts only the data that the isolated process deserialized within the limit, the effect of running out of heap stays inside the isolated process. But if many isolated processes run at the same time, their heaps together can exceed the memory of the machine. So also limit how many run at the same time, for example by [limiting the rate of requests](../README.md#measures-shared-with-serialdos).
+
+The other measures remove one of the conditions that Pufferfish needs, or restrict the graphs that an attacker can build. How effective they are depends on the classes that can be deserialized and on the features of the serializer.
 
 ### Limiting the memory use
 
-A limit on the heap size, set with the `-Xmx` option, reduces the effect on other processes when the deserialization runs out of heap (see [Memory allocation](../../../runtimes/java/README.md#memory-allocation)). When the string conversion needs more memory than the heap has left, the JVM throws `java.lang.OutOfMemoryError` [[3]](#references). When the heap runs out, the error by itself doesn't end the JVM, unless the `-XX:+ExitOnOutOfMemoryError` option is set. Even with a large heap, the error occurs once the string needs an array longer than the limit of about $2^{31}$ elements.
+A limit on the heap size, set with the `-Xmx` option, reduces the effect on other processes when the deserialization runs out of heap. When the heap reaches the limit, a `java.lang.OutOfMemoryError` occurs on a thread whose allocation fails [[3]](#references).
 
-The `OutOfMemoryError` can also occur on threads other than the one that deserializes, because all threads of the JVM share one heap (see [Memory allocation](../../../runtimes/java/README.md#memory-allocation)). To protect the other threads, isolate the deserialization in a separate process.
+All threads of the JVM share the heap, so an `OutOfMemoryError` can also occur on threads that have nothing to do with the deserialization, and interrupt their work (see [Memory allocation](../../../runtimes/java/README.md#memory-allocation)). If the `-XX:+ExitOnOutOfMemoryError` option is set, running out of heap also ends the JVM process. The option is off by default, but it's used where restarting the JVM is preferred over handling the error [[6]](#references). To protect the other threads and the process as a whole, isolate the deserialization in a separate process.
+
+Raising the limit on the heap size doesn't prevent Pufferfish. With a graph of width 2, one more level roughly doubles the length of the string, so the attacker can exceed a higher limit with a few more levels.
+
+Even if the heap has room, `toString()` ends with an `OutOfMemoryError` once the string gets too long. `StringBuilder` keeps the string in one array, and the error occurs when the array needs to be longer than the largest `int` value (2,147,483,647) [[7]](#references). On Java 9 and later, this is a byte array, so the conversion allocates an array of about 2 GiB before the error occurs. So this limit doesn't replace a measure. In a test on Java 21, the heap limit was 13 GiB. The string conversion of a graph of width 2 and depth 29 reached the limit on the array length before the heap ran out.
 
 ### Isolating the deserialization in a separate process
 
-Start a dedicated JVM for the deserialization with the `-Xmx` option, and end its process when a timeout expires. The main JVM of the application deserializes only the data that the dedicated JVM finished deserializing within the limits (see [Mitigation of Pufferfish](../README.md#isolating-the-deserialization-in-a-separate-process)). An `OutOfMemoryError` in the dedicated JVM doesn't affect the main JVM of the application. [SerialDOS on Java](../../serialdos/java/README.md#limiting-the-time) describes how to set the timeout.
-
-A timeout inside the JVM that deserializes doesn't prevent Pufferfish, because the heap can run out before the timeout. Interrupting the thread at the timeout doesn't stop the string conversion, and on Java 20 and later, `Thread.stop()` doesn't work either (see [Stopping a computation](../../../runtimes/java/README.md#stopping-a-computation)).
+With a worker process that only deserializes, a graph that exhausts the heap doesn't affect the process on the application side. Set the `-Xmx` option and a timeout for the JVM on the worker side, and have it deserialize the data before the application side does. The application side must deserialize only the data that the worker side deserialized within the limits, and reject all other data. Deserializing the accepted data takes about as much memory on the application side as on the worker side, so the heap on the application side needs room for it. [Mitigation of Pufferfish](../README.md#isolating-the-deserialization-in-a-separate-process) describes how to choose the limits and the room, and [SerialDOS on Java](../../serialdos/java/README.md#limiting-the-time) describes how to set the timeout.
 
 ### Avoiding child-recursive methods
 
-In the classes of the application, leave the fields that can refer to a node, such as collections and fields of type `Object`, out of the output of `toString()`. A class whose `toString()` doesn't visit those fields can't serve as a node.
+A class of the application can't serve as a node if its `toString()` method doesn't recursively convert the objects that it refers to. The classes to check are those whose objects can refer to several objects of the same class, directly or through other classes. For example, if a `Person` class refers to other `Person` objects in the fields `father` and `mother`, and its `toString()` method converts both, the class can serve as a node. In this case, leave the two fields out of the conversion, or print only an identifier of each object, such as its name.
 
-An application can't change the `toString()` of the standard collections. `AbstractCollection.toString()` [[2]](#references) and `AbstractMap.toString()` [[5]](#references) convert every element, or every key and value, to a string. Where the standard collections can be deserialized, other measures are needed too.
+This measure is effective if the classes that the application can't change, such as the standard collections, can be excluded from deserialization. The `toString()` methods of the standard collections convert each element recursively, and an application can't change them [[2]](#references) [[5]](#references). Where the standard collections can be deserialized, the attacker can build the graph from them alone, so this measure doesn't work. Use another measure instead, such as [isolating the deserialization in a separate process](#isolating-the-deserialization-in-a-separate-process).
 
 ### Serializer-specific measures
 
 The following measures depend on the serializer, so the page of each serializer describes them.
 
 **[Restricting the classes](../README.md#measures-shared-with-serialdos)**\
-Use the feature of the serializer that validates types (see [`jdk`](jdk.md#restricting-the-classes)).
+Restrict the classes that can be deserialized, with the type validation of the serializer (see [`jdk`](jdk.md#restricting-the-classes)).
 
 **[Limiting the size of the graph](../README.md#measures-shared-with-serialdos)**\
-Use the feature of the serializer that limits the depth and the number of references (see [`jdk`](jdk.md#limiting-the-size-of-the-graph)).
+Limit the depth of the graph and the number of references, with a feature of the serializer (see [`jdk`](jdk.md#limiting-the-size-of-the-graph)).
 
 **[Rejecting shared references](../README.md#measures-shared-with-serialdos)**\
-Not available in `jdk` (see [Measures that jdk doesn't offer](jdk.md#measures-that-jdk-doesnt-offer)).
+Available if the serializer has a setting that rejects data with shared references. `jdk` doesn't offer one (see [Measures that jdk doesn't offer](jdk.md#measures-that-jdk-doesnt-offer)).
 
 ## References
 
@@ -76,3 +88,5 @@ Not available in `jdk` (see [Measures that jdk doesn't offer](jdk.md#measures-th
 3. `java.lang.OutOfMemoryError` (Java SE API): <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/OutOfMemoryError.html>
 4. `java.util.ArrayDeque` source (OpenJDK): <https://github.com/openjdk/jdk/blob/master/src/java.base/share/classes/java/util/ArrayDeque.java>
 5. `java.util.AbstractMap.toString()` (Java SE API): <https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/AbstractMap.html#toString()>
+6. *Java SE 8 Update 92 Release Notes* (Oracle), New JVM Options: <https://www.oracle.com/java/technologies/javase/8u92-relnotes.html>
+7. `java.lang.AbstractStringBuilder` source (OpenJDK): <https://github.com/openjdk/jdk/blob/master/src/java.base/share/classes/java/lang/AbstractStringBuilder.java>
