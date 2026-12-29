@@ -31,7 +31,7 @@ Amplifying the memory use with a cycle of references is effective where the grap
 
 `t` is the [trampoline](#trampoline), which causes the string conversion of `r` during deserialization. `r` is the root object. The nodes of all levels form a *subgraph*, and `r` refers to the nodes of the first level and to itself. The three slots below `r` are these references: the upper two refer to the subgraph, and the last one to `r`. The string conversion follows the slots from top to bottom. Each `n` is one of the other nodes, with subscripts for the level and the position in the level. Each arrow is a reference.
 
-Because `r` refers to itself, its string conversion repeats, and the memory use keeps increasing. The method that converts `r` converts the subgraph first, and then calls itself recursively to convert `r` again. Each call keeps the string that it has built so far until its recursive call returns. So every recursive call adds another copy of the strings from the subgraph to the heap. If the strings that one call adds are long enough, the heap runs out before the recursion exhausts the stack [[6]](#references).
+Because `r` refers to itself, its string conversion repeats, and the memory use keeps increasing. The method that converts `r` converts the subgraph first, and then calls itself recursively to convert `r` again. Each call keeps the string that it has built so far until its recursive call returns. So every recursive call adds another copy of the strings from the subgraph to the heap. If the strings that one call adds are long enough, the heap runs out before the recursion exhausts the stack [[5]](#references).
 
 In some collection classes, the string conversion method detects that a collection refers directly to itself, and doesn't make the recursive call. But if the method detects only this case, two collections that refer to each other still make the string conversion repeat (see [an example in Java](../turtles/java/README.md#amplification)).
 
@@ -76,44 +76,44 @@ Even with a trampoline that computes the hash code first, the string conversion 
 
 Pufferfish makes the process that deserializes consume a large amount of memory. The attacker controls the amount through the width and the depth of the graph. With width 2, one more level roughly doubles the memory that an operation such as string conversion needs. The payload, in contrast, grows by only two nodes and four references per level. Even where the size of the graph is limited, adding [a cycle](#amplification-with-a-cycle) can increase the memory use.
 
-If the memory use grows far enough, either the heap reaches the limit configured in the runtime, or the operating system runs out of memory. The effect depends on which happens first, or on whether neither happens.
+If the memory use grows far enough, either the heap reaches the limit of the runtime, or the operating system runs out of memory. The effect depends on which happens first, or on whether neither happens.
 
-**Where the heap reaches its limit first**, memory allocations fail and the runtime raises an error. In a runtime whose threads share the heap, allocations can also fail on threads that have nothing to do with the deserialization, and interrupt their work.
+**Where the heap reaches the limit of the runtime first**, an out-of-memory error occurs. In a runtime whose threads share the heap, allocations can also fail on threads that have nothing to do with the deserialization, and interrupt their work.
 
-**Where the operating system runs out of memory first**, it can kill a process before the runtime raises an error. On Linux, for example, when the kernel can't reclaim enough memory, the out-of-memory (OOM) killer kills one process [[2]](#references). The more memory a process uses, the more likely the OOM killer selects it [[3]](#references). But the settings of each process also affect the selection. So the OOM killer can also kill a process that has nothing to do with the deserialization.
+**Where the operating system runs out of memory first**, it can kill a process before the runtime raises an error. On Linux, for example, when free memory runs short and the kernel can't reclaim enough, the out-of-memory (OOM) killer kills one process [[2]](#references). The more memory a process uses, the more likely the OOM killer selects it [[3]](#references). But the settings of each process also affect the selection. So the OOM killer can also kill a process that has nothing to do with the deserialization.
 
-**Even where neither happens**, for example because the size of the graph is limited, less memory is available to other work until the string conversion or similar processing ends.
+**Even where neither happens**, less memory is available to other work until the string conversion or similar processing ends.
 
 ## Detection
 
-To detect Pufferfish, follow the same steps as for [the detection of SerialDOS](../serialdos/README.md#detection): send payloads and measure the response time, or review the code and the classes. To distinguish Pufferfish from SerialDOS, also measure the memory use where possible.
+To detect Pufferfish, follow the same steps as for [the detection of SerialDOS](../serialdos/README.md#detection): send payloads and measure the processing time, or review the code and the classes. To distinguish Pufferfish from SerialDOS, also measure the memory use where possible.
 
 ### Black-box testing
 
-A black-box test sends payloads that differ only in depth and compares the response times, because the time that an operation such as string conversion takes also grows with the number of paths. But a response time includes time that doesn't depend on the depth, such as the time for communication, and it varies from one measurement to the next. So measure each depth several times, and calculate the difference from the previous depth, which cancels the time that doesn't depend on the depth. If the difference grows by a factor of about $w$ with each level, the processing time grows exponentially. [Black-box testing of SerialDOS](../serialdos/README.md#black-box-testing) describes how to send the payloads.
+A black-box test sends payloads of different depths and compares the processing times. As the depth increases, the number of paths grows exponentially, and the time that an operation such as string conversion takes grows at the same rate. With width 2, for example, each level roughly doubles the processing time. [Black-box testing of SerialDOS](../serialdos/README.md#black-box-testing) describes how to send the payloads.
 
-A response time that grows exponentially doesn't show whether the cause is Pufferfish or SerialDOS, because SerialDOS increases it in the same way. Where the memory use can be observed too, for example with a monitoring tool, also compare the memory use of the process that deserializes. If the memory use also grows exponentially with the depth, Pufferfish works on the target.
+A processing time that grows exponentially doesn't show whether the cause is Pufferfish or SerialDOS, because SerialDOS increases it in the same way. Where the memory use can be observed too, for example with a monitoring tool, also compare the memory use of the process that deserializes. If the memory use also grows exponentially with the depth, Pufferfish very likely works on the target.
 
-Raise the depth one level at a time, and stop once the response time or the memory use has increased noticeably with each level for two or three levels in a row. With width 2, each level roughly doubles the memory that an operation such as string conversion needs. So even if there is memory to spare at one depth, one or two more levels can exhaust it. There is no need to continue until the process stops.
+Raise the depth one level at a time, and stop once the processing time or the memory use has increased noticeably with each level for two or three levels in a row. There is no need to continue until the process stops.
 
 ### White-box review
 
-A white-box review identifies the places that deserialize untrusted data and checks which classes can be deserialized. [White-box review of SerialDOS](../serialdos/README.md#white-box-review) describes the steps. For Pufferfish, first check whether the serializer can represent shared references. If it can, check whether the classes that can be deserialized include both of the following:
+A white-box review identifies the places that deserialize untrusted data and checks which classes can be deserialized. [White-box review of SerialDOS](../serialdos/README.md#white-box-review) describes the steps. For Pufferfish, first check whether the serializer can represent shared references. If it can, check whether both of the following can be formed from the classes that can be deserialized:
 
 - **Node**\
   A class that has a resource-monotonic child-recursive method, and whose objects can refer to objects of the same class, directly or indirectly
 - **Trampoline**\
-  One or more classes that together call the resource-monotonic child-recursive method of the node during deserialization
+  A gadget chain that calls the resource-monotonic child-recursive method of the node during deserialization
 
 When looking for a trampoline, check not only the methods that the serializer calls directly but also the methods that are called indirectly, because a trampoline can go through the methods of several classes.
 
 ## Mitigation
 
-Not deserializing untrusted data prevents Pufferfish. Where it's hard to stop deserializing untrusted data, first deserialize in a separate process with limited memory, and deserialize in the main process of the application only the data that was handled within the limit. There are also [measures shared with SerialDOS](#measures-shared-with-serialdos).
+Not deserializing untrusted data prevents Pufferfish. Where untrusted data must be deserialized, first deserialize in a separate process with limited memory, and deserialize in the main process of the application only the data whose deserialization finished within the limit. There are also [measures shared with SerialDOS](#measures-shared-with-serialdos).
 
 ### Limiting the memory use
 
-A limit on the heap size of the runtime protects other processes when the deserialization runs out of memory. Without a limit, or with one that is too high, the whole machine can run out of memory, which affects other processes too. If the limit is too low, processing legitimate data also runs out of memory. Choose the limit from the memory that legitimate data needs and the number of processes that run at the same time.
+A limit on the heap size of the runtime reduces the effect on other processes when the deserialization runs out of memory. Without a limit, or with one that is too high, the whole machine can run out of memory, which affects other processes too. If the limit is too low, processing legitimate data also runs out of memory. Choose the limit from the memory that legitimate data needs and the number of processes that run at the same time.
 
 Whether reaching the limit also affects other work in the same process depends on what the limit applies to.
 
@@ -122,21 +122,19 @@ Whether reaching the limit also affects other work in the same process depends o
 - **Each unit of work, such as a request**\
   In a runtime that applies a memory limit to each unit of work, such as PHP, only the work that reaches the limit ends with an error [[4]](#references). The limit can be as low as what one unit of work needs
 
-Even where the limit applies to each unit of work, also limit how many units run at the same time. The limit times the number of units can exceed the memory limit of a container, or the memory of the machine. On Linux, for example, when the memory limit of a container is reached, the OOM killer can kill a process that does other work [[5]](#references).
+Even where the limit applies to each unit of work, such as a request, also limit how many units run at the same time. The limit times the number of units can exceed the memory limit of a container, or the memory capacity of the machine.
 
 ### Isolating the deserialization in a separate process
 
-Before the main process of the application deserializes a payload, deserialize the same payload in a dedicated process that has a memory limit, to check that it can be handled within the limit. If the dedicated process runs out of memory, the main process of the application can keep running. Isolating the deserialization is effective in any runtime, regardless of which classes can be deserialized.
+Before the main process of the application deserializes a payload, deserialize the same payload in a dedicated process that has a memory limit and a timeout (a [measure against SerialDOS](../serialdos/README.md#limiting-the-time)), to check that the deserialization finishes within the limits. If the dedicated process runs out of memory, the main process of the application can keep running. Isolating the deserialization is effective in any runtime, regardless of which classes can be deserialized.
 
 When choosing the memory limit, also consider how many dedicated processes run at the same time. For example, 20 dedicated processes with a heap limit of 512 MiB each consume up to 10 GiB for their heaps alone. Limit the number of dedicated processes too.
 
-Also set a timeout on the dedicated process, as described in [Limiting the time](../serialdos/README.md#limiting-the-time) of SerialDOS.
+The main process of the application deserializes only the payloads that the dedicated process has finished deserializing within its limits. It rejects a payload for which the dedicated process ran out of memory or reached the timeout. A payload that the dedicated process finished deserializing needs about the same memory and time in the main process, if both use the same classes and settings. Leave enough free space in the heap of the main process for the limit of the dedicated process times the number of deserializations that the main process runs at the same time.
 
-The main process of the application deserializes only the payloads that the dedicated process has finished deserializing. It rejects a payload for which the dedicated process ran out of memory or reached the timeout. A payload that the dedicated process handled within its limits needs about the same memory and time in the main process, if both use the same classes and settings. In the heap of the main process, leave enough free space: the limit of the dedicated process, times the number of deserializations that the main process runs at the same time.
+The main process must deserialize the same bytes that it passed to the dedicated process. If the dedicated process serializes the objects again, the bytes can change, and its success no longer shows that the main process can finish deserializing them.
 
-The main process must deserialize the same bytes that it passed to the dedicated process. If the dedicated process serializes the objects again, the bytes change, and its success no longer shows that the main process can handle them.
-
-Checking in the dedicated process first doesn't prevent attacks other than denial of service, such as arbitrary code execution, because the main process still deserializes untrusted data.
+Note that checking in the dedicated process first doesn't prevent attacks other than denial of service, such as arbitrary code execution, because the main process still deserializes untrusted data.
 
 ### Measures shared with SerialDOS
 
@@ -146,7 +144,7 @@ The following measures against SerialDOS are also effective against Pufferfish, 
 This prevents not only Pufferfish but also other attacks that rely on insecure deserialization, such as arbitrary code execution.
 
 **[Avoiding child-recursive methods](../serialdos/README.md#avoiding-child-recursive-methods)**\
-In the classes of the application, keep resource-monotonic methods from visiting fields that can refer to a node, such as collections. For example, leave those fields out of the string conversion. Where classes that the application can't change, such as the collections of the standard library, can also serve as nodes, combine this with other measures. One measure against SerialDOS is to reuse hash codes that are already computed. Reusing converted strings in the same way doesn't prevent Pufferfish. A hash code has a fixed size, but a reused string is still copied into the result once per path, so the result is as long as without the reuse.
+In the classes of the application, keep resource-monotonic methods from visiting fields that can refer to a node, such as collections. For example, leave those fields out of the string conversion. Where classes that the application can't change, such as the collections of the standard library, can also serve as nodes, combine this with other measures.
 
 **[Rejecting shared references](../serialdos/README.md#rejecting-shared-references)**\
 If shared references are rejected, the attacker can't build the many-to-many pattern that Pufferfish requires. Without shared references, each path needs its own nodes, so a large accumulated result requires a large payload.
@@ -155,10 +153,10 @@ If shared references are rejected, the attacker can't build the many-to-many pat
 Reject the data when the number of paths in the graph exceeds a threshold. A cycle of references makes the number of paths infinite, so also reject the data when the graph contains a cycle.
 
 **[Restricting the classes](../serialdos/README.md#restricting-the-classes)**\
-Reject the classes that serve as nodes, or the classes that form trampolines. Pufferfish doesn't work if all classes of either kind are rejected. Listing the classes that may be deserialized, and rejecting all others, avoids missing a class that should be rejected.
+Reject the classes that serve as nodes, or the classes that form trampolines. Pufferfish doesn't work if all classes of either kind are rejected. With an allowlist, also check that the allowed classes don't provide both a node and a trampoline. Classes that legitimate data needs, such as the collections of the standard library, can also serve as nodes.
 
 **[Limiting the size of the graph](../serialdos/README.md#limiting-the-size-of-the-graph)**\
-Limit the depth and the number of references of the graph, which makes it harder for the attacker to increase the number of paths. With fewer paths, an operation such as string conversion also accumulates a smaller result. Pufferfish exhausts the heap at a smaller depth than SerialDOS needs to consume a problematic amount of CPU time, so set lower limits than you would for SerialDOS. But with [a cycle added to the graph](#amplification-with-a-cycle), an even shallower graph can exhaust the heap.
+Limit the depth and the number of references of the graph, which makes it harder for the attacker to increase the number of paths. With fewer paths, an operation such as string conversion also accumulates a smaller result. Pufferfish can exhaust the heap at a smaller depth than SerialDOS needs to consume a problematic amount of CPU time, so set lower limits than you would for SerialDOS. Also, with [a cycle added to the graph](#amplification-with-a-cycle), an even shallower graph can exhaust the heap, so limits on the depth and the number of references alone don't always prevent Pufferfish.
 
 **[Limiting the rate of requests](../serialdos/README.md#limiting-the-rate-of-requests)**\
 For requests from the same source, limit how often the application accepts them and how many it processes at the same time, to reduce the total memory in use. The memory that one request consumes stays the same, so combine this with a measure that limits the memory use.
@@ -169,5 +167,4 @@ For requests from the same source, limit how often the application accepts them 
 2. *Concepts overview* (Linux kernel documentation), OOM killer: <https://docs.kernel.org/admin-guide/mm/concepts.html#oom-killer>
 3. *The /proc Filesystem* (Linux kernel documentation), 3.1 Adjust the oom-killer score: <https://docs.kernel.org/filesystems/proc.html#proc-pid-oom-adj-proc-pid-oom-score-adj-adjust-the-oom-killer-score>
 4. *Description of core php.ini directives* (PHP Manual), `memory_limit`: <https://www.php.net/manual/en/ini.core.php#ini.memory-limit>
-5. *Control Group v2* (Linux kernel documentation), `memory.max`: <https://docs.kernel.org/admin-guide/cgroup-v2.html#memory-interface-files>
-6. Trail of Bits, *Input-Driven Recursion: Ongoing Security Risks*, white paper, 2024: <https://github.com/trailofbits/publications/blob/master/papers/trailofbits-20241218-recursion-whitepaper.pdf>
+5. Trail of Bits, *Input-Driven Recursion: Ongoing Security Risks*, white paper, 2024: <https://github.com/trailofbits/publications/blob/master/papers/trailofbits-20241218-recursion-whitepaper.pdf>

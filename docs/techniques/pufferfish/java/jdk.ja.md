@@ -92,7 +92,7 @@ source-commit: 67f40ef
 | 26 | 3,992 | `OutOfMemoryError` | 4,878 | 571 |
 | 28 | 4,072 | `OutOfMemoryError` | 5,240 | 571 |
 
-深さを1段増やすごとに、文字列の長さは約2倍になります。ピークメモリは、深さ 20 の 176 MiB から深さ 24 の 570 MiB まで増え、深さ 26 ではヒープが不足しました。ピークメモリが 512 MiB を超えたのは、`-Xmx` で制限されるのがヒープだけで、プロセス全体の実メモリではないからです。ペイロードは1段当たり約 40 B 増えます。
+深さを1段増やすごとに、文字列の長さは約2倍になります。ピークメモリは、深さ 20 の 176 MiB から深さ 24 の 570 MiB まで増え、深さ 26 ではヒープが不足しました。ピークメモリが 512 MiB を超えたのは、`-Xmx` で制限されるのがヒープだけで、プロセス全体の実メモリではないためです。ペイロードは1段当たり約 40 B 増えます。
 
 2つのオブジェクトを比較するクラスを変えた結果 (`XString`、幅 2 の `ArrayDeque` ノード、深さ 28、ヒープ 512 MiB)：
 
@@ -111,7 +111,7 @@ source-commit: 67f40ef
 | `XStringForFSB` | `OutOfMemoryError` | 3,999 |
 | `UIDefaults$TextAndMnemonicHashMap` | `OutOfMemoryError` | 3,955 |
 
-ノードの `hashCode()` が全ての経路をたどると、文字列化の前に CPU 時間が長く消費されます。`HashSet` ノードと `HashMap` の組み合わせでは、深さ 30 で `OutOfMemoryError` が発生するまでに 85 s 掛かりました。深さ 34 では、120 s 以内にハッシュ計算が終わりませんでした。一方、`ArrayDeque` ノードと `HashMap` の組み合わせでは、深さ 30 で `OutOfMemoryError` が発生するまでの時間は 4.8 s でした。`ArrayDeque` の `hashCode()` が要素をたどらないからです。
+ノードの `hashCode()` が全ての経路をたどると、文字列化の前に CPU 時間が長く消費されます。`HashSet` ノードと `HashMap` の組み合わせでは、深さ 30 で `OutOfMemoryError` が発生するまでに 85 s 掛かりました。深さ 34 では、120 s 以内にハッシュ計算が終わりませんでした。一方、`ArrayDeque` ノードと `HashMap` の組み合わせでは、深さ 30 で `OutOfMemoryError` が発生するまでの時間は 4.8 s でした。`ArrayDeque` の `hashCode()` が要素をたどらないためです。
 
 `JComponent` は `hashCode()` を呼び出しませんが、`HashSet` は逆直列化の途中で要素の `hashCode()` を呼び出します。したがって、`HashSet` ノードと `JComponent` の組み合わせでも、ハッシュ計算に時間が掛かります。Java 21 で検証したところ、深さ 28 と 30 では、ハッシュ計算の後に `OutOfMemoryError` が発生しました。
 
@@ -144,7 +144,7 @@ Java 8u462、11.0.28、17.0.16、25.0.1 でも、深さ 28 の `ArrayDeque` ノ�
 - `BadAttributeValueExpException` (Java 8 と 11。Java 12 から 16 までは検証していない)
 - 2つのオブジェクトを比較するクラスと、比較されるとルートオブジェクトの `toString()` を呼び出すクラスの組み合わせ ([トランポリン](#トランポリン)を参照)
 
-`XString` など、一部のクラスだけを拒否しても、Pufferfish は防げません。攻撃者は、アプリケーションやライブラリにあるほかのクラスを組み合わせて、`toString()` を呼び出せる場合があるからです。
+`XString` など、一部のクラスだけを拒否しても、Pufferfish は防げません。攻撃者は、アプリケーションやライブラリにあるほかのクラスを組み合わせて、`toString()` を呼び出せる場合があるためです。
 
 ### グラフの大きさを制限する
 
@@ -154,7 +154,7 @@ Java 8u462、11.0.28、17.0.16、25.0.1 でも、深さ 28 の `ArrayDeque` ノ�
 
 ### 時間を制限する
 
-JVM の内部で設定したタイムアウトは、Pufferfish の対策としては有効ではありません。スレッドに割り込んでも文字列化は中断されず、メモリの消費が続くからです。Java 20 以降では、`Thread.stop()` でもスレッドを停止できません ([Java における SerialDOS](../../serialdos/java/README.ja.md#時間を制限する)を参照)。
+JVM の内部で設定したタイムアウトは、Pufferfish の対策としては有効ではありません。スレッドに割り込んでも文字列化は中断されず、メモリの消費が続くためです。Java 20 以降では、`Thread.stop()` でもスレッドを停止できません ([Java における SerialDOS](../../serialdos/java/README.ja.md#時間を制限する)を参照)。
 
 ### jdk では使えない対策
 

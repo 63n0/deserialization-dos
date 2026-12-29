@@ -292,6 +292,16 @@ Introduce a figure with one sentence, 以下の図は、…を示します。, t
 
 Left to review.
 
+### Define a symbol in the section that uses it
+
+Don't use a symbol such as $w$ or $d$ in a section (a heading of level 2) that doesn't define it. A reader who opens that section directly doesn't know what the symbol means. Define the symbol again, or write the name or a concrete value instead.
+
+| Avoid | Write |
+|---|---|
+| (検出の節) 深さを1段増やすたびに、約 $w$ 倍になる | 幅 2 のグラフでは、深さを1段増やすたびに約2倍になる |
+
+Left to review.
+
 ### Write units as symbols
 
 Write units as symbols, separated from the number by a space: B, KB, MB (powers of 1,000), KiB, MiB (powers of 1,024), ms, s. Use KB or KiB according to how the value was counted. Don't spell units out in katakana or kanji (バイト, キロバイト, ミリ秒, 秒), because 数 and a spelled-out unit invite an estimate without a basis, and the symbol form can't be estimated that way.
@@ -571,6 +581,9 @@ These terms apply to the Japanese documents in addition to the table in [Japanes
 | 要素に持つ | 参照する; 要素として参照する where it matters that it's an element | A graph is made of references, whatever the runtime |
 | (再帰について) 段, 1段目, 各段 | 再帰呼び出しのたびに, 1回目 | 段 is used for the levels of a graph |
 | (グラフについて) 段 without a modifier (段を重ねた, 段の番号) | 各段, 次の段, 最初の段, *d* 個の段, ノードのある段 | 段 alone is easy to misread and doesn't say which level. Checked by `banned-words` |
+| 差 without a modifier (差を求める, 1つ前の深さとの差) | 時間差, 処理時間の差 | 差 alone doesn't say what differs. Checked by `banned-words` |
+| …からです (理由) | …ためです | One ending for a reason. Checked by `banned-words` on the Pufferfish documents |
+| 処理できた (when the limit was not reached) | 上限内で逆直列化を完了できた | Handling an error is also 処理 |
 | (循環経路上のノードの数として) 深さ | 循環経路上のノード数 | 深さ alone is the depth of a recursion or a graph; qualify 深さ wherever it appears (再帰の深さ, グラフの深さ, 入れ子の深さ) |
 | (手法のページで、循環経路上のオブジェクトを) コレクション | ノード | A technique page needs only an object with a child-recursive method, which isn't always a collection. Keep コレクション for trampolines, which rebuild hash tables, for concrete examples, and on runtime pages where the nodes are collections |
 | 記憶する, 再利用する (a hash code) | キャッシュする | One term for one mechanism |
