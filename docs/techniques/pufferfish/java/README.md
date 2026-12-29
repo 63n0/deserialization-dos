@@ -69,7 +69,7 @@ Use the feature of the serializer that validates types (see [`jdk`](jdk.md#restr
 **[Limiting the size of the graph](../README.md#measures-shared-with-serialdos)**\
 Use the feature of the serializer that limits the depth and the number of references (see [`jdk`](jdk.md#limiting-the-size-of-the-graph)).
 
-**[Rejecting shared references](../README.md#measures-shared-with-serialdos)**, **[Counting the paths](../README.md#measures-shared-with-serialdos)**\
+**[Rejecting shared references](../README.md#measures-shared-with-serialdos)**\
 Not available in `jdk` (see [Measures that jdk doesn't offer](jdk.md#measures-that-jdk-doesnt-offer)).
 
 ## References

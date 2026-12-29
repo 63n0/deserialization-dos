@@ -130,9 +130,9 @@ Before the main process of the application deserializes a payload, deserialize t
 
 When choosing the memory limit, also consider how many dedicated processes run at the same time. For example, 20 dedicated processes with a heap limit of 512 MiB each consume up to 10 GiB for their heaps alone. Limit the number of dedicated processes too.
 
-The main process of the application deserializes only the payloads that the dedicated process has finished deserializing within its limits. It rejects a payload for which the dedicated process ran out of memory or reached the timeout. A payload that the dedicated process finished deserializing needs about the same memory and time in the main process, if both use the same classes and settings. Leave enough free space in the heap of the main process for the limit of the dedicated process times the number of deserializations that the main process runs at the same time.
+The main process of the application deserializes only the payloads that the dedicated process has finished deserializing within its limits. It rejects a payload for which the dedicated process ran out of memory or reached the timeout. A payload that the dedicated process finished deserializing needs about the same memory and time in the main process, if both use the same classes and settings. The main process can run several deserializations at the same time, and each can need as much memory as the limit of the dedicated process. Leave at least that limit times the number of simultaneous deserializations free in the heap of the main process.
 
-The main process must deserialize the same bytes that it passed to the dedicated process. If the dedicated process serializes the objects again, the bytes can change, and its success no longer shows that the main process can finish deserializing them.
+The main process must deserialize the same bytes that it passed to the dedicated process. If the dedicated process instead serializes the objects again and passes the result to the main process, the bytes can differ from those it checked. Its success then no longer shows that the main process can finish deserializing them.
 
 Note that checking in the dedicated process first doesn't prevent attacks other than denial of service, such as arbitrary code execution, because the main process still deserializes untrusted data.
 
@@ -149,11 +149,8 @@ In the classes of the application, keep resource-monotonic methods from visiting
 **[Rejecting shared references](../serialdos/README.md#rejecting-shared-references)**\
 If shared references are rejected, the attacker can't build the many-to-many pattern that Pufferfish requires. Without shared references, each path needs its own nodes, so a large accumulated result requires a large payload.
 
-**[Counting the paths](../serialdos/README.md#counting-the-paths)**\
-Reject the data when the number of paths in the graph exceeds a threshold. A cycle of references makes the number of paths infinite, so also reject the data when the graph contains a cycle.
-
 **[Restricting the classes](../serialdos/README.md#restricting-the-classes)**\
-Reject the classes that serve as nodes, or the classes that form trampolines. Pufferfish doesn't work if all classes of either kind are rejected. With an allowlist, also check that the allowed classes don't provide both a node and a trampoline. Classes that legitimate data needs, such as the collections of the standard library, can also serve as nodes.
+Reject the classes that serve as nodes, or the classes that form trampolines. Pufferfish doesn't work if all classes of either kind are rejected. With an allowlist, make sure that the allowed classes don't provide both a node and a trampoline. Include the collections of the standard library in this check, because they can also serve as nodes. If the allowlist can't avoid providing both, combine it with other measures.
 
 **[Limiting the size of the graph](../serialdos/README.md#limiting-the-size-of-the-graph)**\
 Limit the depth and the number of references of the graph, which makes it harder for the attacker to increase the number of paths. With fewer paths, an operation such as string conversion also accumulates a smaller result. Pufferfish can exhaust the heap at a smaller depth than SerialDOS needs to consume a problematic amount of CPU time, so set lower limits than you would for SerialDOS. Also, with [a cycle added to the graph](#amplification-with-a-cycle), an even shallower graph can exhaust the heap, so limits on the depth and the number of references alone don't always prevent Pufferfish.

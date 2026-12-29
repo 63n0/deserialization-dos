@@ -155,13 +155,7 @@ A timeout inside the JVM isn't effective against Pufferfish. Interrupting the th
 
 ### Measures that jdk doesn't offer
 
-The following two measures can't be used with `jdk`. [SerialDOS on Java with jdk](../../serialdos/java/jdk.md#measures-that-jdk-doesnt-offer) describes the reasons.
-
-**[Rejecting shared references](../README.md#measures-shared-with-serialdos)**\
-`ObjectInputStream` always restores shared references. A filter is also called for back-references, but it can't tell whether a back-reference points to an object or to a class descriptor. Legitimate data also contains back-references to class descriptors, so a filter can't reject every back-reference.
-
-**[Counting the paths](../README.md#measures-shared-with-serialdos)**\
-A filter checks one object at a time, so it can't count the paths of the whole graph.
+[Rejecting shared references](../README.md#measures-shared-with-serialdos) isn't possible with `jdk` (see also [SerialDOS on Java with jdk](../../serialdos/java/jdk.md#measures-that-jdk-doesnt-offer)). `ObjectInputStream` always restores shared references. A filter is also called for back-references, but it can't tell whether a back-reference points to an object or to a class descriptor. Legitimate data also contains back-references to class descriptors, so a filter that rejects every back-reference would reject legitimate data too.
 
 ### Measures that depend on the runtime
 

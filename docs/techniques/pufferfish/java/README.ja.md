@@ -70,7 +70,7 @@ JVM の内部でタイムアウトを設定しても、Pufferfish は防げま�
 **[グラフの大きさを制限する](../README.ja.md#serialdos-と共通する対策)**\
 シリアライザが深さや参照数を制限する機能を使います。[`jdk`](jdk.ja.md#グラフの大きさを制限する)
 
-**[共有参照を拒否する](../README.ja.md#serialdos-と共通する対策)**、**[経路の数を数える](../README.ja.md#serialdos-と共通する対策)**\
+**[共有参照を拒否する](../README.ja.md#serialdos-と共通する対策)**\
 `jdk` では使えません ([jdk では使えない対策](jdk.ja.md#jdk-では使えない対策)を参照)。
 
 ## 参考文献

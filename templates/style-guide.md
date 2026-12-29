@@ -860,6 +860,18 @@ Where a measure leaves something that another measure covers, say so in one sent
 
 Left to review.
 
+### Don't rebut a claim that the page doesn't make
+
+A page speaks to a reader who has only the page. Don't argue against a view, a criterion, or a misunderstanding that the page hasn't stated, and don't rely on something that only the writer knows: an earlier draft, a review comment, the writer's own reasoning, or a statement that appears only in a cited source. State the condition or the fact directly instead.
+
+Raising a point on the page and then qualifying it (〜できます。ただし、〜) is fine, and so is a caution about a mistake that the reader can make. If the point comes from a source, say what the source states and cite it before responding to it.
+
+| Avoid | Write |
+|---|---|
+| 許可リストを使う場合は、通常のデータに必要かどうかだけでなく、許可しても安全かどうかも基準にしてクラスを選びます。 (the page never said that need is the criterion) | 許可リストを使う場合は、許可するクラスだけでノードとトランポリンがそろわないようにします。 |
+
+Left to review. Ask of every だけでなく, ではなく, とは限りません, and わけではありません: where on the page is the view that this answers?
+
 ### Present a measure as a need or a possibility
 
 A Mitigation section describes measures; it doesn't say that the reader applies them. Write a measure with 〜する必要があります, 〜できます, or 〜すれば、〜を防げます, not as an action that is done (補います, 切り離します). How a measure works (フィルタがクラスを拒否します) and what a test observed aren't affected.
