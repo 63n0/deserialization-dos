@@ -36,19 +36,19 @@ The graph normally has no cycle, because on a cycle a `StackOverflowError` can o
 
 ## Mitigation
 
-On Java, set a limit on the heap size, and isolate the deserialization in a separate process. [Mitigation of Pufferfish](../README.md#mitigation) describes these measures. The classes of the application can also avoid child-recursive methods. The other measures depend on the serializer, except for [limiting the rate of requests](../README.md#measures-shared-with-serialdos).
+[Not deserializing untrusted data](../README.md#measures-shared-with-serialdos) prevents Pufferfish whatever the runtime and the serializer. Where untrusted data must be deserialized, set a limit on the heap size, and isolate the deserialization in a separate process. The classes of the application can also avoid child-recursive methods. The other measures depend on the serializer, except for [limiting the rate of requests](../README.md#measures-shared-with-serialdos).
 
 ### Limiting the memory use
 
-The `-Xmx` option sets the limit on the heap size (see [Memory allocation](../../../runtimes/java/README.md#memory-allocation)). When the string conversion needs more memory than the heap has left, the JVM throws `java.lang.OutOfMemoryError` [[3]](#references). When the heap runs out, the error by itself doesn't end the JVM, unless the `-XX:+ExitOnOutOfMemoryError` option is set. Even with a large heap, the error occurs once the string needs an array longer than the limit of about $2^{31}$ elements.
+A limit on the heap size, set with the `-Xmx` option, reduces the effect on other processes when the deserialization runs out of heap (see [Memory allocation](../../../runtimes/java/README.md#memory-allocation)). When the string conversion needs more memory than the heap has left, the JVM throws `java.lang.OutOfMemoryError` [[3]](#references). When the heap runs out, the error by itself doesn't end the JVM, unless the `-XX:+ExitOnOutOfMemoryError` option is set. Even with a large heap, the error occurs once the string needs an array longer than the limit of about $2^{31}$ elements.
 
 The `OutOfMemoryError` can also occur on threads other than the one that deserializes, because all threads of the JVM share one heap (see [Memory allocation](../../../runtimes/java/README.md#memory-allocation)). To protect the other threads, isolate the deserialization in a separate process.
 
 ### Isolating the deserialization in a separate process
 
-Start a dedicated JVM for the deserialization, and set the `-Xmx` option and a timeout for it. An `OutOfMemoryError` in the dedicated JVM doesn't affect the main JVM of the application. [SerialDOS on Java](../../serialdos/java/README.md#limiting-the-time) describes how to set the timeout.
+Start a dedicated JVM for the deserialization with the `-Xmx` option, and end its process when a timeout expires. The main JVM of the application deserializes only the data that the dedicated JVM finished deserializing within the limits (see [Mitigation of Pufferfish](../README.md#isolating-the-deserialization-in-a-separate-process)). An `OutOfMemoryError` in the dedicated JVM doesn't affect the main JVM of the application. [SerialDOS on Java](../../serialdos/java/README.md#limiting-the-time) describes how to set the timeout.
 
-A timeout inside the JVM doesn't prevent Pufferfish, because the heap can run out before the timeout. Interrupting the thread at the timeout doesn't stop the string conversion, and on Java 20 and later, `Thread.stop()` doesn't work either (see [Stopping a computation](../../../runtimes/java/README.md#stopping-a-computation)).
+A timeout inside the JVM that deserializes doesn't prevent Pufferfish, because the heap can run out before the timeout. Interrupting the thread at the timeout doesn't stop the string conversion, and on Java 20 and later, `Thread.stop()` doesn't work either (see [Stopping a computation](../../../runtimes/java/README.md#stopping-a-computation)).
 
 ### Avoiding child-recursive methods
 
@@ -59,9 +59,6 @@ An application can't change the `toString()` of the standard collections. `Abstr
 ### Serializer-specific measures
 
 The following measures depend on the serializer, so the page of each serializer describes them.
-
-**[Not deserializing untrusted data](../README.md#measures-shared-with-serialdos)**\
-[`jdk`](jdk.md#not-deserializing-untrusted-data)
 
 **[Restricting the classes](../README.md#measures-shared-with-serialdos)**\
 Use the feature of the serializer that validates types (see [`jdk`](jdk.md#restricting-the-classes)).

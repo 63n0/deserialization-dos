@@ -22,9 +22,9 @@ The [requirements](../README.md#requirements) are met as follows:
 
 ### Trampolines
 
-There are two kinds of trampolines. The one that uses `BadAttributeValueExpException` works on Java 8 and 11, but not on Java 17 and later. The ones that use `equals()` also work on Java 17 and later.
+This page covers two kinds of trampolines. The one that uses `BadAttributeValueExpException` works on Java 8 and 11, but not on Java 17 and later. The ones that use `equals()` also work on Java 17 and later.
 
-A trampoline that uses `equals()` combines two classes: one that compares two objects while it's deserialized, and one that calls the `toString()` of the root object of the graph during the comparison.
+A trampoline that uses `equals()` combines two classes: one that compares two objects while it's deserialized, and one that calls the `toString()` of the root object of the graph during the comparison. For example, when a `JComponent` compares an `XString` with the root object, the `equals()` of the `XString` calls the `toString()` of the root object.
 
 Some of the classes also call the `hashCode()` of the root object before its `toString()`. If that `hashCode()` visits every path, CPU time is consumed for a long time before the heap runs out (see [the trampoline requirement of Pufferfish](../README.md#trampoline)). So combine a trampoline that calls `hashCode()` with a node whose `hashCode()` doesn't visit its elements or fields.
 
@@ -33,14 +33,14 @@ Each of the following classes compares two objects that the attacker chooses. Wh
 - **`JComponent`** (through its subclass `JPanel`)\
   The keys of two client properties of a `JPanel` are the two objects. The `ArrayTable` that stores the properties compares the keys during deserialization, without calling their `hashCode()` [[4]](#references).
 - **`HashMap`, `Hashtable`, `ConcurrentHashMap`**\
-  The keys of an outer map are two inner maps that have the same hash code. When the outer map is deserialized, it compares the two inner maps, which compares the two objects.
+  The keys of an outer map are two inner maps that have the same hash code. When the outer map is deserialized, it compares the two inner maps, and this comparison in turn compares the two objects.
 
 The two inner maps have the same two keys: different strings with the same hash code, such as `"yy"` and `"zZ"`. The first inner map assigns object A to `"yy"` and object B to `"zZ"`, and the second assigns B to `"yy"` and A to `"zZ"`. So the hash codes of the inner maps are equal, and comparing them compares A with B. To compute the hash codes of the inner maps, the `hashCode()` of both objects is called first.
 
 Each of the following classes calls the `toString()` of the root object during the comparison. The two objects to choose depend on the class.
 
 - **`XString`, `XStringForFSB`** (`java.xml`)\
-  The two objects are the root object and an `XString`. The `equals()` of the `XString` calls the `toString()` of the root object, and doesn't call its `hashCode()` [[3]](#references).
+  The two objects are the root object and an `XString`. The `equals()` of the `XString` calls the `toString()` of the root object, but not the `hashCode()` of the root object [[3]](#references).
 - **`UIDefaults$TextAndMnemonicHashMap`**\
   The two objects are an instance of this class with one entry, and a map whose only key is the root object [[7]](#references).
 
@@ -118,7 +118,18 @@ The trampoline that uses `BadAttributeValueExpException` works on Java 8 and 11.
 
 ## Mitigation
 
-With `jdk`, not deserializing untrusted data is the most reliable measure. Where untrusted data must be deserialized, isolate the deserialization in a separate process and limit the memory use. Also use an allowlist of classes and limits on the size of the graph.
+This section details the measures that concern the serializer `jdk`.
+
+The most reliable measure is [not deserializing untrusted data](#not-deserializing-untrusted-data). The following table shows how the other measures apply to `jdk`:
+
+| Measure of the technique | Where it applies | With `jdk` |
+|---|---|---|
+| Limiting the memory use | runtime | set a limit with `-Xmx`, which reduces the effect on other processes |
+| Isolating the deserialization in a separate process | runtime | keeps the heap of the application from running out |
+| Restricting the classes | serializer | reject every node class or every trampoline class |
+| Limiting the size of the graph | serializer | limit the depth and the number of references; needs to be combined with other measures |
+| Rejecting shared references | serializer | not available |
+| Avoiding child-recursive methods | application classes | works only for the application's own classes |
 
 ### Not deserializing untrusted data
 
@@ -130,36 +141,36 @@ Set a limit on the heap size with the `-Xmx` option (see [Limiting the memory us
 
 ### Isolating the deserialization in a separate process
 
-Start a dedicated JVM for the deserialization, and set the `-Xmx` option and a timeout for it (see [Isolating the deserialization in a separate process](README.md#isolating-the-deserialization-in-a-separate-process)). This is effective on any version of Java, regardless of which classes can be deserialized.
+Start a dedicated JVM for the deserialization with the `-Xmx` option, and end its process when a timeout expires (see [Isolating the deserialization in a separate process](README.md#isolating-the-deserialization-in-a-separate-process)). This is effective on any version of Java, regardless of which classes can be deserialized.
 
 ### Restricting the classes
 
 Set an allowlist of classes with [`ObjectInputFilter`](../../../runtimes/java/jdk.md#type-validation). Pufferfish doesn't work if the allowlist leaves out every class that serves as a node, or every class that forms a trampoline.
 
-A class serves as a node if its `toString()` concatenates the converted values of its elements or fields. Most collections of `java.util` do. Either of the following forms a trampoline:
+A class serves as a node if its elements or fields can refer to other nodes, and its `toString()` converts them to strings and concatenates the results. Most collections of `java.util` meet both conditions. Either of the following forms a trampoline covered on this page:
 
 - `BadAttributeValueExpException` (Java 8 and 11; Java 12 to 16 weren't tested)
 - A class that compares two objects, combined with a class that calls the `toString()` of the root object during the comparison (see [Trampolines](#trampolines))
+
+The second trampoline doesn't work if every class that compares objects is rejected, or every class that calls `toString()` during the comparison.
 
 Rejecting only some classes, such as `XString`, doesn't prevent Pufferfish. The attacker may be able to combine other classes of the application or its libraries to call `toString()`.
 
 ### Limiting the size of the graph
 
-Limit the depth of the graph with `maxdepth` of the filter, and the number of internal references (objects and back-references) with `maxrefs` (see [Complexity limits](../../../runtimes/java/jdk.md#complexity-limits)). In the measurements with a heap limit of 512 MiB, a graph of width 2 completed at depth 24 and ran out of heap at depth 26. Set `maxdepth` to the depth that legitimate data needs. The depth that the filter counts also includes the objects of the trampoline. So the deepest graph that the filter accepts is a few levels shallower than `maxdepth`. If legitimate data needs a `maxdepth` that admits a graph of depth 25 or more, `maxdepth` alone may not protect a heap of 512 MiB, even from a graph of width 2. A wider graph exhausts the heap at a smaller depth but needs more references, so also set `maxrefs`.
+Limit the depth of the graph with `maxdepth` of the filter, and the number of internal references (objects and back-references) with `maxrefs` (see [Complexity limits](../../../runtimes/java/jdk.md#complexity-limits)). In the measurements with a heap limit of 512 MiB, a graph of width 2 completed at depth 24 and ran out of heap at depth 26. Set `maxdepth` to the depth that legitimate data needs. The depth that the filter counts also includes the objects of the trampoline. So the deepest graph that the filter accepts is a few levels shallower than `maxdepth`. If legitimate data needs a `maxdepth` that admits graphs of width 2 deeper than 24, `maxdepth` alone may not protect a heap of 512 MiB. A wider graph exhausts the heap at a smaller depth but needs more references, so also set `maxrefs`.
 
-`maxbytes` isn't effective against Pufferfish. A payload of about 4 KB exhausts a heap of 512 MiB, so a limit that accepts most legitimate data also accepts the payload.
+Even with `maxdepth` and `maxrefs`, a payload can exhaust the heap, because with [a cycle](README.md#building-the-graph) added, a smaller graph is enough. So also isolate the deserialization in a separate process.
 
-### Limiting the time
-
-A timeout inside the JVM isn't effective against Pufferfish. Interrupting the thread doesn't stop the string conversion, so the conversion keeps consuming memory. On Java 20 and later, `Thread.stop()` can't stop the thread either (see [SerialDOS on Java](../../serialdos/java/README.md#limiting-the-time)).
+`maxbytes`, which limits the number of bytes in the stream, doesn't prevent Pufferfish. A payload of about 4 KB exhausts a heap of 512 MiB, so a limit that accepts most legitimate data also accepts the payload.
 
 ### Measures that jdk doesn't offer
 
 [Rejecting shared references](../README.md#measures-shared-with-serialdos) isn't possible with `jdk` (see also [SerialDOS on Java with jdk](../../serialdos/java/jdk.md#measures-that-jdk-doesnt-offer)). `ObjectInputStream` always restores shared references. A filter is also called for back-references, but it can't tell whether a back-reference points to an object or to a class descriptor. Legitimate data also contains back-references to class descriptors, so a filter that rejects every back-reference would reject legitimate data too.
 
-### Measures that depend on the runtime
+### Avoiding child-recursive methods
 
-[Avoiding child-recursive methods](README.md#avoiding-child-recursive-methods) in the classes of the application works with every serializer, so [Pufferfish on Java](README.md#mitigation) describes it.
+This measure applies to the classes of the application and works with every serializer. See [Avoiding child-recursive methods](README.md#avoiding-child-recursive-methods) in Pufferfish on Java.
 
 ## References
 
