@@ -16,7 +16,10 @@
       },
       "no-exclamation-question-mark": true,
       "sentence-length": {
-        "max": 100
+        "max": 100,
+        "skipPatterns": [
+          "/[ -~]+/g"
+        ]
       },
       "no-mix-dearu-desumasu": {
         "preferInHeader": "",
@@ -45,6 +48,9 @@
     },
     "banned-words": {
       "words": [
+        {"pattern": "ヒープ(?:が|の|は|を)不足|不足(?:する|した)ヒープ|ヒープを[^。、]{0,4}不足", "message": "ヒープには「枯渇する」と書いてください (スタイルガイドの Write plainly を参照)。", "paths": ["docs/techniques/pufferfish/java/"]},
+        {"pattern": "書(?:く|いて|き(?!出|換|込))", "message": "シリアライザやメソッドの動作は「書き出す」「出力する」と書いてください (スタイルガイドの Write plainly を参照)。", "paths": ["docs/techniques/pufferfish/java/"]},
+        {"pattern": "(?:^|[、。はがで])要素(?=[はがをのに])", "message": "「要素」だけでは、何の要素か分かりません。「各要素」「コレクションの要素」のように書いてください (スタイルガイドの Write plainly を参照)。", "paths": ["docs/techniques/pufferfish/java/"]},
         {"pattern": "満杯|空きヒープ|(?:メモリ|ヒープ|結果|グラフ)[^。、]{0,8}埋(?:め|ま)", "message": "「ヒープの容量の上限に達する」のように、何が何に達するかを書いてください (スタイルガイドの Write plainly を参照)。", "paths": ["docs/techniques/pufferfish/"]},
         {"pattern": "拒(?:む|み|ま|め|ん)", "message": "「拒否する」と書いてください (スタイルガイドの Write plainly を参照)。", "paths": ["docs/techniques/pufferfish/"]},
         {"pattern": "運(?:ぶ|び|ん)", "message": "「含む」「送信する」のように、何をするかを書いてください (スタイルガイドの Write plainly を参照)。", "paths": ["docs/techniques/pufferfish/"]},
@@ -164,7 +170,7 @@
           "message": "評価を含む言い方なので、何に影響しないのかを書いてください (スタイルガイドの Neutral wording を参照)。"
         },
         {
-          "pattern": "それ(?!ぞれ)|その(?!まま|後)|このため",
+          "pattern": "それ(?!ぞれ)|その(?!まま|後|ため)",
           "message": "指示語で前の文の内容を受けず、指すものの名詞を繰り返してください。「そのまま」「その後」は使えます (スタイルガイドの Japanese writing を参照)。",
           "paths": [
             "docs/techniques/turtles/",
@@ -297,7 +303,7 @@
         },
         {
           "pattern": "からです",
-          "message": "理由を述べる文は「ためです」で結んでください (スタイルガイドの Japanese writing を参照)。",
+          "message": "理由は「〜ため、〜です」のように結論より前に書いてください (スタイルガイドの Japanese writing を参照)。",
           "paths": [
             "docs/techniques/pufferfish/"
           ]
@@ -444,7 +450,6 @@
     "ja-hiragana-keishikimeishi": true,
     "ja-hiragana-hojodoushi": true,
     "no-desumasu-in-table": true,
-    "no-taigendome": true,
     "katakana-orthography": {
       "allow": [
         "ラッパー"
@@ -488,6 +493,21 @@
         "trampoline",
         "cycle",
         "marker"
+      ]
+    },
+    "no-taigendome": {
+      "labeledItemPaths": [
+        "docs/techniques/pufferfish/java/"
+      ]
+    },
+    "code-qualifier": {
+      "paths": [
+        "docs/techniques/pufferfish/java/"
+      ]
+    },
+    "reason-sentence": {
+      "paths": [
+        "docs/techniques/pufferfish/java/"
       ]
     },
     "code-span-boundary": {
