@@ -48,9 +48,9 @@
     },
     "banned-words": {
       "words": [
-        {"pattern": "ヒープ(?:が|の|は|を)不足|不足(?:する|した)ヒープ|ヒープを[^。、]{0,4}不足", "message": "ヒープには「枯渇する」と書いてください (スタイルガイドの Write plainly を参照)。", "paths": ["docs/techniques/pufferfish/java/"]},
-        {"pattern": "書(?:く|いて|き(?!出|換|込))", "message": "シリアライザやメソッドの動作は「書き出す」「出力する」と書いてください (スタイルガイドの Write plainly を参照)。", "paths": ["docs/techniques/pufferfish/java/"]},
-        {"pattern": "(?:^|[、。はがで])要素(?=[はがをのに])", "message": "「要素」だけでは、何の要素か分かりません。「各要素」「コレクションの要素」のように書いてください (スタイルガイドの Write plainly を参照)。", "paths": ["docs/techniques/pufferfish/java/"]},
+        {"pattern": "ヒープ(?:が|の|は|を)不足|不足(?:する|した)ヒープ|ヒープを[^。、]{0,4}不足", "message": "ヒープには「枯渇する」と書いてください (スタイルガイドの Write plainly を参照)。", "paths": ["docs/techniques/pufferfish/"]},
+        {"pattern": "書(?:く|いて|き(?!出|換|込))", "message": "シリアライザやメソッドの動作は「書き出す」「出力する」と書いてください (スタイルガイドの Write plainly を参照)。", "paths": ["docs/techniques/pufferfish/"]},
+        {"pattern": "(?:^|[、。はがで])要素(?=[はがをのに])", "message": "「要素」だけでは、何の要素か分かりません。「各要素」「コレクションの要素」のように書いてください (スタイルガイドの Write plainly を参照)。", "paths": ["docs/techniques/pufferfish/"]},
         {"pattern": "満杯|空きヒープ|(?:メモリ|ヒープ|結果|グラフ)[^。、]{0,8}埋(?:め|ま)", "message": "「ヒープの容量の上限に達する」のように、何が何に達するかを書いてください (スタイルガイドの Write plainly を参照)。", "paths": ["docs/techniques/pufferfish/"]},
         {"pattern": "拒(?:む|み|ま|め|ん)", "message": "「拒否する」と書いてください (スタイルガイドの Write plainly を参照)。", "paths": ["docs/techniques/pufferfish/"]},
         {"pattern": "運(?:ぶ|び|ん)", "message": "「含む」「送信する」のように、何をするかを書いてください (スタイルガイドの Write plainly を参照)。", "paths": ["docs/techniques/pufferfish/"]},
@@ -417,7 +417,7 @@
           "message": "処理系やシリアライザを決めた説明では、例外を一般語に言い換えず、SecurityException のように名前で書いてください (スタイルガイドの Japanese writing を参照)。",
           "paths": [
             "docs/techniques/turtles/java/",
-            "docs/techniques/pufferfish/java/"
+            "docs/techniques/pufferfish/"
           ]
         },
         {
@@ -497,17 +497,17 @@
     },
     "no-taigendome": {
       "labeledItemPaths": [
-        "docs/techniques/pufferfish/java/"
+        "docs/techniques/pufferfish/"
       ]
     },
     "code-qualifier": {
       "paths": [
-        "docs/techniques/pufferfish/java/"
+        "docs/techniques/pufferfish/"
       ]
     },
     "reason-sentence": {
       "paths": [
-        "docs/techniques/pufferfish/java/"
+        "docs/techniques/pufferfish/"
       ]
     },
     "code-span-boundary": {
