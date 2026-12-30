@@ -64,9 +64,11 @@ With a worker process that only deserializes, a graph that exhausts the heap doe
 
 ### Avoiding child-recursive methods
 
-A class of the application can't serve as a node if its `toString()` method doesn't recursively convert the objects that it refers to. The classes to check are those whose objects can refer to several objects of the same class, directly or through other classes. For example, if a `Person` class refers to other `Person` objects in the fields `father` and `mother`, and its `toString()` method converts both, the class can serve as a node. In this case, leave the two fields out of the conversion, or print only an identifier of each object, such as its name.
+This measure keeps the classes of the application from serving as nodes. It works only if the other classes that can serve as nodes, such as the standard collections, are excluded from deserialization too. The `toString()` methods of the standard collections convert each element recursively [[2]](#references) [[5]](#references), so the attacker can build the graph from the collections alone.
 
-This measure is effective if the classes that the application can't change, such as the standard collections, can be excluded from deserialization. The `toString()` methods of the standard collections convert each element recursively, and an application can't change them [[2]](#references) [[5]](#references). Where the standard collections can be deserialized, the attacker can build the graph from them alone, so this measure doesn't work. Use another measure instead, such as [isolating the deserialization in a separate process](#isolating-the-deserialization-in-a-separate-process).
+If the standard collections can't be excluded, [exclude the classes that form trampolines](#serializer-specific-measures) or [isolate the deserialization in a separate process](#isolating-the-deserialization-in-a-separate-process) instead.
+
+If they can, keep the `toString()` methods of the application's classes from recursively converting the objects that they refer to. The classes to check are those whose objects can refer to several objects of the same class, directly or through other classes. For example, if the `toString()` method of a `Person` class converts the fields `father` and `mother`, which refer to other `Person` objects, leave the two fields out of the conversion.
 
 ### Serializer-specific measures
 
