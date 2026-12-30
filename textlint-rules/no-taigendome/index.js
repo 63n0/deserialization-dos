@@ -1,7 +1,9 @@
 // Reports sentences of the body text that end with a noun (体言止め). Headings, list items and
 // table cells are not checked. Citations such as [[1]](#参考文献) are ignored, and inline code
-// counts as a noun. A parenthetical at the end of a sentence, such as a cross-reference, is skipped.
+// counts as a noun. Under options.labeledItemPaths, the explanation of a list item that leads with
+// a bold label and a line break is checked too, including its last sentence without 。. A parenthetical at the end of a sentence, such as a cross-reference, is skipped.
 "use strict";
+const path = require("path");
 const { tokenize } = require("kuromojin");
 
 const CITATION = /^\[\d+\]$/;
@@ -19,13 +21,21 @@ function inside(node, types) {
   return false;
 }
 
-module.exports = function (context) {
-  const { Syntax, RuleError, report } = context;
+module.exports = function (context, options = {}) {
+  const { Syntax, RuleError, report, getFilePath } = context;
+  const file = path.relative(process.cwd(), getFilePath() || "").replace(/\\/g, "/");
+  const checkItems = (options.labeledItemPaths ?? []).some((p) => file.startsWith(p));
+  const isLabeled = (node) =>
+    node.parent.type === Syntax.ListItem && node.children[0]?.type === Syntax.Strong &&
+    node.children.some((c) => c.type === Syntax.Break);
   return {
     async [Syntax.Paragraph](node) {
-      if (inside(node, [Syntax.ListItem, Syntax.Table, Syntax.TableCell, Syntax.Header])) return;
-      const text = textOf(node);
-      const sentences = text.split("。").slice(0, -1);
+      const labeled = checkItems && isLabeled(node);
+      if (!labeled && inside(node, [Syntax.ListItem, Syntax.Table, Syntax.TableCell, Syntax.Header])) return;
+      const start = labeled ? node.children.findIndex((c) => c.type === Syntax.Break) + 1 : 0;
+      const text = node.children.slice(start).map(textOf).join("");
+      const parts = text.split("。");
+      const sentences = labeled ? parts.filter((s) => s.trim()) : parts.slice(0, -1);
       for (const sentence of sentences) {
         let body = sentence.trim();
         // Drop a trailing parenthetical, such as a cross-reference, and closing brackets.

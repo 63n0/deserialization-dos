@@ -1,7 +1,7 @@
 ---
 title: Java
 weight: 10
-source-commit: 44cfb1e5117a
+source-commit: 5b6bd05
 ---
 
 このページは、逆直列化の手法が依存する Java の処理系と標準ライブラリの知識をまとめます。シリアライザは、[シリアライザ](#シリアライザ)に挙げた個別のページで説明します。パッケージを書いていないクラスは、`java.lang`、`java.util`、`java.util.concurrent` のいずれかのクラスです。
@@ -10,7 +10,7 @@ source-commit: 44cfb1e5117a
 
 Java のオブジェクトグラフは、ノードを共有でき、循環も含められます。全てのオブジェクトはヒープ上にあって参照を通してたどられ、同じオブジェクトを任意の数の参照が指せるからです。2つの参照が同じオブジェクトを指すかどうかは、同一性 (`==`) で分かります。
 
-ノードを共有するグラフは、全ての参照を別々にたどって得られる木より小さくなり得ます。例えば、どのノードも次の段の同じ2つのノードを参照する $n$ 段の積み重ねを考えます。ノードは $2n$ 個しかありませんが、先頭からの経路は $2^n$ 本あります。
+ノードを共有するグラフは、全ての参照を別々にたどって得られる木より小さくなり得ます。例えば、どのノードも次の段の同じ2つのノードを参照する $d$ 段の積み重ねを考えます。ノードは $2d$ 個しかありませんが、先頭からの経路は $2^d$ 本あります。
 
 内容に対する再帰で定義される操作は、共有されたノードを経路の数だけたどります。ハッシュ値、等価性、文字列変換がその例です。これらの操作は、たどったオブジェクトを同一性で記録しない限り、参照をたどるたびに同じノードを再び訪れます。
 
@@ -58,19 +58,21 @@ OpenJDK の JVM である HotSpot では、次の2種類の配列の割り当て
 
 **VM の上限を超える長さ** (`Integer.MAX_VALUE` など) の割り当ては、ヒープの大きさに関わらず失敗します。このときの `OutOfMemoryError` は Requested array size exceeds VM limit です。上限は `Integer.MAX_VALUE` の数要素手前です。
 
-次の表のオプションは、ヒープの大きさを決めるか、`OutOfMemoryError` が起きたときの動作を変えます[[18]](#参考文献)。後者は、上の2つの場合も含め、全ての `OutOfMemoryError` に働きます。例えば `-XX:+ExitOnOutOfMemoryError` を指定すると、ヒープより大きい配列1つでプロセスが終了します。
+メモリ割り当てに関連するオプションは次のとおりです[[18]](#参考文献)。
 
 | オプション | 効果 |
 |---|---|
 | `-Xmx`、`-XX:MaxRAMPercentage` | ヒープの最大サイズを、バイト数又は使えるメモリに対する割合で指定する |
 | `-XX:+ExitOnOutOfMemoryError` | 最初の `OutOfMemoryError` で JVM を終了する |
 | `-XX:+CrashOnOutOfMemoryError` | 最初の `OutOfMemoryError` で JVM を異常終了させ、クラッシュログを書く |
-| `-XX:+HeapDumpOnOutOfMemoryError`、`-XX:HeapDumpPath` | `OutOfMemoryError` が起きたときに、指定したパスへヒープダンプを書く |
-| `-XX:OnOutOfMemoryError` | `OutOfMemoryError` が起きたときに、指定したコマンドを実行する |
+| `-XX:+HeapDumpOnOutOfMemoryError`、`-XX:HeapDumpPath` | 最初の `OutOfMemoryError` が起きたときに、指定したパスへヒープダンプを書く |
+| `-XX:OnOutOfMemoryError` | 最初の `OutOfMemoryError` が起きたときに、指定したコマンドを実行する |
+
+HotSpot で `OutOfMemoryError` が起きたときの動作を変えるオプションは、`Java heap space` や `Requested array size exceeds VM limit` のように JVM が発生させたエラーを対象とします。ライブラリやアプリケーションのコードが `throw` で投げたエラーは対象としません[[20]](#参考文献)。OpenJ9 の `-XX:+ExitOnOutOfMemoryError` は、0.20.0 より前のバージョンでは `throw` で投げたエラーも対象としましたが、0.20.0 以降は VM が発生させたエラーだけを対象とします[[21]](#参考文献)。
 
 ## 再帰とスタックの深さ
 
-単純な再帰は、スタックが尽きると `java.lang.StackOverflowError` で終わります。各スレッドは固定の大きさのスタックを持ちます。大きさは `-Xss`、又は `Thread` のコンストラクタに渡した値で決まります。再帰は1段当たり1つ以上のフレームを使います。`OutOfMemoryError` と同じく、`StackOverflowError` も捕捉でき、スレッドは動き続けられます。
+単純な再帰は、スタックが枯渇すると `java.lang.StackOverflowError` で終わります。各スレッドは固定の大きさのスタックを持ちます。大きさは `-Xss`、又は `Thread` のコンストラクタに渡した値で決まります。再帰は1段当たり1つ以上のフレームを使います。`OutOfMemoryError` と同じく、`StackOverflowError` も捕捉でき、スレッドは動き続けられます。
 
 再帰の深さの上限は、スタックの大きさとフレームの大きさで決まります。フレームの大きさは、インタプリタ実行とコンパイル済みのコードとで異なります。Java 21 と 25 の既定の設定で、入れ子になった `ArrayList` の `hashCode()` を試したところ、3,000 段は完了し、10,000 段ではあふれました。`-Xss256k` では 1,000 段であふれました。
 
@@ -125,3 +127,5 @@ Java には、スレッドを外から安全に止める方法がありません
 17. *Understand the OutOfMemoryError Exception* (Java SE Troubleshooting Guide): <https://docs.oracle.com/en/java/javase/21/troubleshoot/troubleshooting-memory-leaks.html>
 18. *The java Command* (Java SE Tool Reference): <https://docs.oracle.com/en/java/javase/21/docs/specs/man/java.html>
 19. JDK-8289610, *Degrade Thread.stop*: <https://bugs.openjdk.org/browse/JDK-8289610>
+20. JDK-8257790, *ExitOnOutOfMemoryError doesn't cover OOMEs from Java libraries*: <https://bugs.openjdk.org/browse/JDK-8257790>
+21. *What's new in version 0.20.0* (Eclipse OpenJ9): <https://github.com/eclipse-openj9/openj9-docs/blob/master/docs/version0.20.md>

@@ -8,6 +8,7 @@
 // - ika:           以下 that isn't followed by の図, の表, のとおり, or の各, or used for a number
 // - double-cond:   a sentence with both たら and れば (a condition inside a condition)
 // - short-comma:   a comma after は, が, or も followed by a predicate of up to six characters
+// - many-commas:   three or more commas in a sentence
 // - bai:           倍 after something other than a number (再帰の深さ倍)
 // - teido:         程度 after something other than a number or a unit (増幅の程度)
 // - root:          ルートノード, or ルート not followed by オブジェクト
@@ -17,6 +18,8 @@
 // - section-intro: など or 例えば in the opening paragraphs of a section that has subsections
 //                  (an example that belongs in a subsection)
 // - repeated-noun: the same standalone noun twice within 12 characters of a sentence (要素を追加するときに要素の)
+// - two-contrasts: a paragraph with two しかし
+// - list-label:    a list item whose bold label is followed by a colon and the explanation on the same line
 //
 // Options: { "paths": ["<path prefix>", ...] } limits the rule to files under those prefixes.
 "use strict";
@@ -121,9 +124,21 @@ module.exports = function (context, options = {}) {
           "本文で dsdos に触れるときは、毎回 tools/ の README へのリンクにしてください (スタイルガイドの Japanese writing を参照)。"));
       }
     },
+    [Syntax.ListItem](node) {
+      if (!on("list-label")) return;
+      const first = context.getSource(node).split("\n")[0];
+      if (/^\s*[-*]\s+\*\*.+?\*\*[^。：:]*[：:]\s*\S/.test(first)) {
+        report(node, new RuleError(
+          `リスト項目のラベルと説明は行を分けてください (スタイルガイドの Break the line before a list item's explanation を参照): "${excerpt(first)}"`));
+      }
+    },
     async [Syntax.Paragraph](node) {
       if (inside(node, [Syntax.Table, Syntax.TableCell, Syntax.Header])) return;
       const text = textOf(node);
+      if (on("two-contrasts") && (text.match(/しかし/g) || []).length >= 2) {
+        report(node, new RuleError(
+          "1つの段落で「しかし」を2回使っています。段落を分けるか、論の順序を変えてください (スタイルガイドの Test every sentence with a conjunction を参照)。"));
+      }
       const sentences = text.split(/(?<=。)/);
       for (const sentence of sentences) {
         if (on("topic-wa") && !/一方|が、/.test(sentence) && (await topicCount(sentence)) >= 2) {
@@ -175,6 +190,10 @@ module.exports = function (context, options = {}) {
             report(node, new RuleError(
               `"${noun}": 1文の中で同じ名詞を繰り返さず、「追加する要素のハッシュ値」のように修飾でまとめてください (スタイルガイドの Japanese writing を参照): "${excerpt(sentence)}"`));
           }
+        }
+        if (on("many-commas") && (sentence.match(/、/g) || []).length >= 3) {
+          report(node, new RuleError(
+            `読点が1文に3つ以上あります。係る先が近い語の後の読点を省くか、文を分けてください。並列の区切りならこのままで構いません (スタイルガイドの Japanese writing を参照): "${excerpt(sentence)}"`));
         }
         if (on("short-comma")) {
           for (const m of sentence.matchAll(SHORT_COMMA)) {

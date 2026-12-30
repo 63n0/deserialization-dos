@@ -110,7 +110,8 @@
         "node",
         "trampoline",
         "cycle",
-        "marker"
+        "marker",
+        "leaf"
       ]
     },
     "code-span-boundary": {

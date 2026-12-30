@@ -61,7 +61,7 @@ The parameters of dsdos are described in [dsdos for Java](../../../../tools/java
 
 ## Impact
 
-Deserializing the payload occupies a thread, and that thread uses a full CPU core. The CPU time grows as $w^n$ for width $w$ and depth $n$, while the payload grows only linearly with the depth. In the [observed results](#observed-results), the peak resident memory of the deserializing process stayed between 39 and 45 MiB at every depth, because the hash code computation holds no memory after it returns. With width 2, each level doubles the time: depth 30 took 46 seconds, and depth 100, a payload of 5,643 bytes, didn't finish within 120 seconds.
+Deserializing the payload occupies a thread, and that thread uses a full CPU core. The CPU time grows as $w^d$ for width $w$ and depth $d$, while the payload grows only linearly with the depth. In the [observed results](#observed-results), the peak resident memory of the deserializing process stayed between 39 and 45 MiB at every depth, because the hash code computation holds no memory after it returns. With width 2, each level doubles the time: depth 30 took 46 seconds, and depth 100, a payload of 5,643 bytes, didn't finish within 120 seconds.
 
 ### Observed results
 
@@ -153,7 +153,7 @@ Rejecting these array classes doesn't stop the payload. Without `java.util.Map$E
 
 JDK Enhancement Proposal (JEP) 290 lets a filter limit the nesting depth (`maxdepth`), the number of references (`maxrefs`), and the size of the stream (`maxbytes`) (see [Complexity limits](../../../runtimes/java/jdk.md#complexity-limits)). Against SerialDOS, `maxdepth` and `maxrefs` bound the work only together, and only when they are lower than ordinary data needs.
 
-To the filter, a payload of depth $n$ is nested $n + 1$ levels deep. A cycle adds one level, and `Vector` nodes double the depth because `Vector` writes its element array as an object. For width 2, the filter counts five references per level (see [Observed results](#observed-results)).
+To the filter, a payload of depth $d$ is nested $d + 1$ levels deep. A cycle adds one level, and `Vector` nodes double the depth because `Vector` writes its element array as an object. For width 2, the filter counts five references per level (see [Observed results](#observed-results)).
 
 Each limit alone leaves the work unbounded, as these measurements show:
 

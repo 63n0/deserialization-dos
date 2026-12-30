@@ -7,7 +7,7 @@ This page collects the knowledge about the Java runtime and its standard library
 
 ## Object model
 
-Every Java object lives on the heap and is reached through references. Any number of references can point to the same object, so an object graph can share nodes and contain cycles; identity (`==`) determines whether two references point to the same object. A graph with shared nodes can be smaller than the tree of all its paths. A stack of $n$ levels in which every node refers to the same two nodes of the next level has $2n$ nodes, but $2^n$ distinct paths from the top.
+Every Java object lives on the heap and is reached through references. Any number of references can point to the same object, so an object graph can share nodes and contain cycles; identity (`==`) determines whether two references point to the same object. A graph with shared nodes can be smaller than the tree of all its paths. A stack of $d$ levels in which every node refers to the same two nodes of the next level has $2d$ nodes, but $2^d$ distinct paths from the top.
 
 Operations defined by recursion over an object's contents, such as hash codes, equality, and string conversion, follow references without regard to identity. Unless an implementation remembers what it has visited, it visits a shared node once per path that leads to it.
 
@@ -55,15 +55,17 @@ HotSpot, the JVM of OpenJDK, fails two kinds of array allocation immediately, wi
 
 **A length beyond the VM limit**, such as `Integer.MAX_VALUE`, fails with `OutOfMemoryError` ("Requested array size exceeds VM limit") whatever the size of the heap. The limit lies a few elements below `Integer.MAX_VALUE`.
 
-The options in the table below set the size of the heap or change what happens at an `OutOfMemoryError` [[18]](#references). The latter act on every `OutOfMemoryError`, including those of the two preceding cases: with `-XX:+ExitOnOutOfMemoryError`, a single array larger than the heap ends the process.
+The following options relate to memory allocation [[18]](#references).
 
 | Option | Effect |
 |---|---|
 | `-Xmx`, `-XX:MaxRAMPercentage` | Sets the maximum heap size, in bytes or as a share of the available memory |
 | `-XX:+ExitOnOutOfMemoryError` | Exits the JVM at the first `OutOfMemoryError` |
 | `-XX:+CrashOnOutOfMemoryError` | Aborts the JVM at the first `OutOfMemoryError` and writes a crash log |
-| `-XX:+HeapDumpOnOutOfMemoryError`, `-XX:HeapDumpPath` | Writes a heap dump at an `OutOfMemoryError`, to the given path |
-| `-XX:OnOutOfMemoryError` | Runs the given commands at an `OutOfMemoryError` |
+| `-XX:+HeapDumpOnOutOfMemoryError`, `-XX:HeapDumpPath` | Writes a heap dump at the first `OutOfMemoryError`, to the given path |
+| `-XX:OnOutOfMemoryError` | Runs the given commands at the first `OutOfMemoryError` |
+
+On HotSpot, the options that react to an `OutOfMemoryError` apply to errors that the JVM raises, such as `Java heap space` and `Requested array size exceeds VM limit`. They don't apply to errors that library or application code throws with a `throw` statement [[20]](#references). Before version 0.20.0 of OpenJ9, `-XX:+ExitOnOutOfMemoryError` also applied to errors that code throws. Since then, it applies only to errors that the VM raises [[21]](#references).
 
 ## Recursion and stack depth
 
@@ -122,3 +124,5 @@ The table below lists the Java serializers that this repository describes.
 17. *Understand the OutOfMemoryError Exception* (Java SE Troubleshooting Guide): <https://docs.oracle.com/en/java/javase/21/troubleshoot/troubleshooting-memory-leaks.html>
 18. *The java Command* (Java SE Tool Reference): <https://docs.oracle.com/en/java/javase/21/docs/specs/man/java.html>
 19. JDK-8289610, *Degrade Thread.stop*: <https://bugs.openjdk.org/browse/JDK-8289610>
+20. JDK-8257790, *ExitOnOutOfMemoryError doesn't cover OOMEs from Java libraries*: <https://bugs.openjdk.org/browse/JDK-8257790>
+21. *What's new in version 0.20.0* (Eclipse OpenJ9): <https://github.com/eclipse-openj9/openj9-docs/blob/master/docs/version0.20.md>

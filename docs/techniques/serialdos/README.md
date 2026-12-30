@@ -5,7 +5,7 @@ weight: 10
 
 ## Summary
 
-SerialDOS is a technique that makes a deserializer rebuild an object graph with shared references and then traverse every path of that graph with a recursive method, such as a hash code computation. The number of paths, and with it the CPU time, grows exponentially with the depth of the graph, while the graph itself grows only polynomially. Attacks whose method also accumulates memory along the paths are classified separately, as *Pufferfish* (see [Requirements](#requirements)). On Java, a payload of a few kilobytes keeps a thread busy for longer than any server waits.
+SerialDOS is a technique that makes a deserializer rebuild an object graph with shared references and then traverse every path of that graph with a recursive method, such as a hash code computation. The number of paths, and with it the CPU time, grows exponentially with the depth of the graph, while the graph itself grows only polynomially. Attacks whose method also accumulates memory along the paths are classified separately, as [Pufferfish](../pufferfish/README.md) (see [Requirements](#requirements)). On Java, a payload of a few kilobytes keeps a thread busy for longer than any server waits.
 
 Wouter Coekaerts published the technique for Java in 2015 [[1]](#references). Dietrich et al. analyzed it as a combination of general features and drew the distinction from Pufferfish [[2]](#references). This page follows their abstraction.
 
@@ -15,13 +15,13 @@ The cost comes from processing a graph that has few nodes but exponentially many
 
 ![Object graph of SerialDOS with width 2 and depth 3](graph.svg)
 
-Where the hash code of a collection is defined from the hash codes of its elements and computed by visiting them, hashing the root visits every path from the root to the last level. Every collection of a level contains every collection of the next level, so a graph of depth $n$ and width $w$ has $w^n$ paths to visit. The graph itself has only $n w$ collections and about $n w^2$ references. For width 2, the call tree of the root has $5 \cdot 2^{n-1} - 2$ invocations [[2]](#references), about $3 \cdot 10^{30}$ for depth 100.
+Where the hash code of a collection is defined from the hash codes of its elements and computed by visiting them, hashing the root visits every path from the root to the last level. Every collection of a level contains every collection of the next level, so a graph of depth $d$ and width $w$ has $w^d$ paths to visit. The graph itself has only $d w$ collections and about $d w^2$ references. For width 2, the call tree of the root has $5 \cdot 2^{d-1} - 2$ invocations [[2]](#references), about $3 \cdot 10^{30}$ for depth 100.
 
 A deserializer that triggers such a computation lets a small stream deny service. Rebuilding a hash-based collection puts each element into a hash table, which asks for the element's hash code. The serializer rebuilds shared references as they were, so every collection is written once and its later occurrences are back-references.
 
 Unlike [*Turtles all the way down*](../turtles/README.md) [[2]](#references), this technique needs no cycle. In a cyclic graph, such as a collection that contains itself, the recursion eventually reaches the limit of the stack, and on many runtimes it then ends with an error. The SerialDOS graph is acyclic, and the recursion goes no deeper than the graph, so the computation doesn't fail and keeps running.
 
-The width and the depth determine the load, and they trade against each other. The work grows as $w^n$ and the payload as $n w^2$. Width 2 gives the smallest payload for a given amount of work, which is why the original uses it. A larger width reaches the same number of paths with fewer levels: width 16 and depth 7 have as many paths as width 2 and depth 28. Limits on the depth alone don't bound the work (see [Mitigation](#mitigation)).
+The width and the depth determine the load, and they trade against each other. The work grows as $w^d$ and the payload as $d w^2$. Width 2 gives the smallest payload for a given amount of work, which is why the original uses it. A larger width reaches the same number of paths with fewer levels: width 16 and depth 7 have as many paths as width 2 and depth 28. Limits on the depth alone don't bound the work (see [Mitigation](#mitigation)).
 
 ### Amplification with a cycle
 
@@ -49,7 +49,7 @@ The graph itself must be acyclic, or the child-recursive method reaches the limi
 
 Invoking a child-recursive method on an object invokes it on the objects that the object refers to. Here the program also holds no more memory after the method returns than before. The method computes the hash code of a collection from the hash codes of its elements every time the hash code is requested, without caching and without a guard against repeated visits. Any class with such a hash code can serve as a node: hash-based sets, but also lists, whose hash code depends on their elements as well.
 
-A child-recursive method that does accumulate resources, called *resource-monotonic* in the paper, makes a different technique. *Pufferfish* uses string conversion, whose result grows with every path, and exhausts memory as well as time [[2]](#references). This repository counts a payload as SerialDOS only when its method isn't resource-monotonic, and doesn't document Pufferfish yet. One payload can have the features of both: if its trampoline asks for the hash codes of the nodes before converting them to strings, and their hash codes are child-recursive too, the computation of SerialDOS runs first.
+A child-recursive method that does accumulate resources, called *resource-monotonic* in the paper, makes a different technique. [Pufferfish](../pufferfish/README.md) uses string conversion, whose result grows with every path, and exhausts memory as well as time [[2]](#references). This repository counts a payload as SerialDOS only when its method isn't resource-monotonic. One payload can have the features of both: if its trampoline asks for the hash codes of the nodes before converting them to strings, and their hash codes are child-recursive too, the computation of SerialDOS runs first.
 
 ### Trampoline
 
@@ -174,7 +174,7 @@ A class allowlist stops SerialDOS if it leaves the attacker without a trampoline
 
 Limits on the depth and the number of references bound the size of the graph that a payload can build. They bound the work only if both are limited and the limits are low, because each limit alone leaves a way around it:
 
-- A depth limit alone leaves the width free, and the work $w^n$ is unbounded at any fixed depth.
+- A depth limit alone leaves the width free, and the work $w^d$ is unbounded at any fixed depth.
 - A reference limit alone leaves the depth free, and width 2 needs only a handful of references per level.
 
 Even with both limits, [a cycle](#amplification-with-a-cycle) multiplies the work by the number of recursion levels the stack allows. The limits that keep the amplified cost small are thus much lower than ordinary data needs. On Java, a combination that admits a graph ten levels deep with ten thousand objects also admits a payload that doesn't finish, even without a cycle. With a cycle, a combination of about a dozen levels and a few hundred references is already too generous (see the [Java measurements](java/jdk.md#limiting-the-size-of-the-graph)).

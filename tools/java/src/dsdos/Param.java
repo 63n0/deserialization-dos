@@ -5,8 +5,9 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * A technique parameter: an integer within a range, or one of a fixed set of choices.
- * Names follow the vocabulary in tools/SPEC.md.
+ * A technique parameter: an integer within a range, one of a fixed set of choices, or a free-form
+ * string that the technique validates itself (used for a value whose grammar is richer than a list,
+ * such as a trampoline chain). Names follow the vocabulary in tools/SPEC.md.
  */
 final class Param {
     final String name;
@@ -36,10 +37,17 @@ final class Param {
         return new Param(name, "choice", defaultValue, 0, 0, Arrays.asList(choices), description);
     }
 
+    static Param string(String name, String defaultValue, String description) {
+        return new Param(name, "string", defaultValue, 0, 0, Collections.<String>emptyList(), description);
+    }
+
     /** Parses a value given on the command line; returns null if it is not valid. */
     Object parse(String value) {
         if (type.equals("choice")) {
             return choices.contains(value) ? value : null;
+        }
+        if (type.equals("string")) {
+            return value.isEmpty() ? null : value;
         }
         try {
             long n = Long.parseLong(value);
@@ -57,6 +65,9 @@ final class Param {
                 sb.append(choices.get(i));
             }
             return sb.toString();
+        }
+        if (type.equals("string")) {
+            return "a non-empty value";
         }
         return "an integer between " + min + " and " + max;
     }

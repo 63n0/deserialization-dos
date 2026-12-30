@@ -10,7 +10,7 @@ dsdos is implemented for the following runtimes:
 
 | Runtime | Image | Techniques | Notes |
 |---|---|---|---|
-| Java | `dsdos-java` | `java/jdk/serialdos`, `java/jdk/turtles` | [dsdos for Java](java/README.md) |
+| Java | `dsdos-java` | `java/jdk/serialdos`, `java/jdk/pufferfish`, `java/jdk/turtles` | [dsdos for Java](java/README.md) |
 
 ## Quick start
 
@@ -65,6 +65,7 @@ Each technique has its own parameters; `describe` lists them. A parameter is eit
 | `trampoline` | Class whose deserialization callback starts the expensive computation |
 | `cycle` | Whether and how the payload adds a cycle to the graph |
 | `marker` | Which nodes carry a value that only makes them unequal to their siblings |
+| `leaf` | Object that every node of the last level refers to, with its size in `size` |
 
 Choices such as `node` and `trampoline` let a payload be shaped to what a target admits, for example to the classes that a deserialization filter allows.
 

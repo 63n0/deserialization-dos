@@ -50,6 +50,8 @@ Amplified subgraphs whose processing takes much work include the following:
 - **A list with many elements**: every recursive call repeats a hash code computation that takes time in proportion to the number of elements.
 - **A SerialDOS graph**: its work grows exponentially with its depth, and placing the graph on a cycle multiplies the work further by the depth of recursion (see [Amplification with a cycle](../serialdos/README.md#amplification-with-a-cycle)). The graph shares references, so its serialized form is small for its work.
 
+The long-string case is the resource-monotonic method of [Pufferfish](../pufferfish/README.md): on an acyclic graph it exhausts the heap on its own, and a cycle multiplies its heap usage by the depth of recursion.
+
 ## Requirements
 
 Turtles all the way down needs three things: a child-recursive method, a trampoline, and a cycle. The features that Dietrich et al. list are the child-recursive method and the trampoline; unlike SerialDOS and Pufferfish, the technique needs no many-to-many pattern [[1]](#references). The paper shows the cycle as the shape of its payload, a list that refers to itself. If any of the three is missing, the technique doesn't work.

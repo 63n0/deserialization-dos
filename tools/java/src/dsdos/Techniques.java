@@ -9,6 +9,7 @@ final class Techniques {
 
     static final List<Technique> ALL = Arrays.<Technique>asList(
             new SerialDos(),
+            new Pufferfish(),
             new Turtles());
 
     static Technique find(String id) {

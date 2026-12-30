@@ -88,11 +88,12 @@ Loanwords are written without a middle dot (オブジェクトグラフ, not オ
 
 ## Neutral wording
 
-The documents describe what a runtime or a payload does, not how the writer feels about it. Words that judge, dramatize, or attribute intent are replaced with what happens, and the most common ones are rejected by `banned-words` in both configurations. Words that name a technical state stay, even when they sound strong: the stack overflows (あふれる), a resource is exhausted (使い切る, 尽きる, 枯渇, exhausts), the operating system kills a process, the JVM terminates abnormally (異常終了), and data is legitimate (正当な). 実際に (actually) and 際限なく also stay, because they contrast a nominal limit with what the computation does.
+The documents describe what a runtime or a payload does, not how the writer feels about it. Words that judge, dramatize, or attribute intent are replaced with what happens, and the most common ones are rejected by `banned-words` in both configurations. Words that name a technical state stay, even when they sound strong: the stack overflows (あふれる), a resource is exhausted (使い切る, 枯渇, exhausts), the operating system kills a process, the JVM terminates abnormally (異常終了), and data is legitimate (正当な). 実際に (actually) and 際限なく also stay, because they contrast a nominal limit with what the computation does.
 
 | Avoid | Use instead | Note |
 |---|---|---|
 | 陥る | 〜になる、〜の状態になる | |
+| 尽きる | 枯渇する | |
 | 悪用する | 利用する | Allowed when the attacker is the subject of the sentence (攻撃者は〜を悪用します) |
 | 奪う | 窃取する, or the result (使えないようにする) | |
 | 狙う | 対象にする | |
@@ -118,16 +119,18 @@ The rules that a pattern can check are enforced by `banned-words` in [`.textlint
 
 ### Name the thing instead of pointing back to it
 
-Don't refer to something in an earlier sentence or clause with a demonstrative (その, それ, そのような, このため). Repeat the noun, or a shorter noun for the same thing. A demonstrative makes the reader search for what it points to, and in technical text the nearest candidate is often the wrong one. Demonstratives whose target is clear without searching are fine: ここでは and ここで to set the scope of a passage, そのまま, その後, and このリポジトリ. A document isn't called ページ at all; see [Call a document by its title](#call-a-document-by-its-title).
+Don't refer to something in an earlier sentence or clause with a demonstrative (その, それ, そのような). Repeat the noun, or a shorter noun for the same thing. A demonstrative makes the reader search for what it points to, and in technical text the nearest candidate is often the wrong one. Demonstratives whose target is clear without searching are fine: ここでは and ここで to set the scope of a passage, そのまま, その後, このリポジトリ, and この with a noun that names the thing, when the sentence before has only one candidate (このメソッド, この対策). Prefer この to repeating a long modifier. A document isn't called ページ at all; see [Call a document by its title](#call-a-document-by-its-title).
 
 | Avoid | Write |
 |---|---|
 | そのペイロードは、自分自身を含む List を Map のキーにしたものです。 | 論文のペイロードは、自分自身を参照する List を `HashMap` のキーにしたものです。 |
 | そのような計算を呼び出すシリアライザでは | ハッシュ計算を呼び出すシリアライザでは |
 | その場合に影響を左右するのは、アプリケーションがそのエラーをどう扱うかです。 | サービス拒否になるかどうかは、アプリケーションが `StackOverflowError` をどう扱うかで決まります。 |
-| そのため、 | したがって、 or restructure into one sentence with ので |
+| シリアライザは、…メソッドを呼び出す場合があります。攻撃者は、シリアライザが呼び出すメソッドを起点に、… | シリアライザは、…メソッドを呼び出す場合があります。攻撃者は、このメソッドを起点に、… |
 
-Checked by `banned-words` for その, それ, and このため; そのまま, その後, and それぞれ aren't matched. Other demonstratives (この, これ, そう, こうした) are left to review, because a pattern can't tell whether they point back.
+そのため and このため are conjunctions, not demonstratives in this sense, and are fine; see [Use conjunctions and particles in one meaning](#use-conjunctions-and-particles-in-one-meaning).
+
+Checked by `banned-words` for その and それ; そのまま, その後, そのため, and それぞれ aren't matched. Other demonstratives (これ, そう, こうした, and この with more than one candidate) are left to review, because a pattern can't tell what they point to.
 
 〜と同じです, 同じ点, 同じ再現で, 前者, and 後者 point back the same way: they leave the reader to look up what is the same, or which one is meant. Say what is the same, or name the thing. 〜と同じく followed by the statement itself in the same sentence is fine.
 
@@ -202,7 +205,7 @@ The same holds for nouns such as 増幅, 逆直列化, 文法, and 入力点. Af
 | 攻撃者は、…増幅対象の部分グラフを格納させます。 | 攻撃者は、…増幅対象の部分グラフを置きます。 (the attacker builds the payload, so nothing is made to act) |
 | ペイロードが増幅するのは `hashCode()` です。 | ペイロードで増幅できるのは `hashCode()` の処理量です。 |
 
-Checked by `banned-words` for 再帰, 循環, and 計算 followed by は, が, or も, and for 増幅 followed by は or が at the start of a sentence or clause. The other nouns, the subject–predicate check, and causatives are left to review.
+Checked by `banned-words` for 再帰, 循環, and 計算 followed by は, が, or も, for 逆直列化 and 文字列化 followed by は or が, and for 増幅 followed by は or が at the start of a sentence or clause. The other nouns, the subject–predicate check, and causatives are left to review.
 
 ### Call one thing by one name
 
@@ -287,6 +290,16 @@ Introduce a figure with one sentence, 以下の図は、…を示します。, t
 | Avoid | Write |
 |---|---|
 | 次の図に2つの例を示します。左のノード s は…。矢印は参照を…。ルートの r₁ と r₂ はトランポリンです。(figure) | 以下の図は、自分自身を参照するノードの2つの例を示します。(figure) 左のノード s は…。矢印は参照を…。 |
+
+Left to review.
+
+### Define a symbol in the section that uses it
+
+Don't use a symbol such as $w$ or $d$ in a section (a heading of level 2) that doesn't define it. A reader who opens that section directly doesn't know what the symbol means. Define the symbol again, or write the name or a concrete value instead.
+
+| Avoid | Write |
+|---|---|
+| (検出の節) 深さを1段増やすたびに、約 $w$ 倍になる | 幅 2 のグラフでは、深さを1段増やすたびに約2倍になる |
 
 Left to review.
 
@@ -389,6 +402,26 @@ Don't put 、 after the topic or subject (は, が, も) when only a short predi
 | 処理中のオブジェクトを記録しないメソッドの再帰呼び出しは、止まりません。 | 処理中のオブジェクトを記録しないメソッドの再帰呼び出しは止まりません。 |
 
 The local rule `sentence-hints` warns about は、, が、, or も、 followed by up to six characters and 。. The limit is six because at eight it also matches sentences where the comma helps, such as …コレクションは、ノードになります。
+
+### Put a comma only where the reader needs it
+
+Decide on each 、 by the distance between a word and the word it modifies. The sentence should read correctly without the comma; where it can only be read with one, rewrite the sentence first.
+
+- **The modified word follows directly or nearby**: no comma.
+- **The modified word is far away**, such as after a long topic, or behind a clause with its own subject and predicate: put a comma.
+- **A sentence would need two or more commas**: keep the one for the word whose target is farthest, and drop the one for the word whose target is closer.
+- **The sentence can be read in two ways without the comma**: put a comma, or change the word order. A comma that moves can change the meaning (公用文作成の考え方).
+- **A conjunction at the start of a sentence, and a list**: a comma is fine.
+
+は often reaches far and takes a comma; が usually relates to the words right after it and doesn't. Don't add a comma to silence the lint rule against a repeated particle (`no-doubled-joshi`), which accepts one; rewrite the sentence instead.
+
+| Avoid | Write |
+|---|---|
+| ルートオブジェクトは、すぐ下の段の全てのノードを参照します。 | ルートオブジェクトはすぐ下の段の全てのノードを参照します。 |
+| 経路の数が増えても、処理時間だけが、長くなります。 | 経路の数が増えても処理時間だけが長くなります。 |
+| 専用のプロセスの上限と同時に逆直列化する数 (reads as 上限と同時に) | 専用のプロセスの上限と、同時に逆直列化する数 |
+
+The local rule `sentence-hints` warns about a sentence with three or more 、, and `max-ten` rejects more than three. Whether each comma is needed is left to review.
 
 ### Add something new instead of repeating
 
@@ -514,9 +547,12 @@ Use the conjunctions and the frequent particles below only in the meaning the ta
 | 語 | 意味 | 使う場面 |
 |---|---|---|
 | しかし | 逆接 | 前の文から予想される結論と反対の結論を述べる |
-| ただし | 例外・条件 | 前の文が成り立たない場合や、成り立つための条件を補う |
+| ただし | 例外・条件 | 前の文の主張を保ったまま、例外や条件を1文で補う。段落の冒頭では使わない |
 | また | 並列 | 前の文と同じ種類の事柄を加える |
-| したがって | 因果 | 前の文が理由で、後の文が結果である |
+| したがって | 結論 | 2つ以上の文で述べた根拠から、段落の結論を導く。直前の1文の結果を述べるだけの文には使わない |
+| そのため、このため | 結果 | 直前の1文が理由で、後の文が結果である。短ければ「〜は…ため、〜です」の1文にする |
+| なぜなら | 理由 | 前の文の理由を述べる。文末は「ためです」にする |
+| 一方 | 対比 | 前の文と対になる事柄を、比べる観点をそろえて述べる |
 | なお | 補足 | 本筋から外れる情報を付け足す |
 | は (係助詞) | 主題・対比 | 文が何について述べるかを示す。ほかと比べる場合にも使う。1つの文で主題の「は」は1回にする |
 | が (格助詞) | 主語 | 動作や状態の主体を示す。主題には「は」、手段や範囲には「で」を使う |
@@ -528,10 +564,18 @@ Use the conjunctions and the frequent particles below only in the meaning the ta
 | Avoid | Write |
 |---|---|
 | Java 8～25 が検証した結果、… | Java 8～25 で検証した結果、… |
+| `HashSet` は…を呼び出します。したがって、ハッシュ計算が先に行われます。 (one sentence of grounds, a minor point) | `HashSet` は…を呼び出すため、ハッシュ計算が先に行われます。 |
 | 時間の制限は CPU 時間を抑えます。なお、時間の制限はヒープ使用量を抑えません。 (a limit of the measure, not a side note) | 時間の制限は CPU 時間を抑えます。ただし、ヒープ使用量は抑えません。 |
 | 処理中のオブジェクトの記録の方法の限界 | 処理中のオブジェクトを記録する方法の限界 |
 
-Left to review, except the topic は, which `sentence-hints` warns about (see [Put one topic は in a sentence](#put-one-topic-は-in-a-sentence)). This table also fixes the meanings that [Use しかし only for a contrary conclusion](#use-しかし-only-for-a-contrary-conclusion) relies on.
+Before writing ただし, check two things. First, the statement before it must have led the reader to expect something that the exception corrects; a ただし that comes before the reader has formed that expectation has nothing to correct. Second, the point of the passage must stay with the statement before it. If the rest of the paragraph builds on the exception, the exception is the point: state it directly without a conjunction, or start a new paragraph with it.
+
+| Avoid | Write |
+|---|---|
+| 循環を使うと、制限内のグラフでもヒープを枯渇させられます。ただし、自己参照を検出するコレクションがあります。例えば、… この機構は互いに参照する2つのコレクションで回避できます。 (the paragraph goes on about the exception, and the usable graph comes last) | 循環を使うと、制限内のグラフでもヒープを枯渇させられます。標準のコレクションで循環させる場合は、互いに参照する2つのコレクションを使います。自己参照を検出するコレクションがあるためです。 |
+| ただし、拒否リストでは、… (at the start of a paragraph) | 拒否リストでは、… |
+
+`banned-words` reports a paragraph that starts with ただし in the documents on Pufferfish and on the runtimes. Left to review, except the topic は, which `sentence-hints` warns about (see [Put one topic は in a sentence](#put-one-topic-は-in-a-sentence)). This table also fixes the meanings that [Use しかし only for a contrary conclusion](#use-しかし-only-for-a-contrary-conclusion) relies on.
 
 ### Don't put part of an ordinary word in code format
 
@@ -545,6 +589,19 @@ Write an ordinary word, such as try–catch, as text. Use code format only for a
 
 Inline code stands apart from the words around it: before and after it comes a space, the start or end of a line, or punctuation, never a letter, a digit, a hyphen, a dash, kana, or kanji. The local rule `code-span-boundary` checks this in both languages. It warns, without failing the lint, until the English documents that still use plurals such as `HashSet`s are revised (#22); it becomes an error after that. Whether a word is ordinary or an identifier is left to review.
 
+### Say what a code name is
+
+Put a noun that says what it is before a name in code format: メソッド `toString()`, クラス `ArrayDeque`, オプション `-Xmx`, エラー `OutOfMemoryError`. The noun comes first, not after (`toString()` メソッド). In an enumeration, one noun before the first name is enough. A name that acts as a term of the page after its introduction, such as `jdk`, needs no noun.
+
+Write 標準クラス instead of クラス where a class of the Java standard library first appears in a section, or where the text sets it apart from the application's own classes. The reader then knows that the class is available without the application. Later mentions in the section can use クラス.
+
+| Avoid | Write |
+|---|---|
+| 一方、`toString()` は呼び出されません。 | 一方、メソッド `toString()` は呼び出されません。 |
+| 例えば、クラス `ArrayDeque` をノードに使えます。 | 例えば、標準クラス `ArrayDeque` をノードに使えます。 |
+
+Checked by the local rule `code-qualifier` for method names, that is, code that ends with `()`. Other names are left to review.
+
 ### Terms for graphs and recursion
 
 These terms apply to the Japanese documents in addition to the table in [Japanese](#japanese).
@@ -555,17 +612,23 @@ These terms apply to the Japanese documents in addition to the table in [Japanes
 | 循環のコレクション | 循環経路上のコレクション, 循環を作るコレクション | 循環の reads as a part of an abstract notion |
 | ハッシュ値の計算 | ハッシュ計算 | Shorter, and keeps ハッシュ値 for the value |
 | 文字列への変換、文字列に変換 | 文字列化 | Shorter, and the established term |
-| (コストの) 源 | 発生源 | 源 alone is literary |
+| 負荷の源, 負荷の発生源 | what is processed to cause the load | A load doesn't arise without the attacker |
 | 再帰 (as a bare noun) | 再帰処理, 再帰呼び出し, 再帰的に | See [Make a process or an actor the subject](#make-a-process-or-an-actor-the-subject-not-an-abstract-noun) |
 | スタックの上限、スタックが許す段数 | スタック上限, スタック上限までの再帰の深さ | One term for one notion |
 | 段数 (of a recursion) | 再帰の深さ | 段 is used for the levels of a graph |
 | 長い List、長いコレクション | 要素数の多い List | A collection has a number of elements, not a length; 長い文字列 stays |
-| ため込む、溜め込む | 保持し続ける, 解放せずに確保する | Colloquial |
+| ため込む、溜め込む | メモリに保持し続ける, 解放せずに確保する | Colloquial. 保持 alone doesn't say that memory is meant |
 | 中身 | 要素, フィールド | Vague |
+| (結果や文字列を) 作る | 組み立てる, 生成する, 連結する | 作る doesn't say how |
+| 戻った後, 呼び出しの完了後 | what accumulates while the method traverses | The technique grows memory during the traversal; an "after the call" framing reads as if the call always completes |
 | (再帰呼び出しのたびにヒープが減っていく話で) 確保する | 解放せずに確保する, 保持し続ける | Memory that is freed again doesn't accumulate across the recursive calls. A single allocation larger than the free heap is another case: it fails at once (for example, an array allocated from a length declared in the stream) |
 | (ヒープの意味で) メモリが尽きる | ヒープが尽きる | The stack is memory too; name which one runs out |
 | 要素に持つ | 参照する; 要素として参照する where it matters that it's an element | A graph is made of references, whatever the runtime |
 | (再帰について) 段, 1段目, 各段 | 再帰呼び出しのたびに, 1回目 | 段 is used for the levels of a graph |
+| (グラフについて) 段 without a modifier (段を重ねた, 段の番号) | 各段, 次の段, 最初の段, *d* 個の段, ノードのある段 | 段 alone is easy to misread and doesn't say which level. Checked by `banned-words` |
+| 差 without a modifier (差を求める, 1つ前の深さとの差) | 時間差, 処理時間の差 | 差 alone doesn't say what differs. Checked by `banned-words` |
+| …からです (理由) | …ため、… | One form for a reason; see [Give the reason before the claim](#give-the-reason-before-the-claim). Checked by `banned-words` on the Pufferfish documents |
+| 処理できた (when the limit was not reached) | 上限内で逆直列化を完了できた | Handling an error is also 処理 |
 | (循環経路上のノードの数として) 深さ | 循環経路上のノード数 | 深さ alone is the depth of a recursion or a graph; qualify 深さ wherever it appears (再帰の深さ, グラフの深さ, 入れ子の深さ) |
 | (手法のページで、循環経路上のオブジェクトを) コレクション | ノード | A technique page needs only an object with a child-recursive method, which isn't always a collection. Keep コレクション for trampolines, which rebuild hash tables, for concrete examples, and on runtime pages where the nodes are collections |
 | 記憶する, 再利用する (a hash code) | キャッシュする | One term for one mechanism |
@@ -612,6 +675,14 @@ When a measure works differently depending on the payload, start its paragraphs 
 |---|---|
 | シリアライザの呼び出し箇所でエラーを捕捉すると、循環だけのペイロードがアプリケーションに及ぼす影響を抑えられます。ただし、増幅を使うペイロードの処理量は抑えられません。 | 循環だけのペイロードの場合、シリアライザの呼び出し箇所でエラーを捕捉すると、アプリケーションに及ぶ影響を抑えられます。(…) 増幅を使うペイロードの場合、エラーを捕捉しても、処理量は抑えられません。 |
 
+Where a measure prevents the technique only together with another one, name both in the opening sentence, as steps toward the effect. The reader then sees what it takes to apply the measure, and the section still opens with what the measure does.
+
+| Avoid | Write |
+|---|---|
+| この対策が有効なのは、標準のコレクションの逆直列化を全て禁止できる場合だけです。 | 標準のコレクションなどの逆直列化を全て禁止し、さらに独自のクラスで child-recursive なメソッドを避けると、Pufferfish を防げます。 |
+
+A section on a measure is also read on its own, from a link. Its first sentences say what is done, how that works, and what it prevents, without relying on the section before it.
+
 Left to review: check how each paragraph of a Mitigation section opens.
 
 ### Don't anticipate the subsections at the start of a section
@@ -638,6 +709,26 @@ A list item states a claim only. Give the reasons in one of these forms, by thei
 
 Left to review: look again at a list item of two or more sentences.
 
+### Explain in full sentences in a list
+
+Where a list item explains something, write the explanation as full sentences that carry out what the sentence before the list promises. After 要件は次のように満たされます, each item says how the requirement is met. A noun with a note (ノードのクラスの `toString()`) says nothing about it. A noun ending is only for a list of names or definitions.
+
+| Avoid | Write |
+|---|---|
+| ノードのクラスの `toString()`。全ての要素を文字列化した値を連結する | 標準のコレクションの多くでは、メソッド `toString()` が各要素のメソッド `toString()` を呼び出し、返された文字列を順に連結する |
+
+Checked by `no-taigendome` for list items with a label, on the documents listed in its `labeledItemPaths` option.
+
+### Break the line before a list item's explanation
+
+When a list item leads with a label, such as a term or a short heading, and then explains it, don't run the explanation onto the same line as `- label: explanation`: the explanation then starts at a different column for each label. End the label line with a backslash, a hard line break, and put the explanation on the next line, so that every explanation starts at the same indent. The break renders as `<br>` in both GitHub and Hugo. Use a table instead where each item lists the same three or more attributes, or where naming the columns makes each value clearer.
+
+| Avoid | Write |
+|---|---|
+| `- **長いラベル**: 説明` | `- **長いラベル**\` and, on the next line, `  説明` |
+
+Left to review.
+
 ### Put a long enumeration of system names in a code block
 
 Name at most four system names, such as classes, methods, configuration keys, commands, or file paths, in one sentence. Where more are needed, put them in a code block with one name per line. Write a class with its fully qualified name in the code block; in a sentence, drop the package unless two classes of the same name need to be told apart. The sentence stays short, and the list can be copied.
@@ -657,6 +748,114 @@ On a serializer page, the Mitigation section starts with one sentence that says 
 | (the section opens with the table, whose columns are 手法の対策 and `jdk` での扱い) | この節では、手法の対策のうち、シリアライザ `jdk` に関わるものを詳しく述べます。 (then the introducing sentence, and a table with 手法の対策, 対策する箇所, and `jdk` での扱い) |
 
 Left to review.
+
+### Write plainly
+
+Write what happens, to what, in the words a reader already knows. A sentence that has to be decoded is the fault of the text, not of the reader. Replace a figure of speech, an abstract noun, or a word coined for the page with the ordinary technical term, and name the amount that a measure limits.
+
+| Avoid | Write |
+|---|---|
+| ヒープが満杯の間、結果がヒープを埋める、空きヒープを超える | ヒープが容量の上限に達する |
+| 時間の上限が発火する | タイムアウトになる |
+| メモリを抑える | メモリの使用量を制限する |
+| 対策が働く | 対策が有効である |
+| ペイロードを拒む、ペイロードを運ぶリクエスト | ペイロードを拒否する、ペイロードを含むリクエスト |
+| 内容から文字列化が定義されるノード | 要素やフィールドを文字列化した値を連結するノード |
+| (ヒープが) 不足する、尽きる | 枯渇する |
+| コレクションやシリアライザが書く | 書き出す、出力する |
+| 要素をたどらない (which elements, and what isn't done?) | 各要素のメソッド `hashCode()` を再帰的に呼び出さない |
+| 各要素のメソッド `hashCode()` を呼び出す、各要素を文字列化する (one level, or down to the bottom of the graph?) | 各要素のメソッド `hashCode()` を再帰的に呼び出す、各要素を再帰的に文字列化する. Leave 再帰的に out for a single call, such as a trampoline calling a method of the root object |
+| 要素 without a modifier | 各要素、全ての要素、コレクションの要素 |
+| 本体の JVM、専用の JVM | アプリケーション側の JVM、ワーカ側の JVM (name both sides) |
+| グラフの大きさ (nodes, references, depth?) | グラフの深さや参照数 |
+| 手法を防ぐ (the noun points back to the technique) | Pufferfish を防ぐ |
+| Pufferfish は SerialDOS と同じく検出します。 | Pufferfish を検出するには、SerialDOS の検出と同じ手順で、メモリの使用量も測定します。 |
+| ブラックボックスでのテスト (checking for a vulnerability) | ブラックボックスでの検証. テスト is for software tests such as 単体テスト |
+| 共有参照を保つシリアライザ | 共有参照を表現できるシリアライザ (保つ is ambiguous; elsewhere write 保持する) |
+| 要素を文字列化した値を連結する | 各要素を文字列化し、順に連結する (say that several are processed: 各, 全ての, 順に) |
+| resource-monotonic なメソッドは、使用量を増やし続けます。 (a definition written as a statement) | resource-monotonic なメソッドとは、使用量が増え続けるメソッドです。 |
+| 呼び出し先のメソッドも調べる (one call deep, or all of them?) | 間接的に呼び出されるメソッドも調べる |
+| 循環による増幅は、制限を回避するための応用です。 (a label for how the writer ranks the techniques, not a fact) | 攻撃者は、参照を循環させて制限を回避することがあります。 |
+| エラーで失敗する (an error of the runtime, or a kill by the operating system?) | 処理系がエラーを発生させる、OS がプロセスを強制終了する |
+
+- State a choice of the attacker or of the page as a choice (攻撃者は、要素もコレクションになるようにグラフを組み立て), not as a fact (要素もコレクションなので).
+- Don't assume a setting that the text hasn't introduced, such as a web application (ほかのリクエスト), garbage collection, or the example of the page (文字列化). Introduce it as an example, or write the general statement.
+- Say what an example is an example of. Where one class behaves in a way that others share, state the general behavior first, and then the class with 例えば.
+- Where a measure works only under a condition, state the condition and say plainly that the measure doesn't work without it. Don't write that other measures are needed too: a measure that has no effect would then read as part of the defense.
+- Open a section with the answer to the question that its heading asks. A section that introduces a concept opens with its definition (トランポリンは、…です).
+- When a recommended limit has no value, say what it's chosen from: 適切な上限 alone, or 上限, also describes a limit of 10 GB.
+
+`banned-words` checks the words of the table, for now only in the documents of Pufferfish. The rest is left to review.
+
+### Test every sentence with a conjunction
+
+Before a Japanese document goes to review, put a conjunction in front of every sentence of a paragraph, using the meanings in [Use conjunctions and particles in one meaning](#use-conjunctions-and-particles-in-one-meaning). Remove the conjunction where the relation is obvious without it, and keep it where it isn't. Where no conjunction fits, the sentences aren't connected: reorder or rewrite them. Never remove a contrary conjunction (しかし), and don't use two contrary conjunctions in one paragraph. Check that each remaining conjunction has its meaning from that table. A conjunction that doesn't hold shows that content is missing: supply the missing step as a sentence instead of keeping or swapping the word.
+
+| Avoid | Write |
+|---|---|
+| グラフのノードは少数です。経路の数は指数的に多くなります。 | グラフのノードは少数です。しかし、共有参照があるので、経路の数は指数的に多くなります。 |
+| 要素の文字列を連結します。したがって、全ての経路をたどります。 | 各要素を文字列化した値を連結します。攻撃者は、要素もコレクションになるようにグラフを組み立て、文字列化を次の段へ再帰させます。したがって、全ての経路をたどります。 |
+
+`sentence-hints` warns about a paragraph with two しかし. The rest is left to review.
+
+### State the cause and the basis first
+
+Name the cause before its effect (参照の共有 before 少ないノード), and state the grounds before a conclusion drawn from them. Don't add a sentence that only restates an earlier property as a consequence, such as この負荷は小さなペイロードでも掛かります after stating exponential growth. Don't turn with a contrary conjunction right after the first sentence of a paragraph, and don't use the words of an example (連結) before the example is introduced. When a finding is about a subject or a verb, rewrite the sentence; swapping the word alone usually keeps the problem.
+
+Left to review.
+
+### Give the reason before the claim
+
+Don't state a claim and then give the reason in a sentence of its own that ends in ためです (XXX です。YYY ためです。). The second sentence has no subject, and the reader learns only at its end that it's a reason. Put the reason first in one sentence (ZZZ は YYY ため、XXX です). Where that sentence gets too long, open the second one with これは or なぜなら.
+
+| Avoid | Write |
+|---|---|
+| `OutOfMemoryError` は逆直列化を行うスレッド以外でも発生する場合があります。JVM の全てのスレッドが1つのヒープを共有するためです。 | ヒープは JVM の全てのスレッドで共有されるため、エラー `OutOfMemoryError` は逆直列化と無関係なスレッドでも発生します。 |
+
+Checked by the local rule `reason-sentence`.
+
+### Name the compared things in a topic sentence
+
+The first sentence of a paragraph can be understood without reading the previous paragraph, including both sides of a comparison.
+
+| Avoid | Write |
+|---|---|
+| SerialDOS との違いは、消費する資源です。 | Pufferfish と SerialDOS の違いは、消費する資源です。 |
+
+Left to review.
+
+### Don't make the payload the subject of its effect
+
+In a statement of fact, don't open with the thing the attacker sends and don't make ペイロード the subject of the damage. ペイロード alone doesn't say which payload: a reader takes it as some payload, not every one, and one technique has many. Say who processes what, and give the small payload as the condition of the load.
+
+| Avoid | Write |
+|---|---|
+| 小さなペイロードを逆直列化させると、… | …の負荷は、小さなペイロードでも掛かります。 |
+| ペイロードはヒープを使い切ります。 | 逆直列化するスレッドがヒープを使い切ります。 |
+
+Left to review.
+
+### Use the words of the example
+
+Where a passage explains a mechanism through an example, use the words of the example, such as 連結 and 長さ for strings, instead of staying abstract. Keep one level of abstraction within a sentence. In a summary, start from the example (文字列化など) and say later that the technique isn't limited to it. Say which resource the technique exhausts first, and give the other as the minor effect.
+
+| Avoid | Write |
+|---|---|
+| 要素ごとの結果を作るので、結果の大きさは… | 要素の文字列を連結するので、文字列の長さは… |
+
+Left to review.
+
+### Start every paragraph with its conclusion
+
+The first sentences of the paragraphs alone summarize the section, and the first one says what the section is for (paragraph reading). Keep one topic per paragraph.
+
+Left to review.
+
+### Check a universal claim against its data
+
+Where a sentence says 全て, どれでも, or gives a ratio such as 2倍, check it against the measurement or the source it rests on.
+
+Left to review. Don't check it mechanically.
 
 ## Technical content
 
@@ -723,14 +922,37 @@ Where a measure leaves something that another measure covers, say so in one sent
 
 Left to review.
 
+### Don't rebut a claim that the page doesn't make
+
+A page speaks to a reader who has only the page. Don't argue against a view, a criterion, or a misunderstanding that the page hasn't stated, and don't rely on something that only the writer knows: an earlier draft, a review comment, the writer's own reasoning, or a statement that appears only in a cited source. State the condition or the fact directly instead.
+
+Raising a point on the page and then qualifying it (〜できます。ただし、〜) is fine, and so is a caution about a mistake that the reader can make. If the point comes from a source, say what the source states and cite it before responding to it.
+
+| Avoid | Write |
+|---|---|
+| 許可リストを使う場合は、通常のデータに必要かどうかだけでなく、許可しても安全かどうかも基準にしてクラスを選びます。 (the page never said that need is the criterion) | 許可リストを使う場合は、許可するクラスだけでノードとトランポリンがそろわないようにします。 |
+
+Left to review. Ask of every だけでなく, ではなく, とは限りません, and わけではありません: where on the page is the view that this answers?
+
 ### Present a measure as a need or a possibility
 
-A Mitigation section describes measures; it doesn't say that the reader applies them. Write a measure with 〜する必要があります, 〜できます, or 〜すれば、〜を防げます, not as an action that is done (補います, 切り離します). How a measure works (フィルタがクラスを拒否します) and what a test observed aren't affected.
+A Mitigation section describes measures; it doesn't say that the reader applies them. Write a measure with 〜する必要があります, 〜できます, or 〜すれば、〜を防げます, not as an action that is done (補います, 切り離します). How a measure works (フィルタがクラスを拒否します) and what a test observed aren't affected. That includes the steps of a method that the text has already introduced: 〜する必要があります on each step makes the description read as a list of further requirements.
 
 | Avoid | Write |
 |---|---|
 | ほかの対策で補います。逆直列化を別のプロセスに切り離します。 | ほかの対策で補う必要があります。逆直列化を別のプロセスに切り離せば、アプリケーションのスレッドは影響を受けません。 |
 | ログには、スタックトレースの要約を記録します。 | ログには、スタックトレースの要約を記録する必要があります。 |
+| (ワーカプロセスを使う方法の説明で) アプリケーション側は、ほかのデータを拒否する必要があります。 | アプリケーション側は、ほかのデータを拒否します。 |
+
+Left to review.
+
+### Choose measurements by the claim they support
+
+Report a measurement where it supports a claim of the page, and present it as a table or a figure that the text introduces and explains. Compare what changes the outcome, and include a case that works as the baseline. Leave out a table whose rows differ only by a constant factor. State the conditions, such as the CPUs, the memory, and the heap limit, from the command that was run.
+
+| Avoid | Write |
+|---|---|
+| トランポリンのクラスごとに時間を並べた表 (every row ends in the same error after a similar time) | `hashCode()` が再帰するノードと再帰しないノードを、2種類のトランポリンと組み合わせた表 (the outcome differs) |
 
 Left to review.
 
@@ -802,6 +1024,17 @@ A finding that many people have pointed out isn't presented as the discovery of 
 | Trail of Bits によれば、… | Trail of Bits などが指摘しているように、… |
 
 Left to review: the reviewer opens every cited source and checks it against the sentence.
+
+### Show a missing source in a card
+
+The first hard rule in [`AGENTS.md`](../AGENTS.md#hard-rules) allows some techniques and variants that no public source describes directly. For those, say so in a card at the start of the section, not in the body text. The card has the same wording on every page, so that readers recognize it. It says what the section is based on, because a missing source doesn't mean that the content is wrong. Look for a source first, for example in the paper that defines the technique and in the bug system of the runtime, and prefer a source to the card.
+
+| Language | Card |
+|---|---|
+| English | > **Sources:** We found no public source that describes this technique directly. This section is based on the listed references and on measurements. |
+| Japanese | > **出典について：** この節の手法を直接説明した公開資料は見つかっていません。内容は、参考文献に挙げた資料と動作の測定に基づいています。 |
+
+Left to review.
 
 ### Base a detection on a comparison that changes one thing
 

@@ -178,6 +178,16 @@ rules:
     pattern: スタック上限でのエラー
   - expected: ヒープ枯渇によるエラー
     pattern: /ヒープが(?:尽き|枯渇し)たエラー/
+  # 尽きる is not used for a resource (see Neutral wording in templates/style-guide.md).
+  - expected: 枯渇する
+    pattern: 尽きる
+  # 保つ is ambiguous: a serializer 表現できる shared references, a collection 保持する the order.
+  - expected: 保持する
+    pattern: 保つ
+  - expected: かつ child-recursive な
+    pattern: /な child-recursive な/
+  - expected: 枯渇し$1
+    pattern: /尽き(た|て|ま)/
   - expected: エラーハンドリング
     pattern: エラーの扱い
   - expected: 未捕捉の$1
@@ -185,3 +195,7 @@ rules:
   # 自己参照 (see Terms for graphs and recursion in templates/style-guide.md).
   - expected: 自己参照
     pattern: 自分自身への参照
+  # Overriding a method (see Terms in templates/style-guide.md). File or data
+  # overwriting is not this: reword such a sentence instead.
+  - expected: オーバーライド
+    pattern: 上書き
