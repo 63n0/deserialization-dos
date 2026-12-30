@@ -1025,6 +1025,17 @@ A finding that many people have pointed out isn't presented as the discovery of 
 
 Left to review: the reviewer opens every cited source and checks it against the sentence.
 
+### Show a missing source in a card
+
+Where no public source describes a technique or a variant directly, say so in a card at the start of its section, not in the body text. The card has the same wording on every page, so that readers recognize it. It says what the section is based on, because a missing source doesn't mean that the content is wrong. Look for a source first, for example in the paper that defines the technique and in the bug system of the runtime, and prefer a source to the card.
+
+| Language | Card |
+|---|---|
+| English | > **Sources:** We found no public source that describes this technique directly. This section is based on the listed references and on measurements. |
+| Japanese | > **出典について：** この節の手法を直接説明した公開資料は見つかっていません。内容は、参考文献に挙げた資料と動作の測定に基づいています。 |
+
+Left to review.
+
 ### Base a detection on a comparison that changes one thing
 
 When a black-box test draws a conclusion, compare payloads that differ only in the property being tested. A comparison that changes two things at once has another explanation.
