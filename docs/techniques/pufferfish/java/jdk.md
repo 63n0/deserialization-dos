@@ -22,7 +22,7 @@ The [requirements](../README.md#requirements) are met as follows:
 
 ### Trampolines
 
-The trampolines on this page use one of the following classes, which call the `toString()` of the root object of the graph.
+The known classes that call the `toString()` of the root object of the graph include the following.
 
 - **`BadAttributeValueExpException`**\
   During deserialization, its `readObject` calls the `toString()` of the object in the field `val`. This works on Java 14 and earlier if no `SecurityManager` is set [[8]](#references). On Java 15 and later, `readObject` doesn't call `toString()` [[6]](#references).
@@ -38,7 +38,7 @@ The trampolines on this page use one of the following classes, which call the `t
 - **With `UIDefaults$TextAndMnemonicHashMap`**\
   An instance of this class with one entry, and a map whose only key is the root object. The `equals()` of the map passes its key, the root object, to `get()` of the instance.
 
-Each of the following classes compares two objects during deserialization.
+The known classes that compare two objects during deserialization include the following.
 
 - **`JComponent`** (through its subclass `JPanel`)\
   The two objects are the keys of two client properties of a `JPanel`. The `ArrayTable` that stores the properties compares fewer than eight keys by linear search, without calling their `hashCode()` [[4]](#references).
@@ -183,7 +183,7 @@ Set an allowlist of classes with [`ObjectInputFilter`](../../../runtimes/java/jd
 
 A class serves as a node if its `toString()` method recursively converts several objects of the same class, referred to directly or through other classes, and concatenates the results. This applies to most collections of `java.util`. Leave out `HashSet` too.
 
-The trampolines listed in [Trampolines](#trampolines) don't work if every one of the following classes, which call the `toString()` of the root object, is rejected:
+The known trampolines listed in [Trampolines](#trampolines) don't work if every one of the following classes, which call the `toString()` of the root object, is rejected:
 
 - `javax.management.BadAttributeValueExpException` (Java 14 and earlier)
 - `com.sun.org.apache.xpath.internal.objects.XString`
