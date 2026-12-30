@@ -37,6 +37,12 @@ In some collection classes, the string conversion method detects that a collecti
 
 [Turtles all the way down](../turtles/README.md) is another technique that uses a cycle. Its [amplification section](../turtles/README.md#amplification) explains the amplification with a cycle in more detail.
 
+### Amplification with long strings
+
+A long string added to the graph enlarges the accumulated result without a deeper graph and with only a few more references. The attacker adds one long string and lets every node of the bottom level refer to it. The method that converts the graph to a string writes this string into the result once for every path. So with a string of $L$ characters, the result has at least $w^d L$ characters. The payload contains the string only once, because the nodes share it, so the payload grows by only about $L$ characters.
+
+The attacker can use a long string where the application limits the depth or the number of references but accepts a larger payload. The length of the result is proportional to the length of the string, but grows exponentially with the depth. With width 2, for example, a string that is ten times as long lengthens the result as much as adding about 3.3 levels does. Once the string is longer than the data of one more level, spending the same number of bytes on a deeper graph lengthens the result more than spending them on the string. So the attacker has little reason to use a long string where neither the depth nor the number of references is limited. In XML entity expansion, a similar technique repeats one large entity to avoid limits on nesting [[6]](#references).
+
 ## Requirements
 
 Like [SerialDOS](../serialdos/README.md#requirements), Pufferfish has three requirements: a many-to-many pattern in the object graph, a [child-recursive method](#resource-monotonic-child-recursive-method) that is *resource-monotonic*, and a trampoline that causes the method to be called during deserialization. If any of them is missing, Pufferfish doesn't work.
@@ -153,7 +159,7 @@ If shared references are rejected, the attacker can't build the many-to-many pat
 Reject the classes that serve as nodes, or the classes that form trampolines. Pufferfish doesn't work if all classes of either kind are rejected. With an allowlist, make sure that the allowed classes don't provide both a node and a trampoline. Include the collections of the standard library in this check, because they can also serve as nodes. If the allowlist can't avoid providing both, combine it with other measures.
 
 **[Limiting the size of the graph](../serialdos/README.md#limiting-the-size-of-the-graph)**\
-Limit the depth and the number of references of the graph, which makes it harder for the attacker to increase the number of paths. With fewer paths, an operation such as string conversion also accumulates a smaller result. Pufferfish can exhaust the heap at a smaller depth than SerialDOS needs to consume a problematic amount of CPU time, so set lower limits than you would for SerialDOS. Also, with [a cycle added to the graph](#amplification-with-a-cycle), an even shallower graph can exhaust the heap, so limits on the depth and the number of references alone don't always prevent Pufferfish.
+Limit the depth of the graph, its number of references, and the size of the payload, which makes it harder for the attacker to enlarge the accumulated result. The limits on the depth and the number of references reduce the number of paths, and the limit on the size of the payload restricts the length of [the strings](#amplification-with-long-strings) that the attacker can add. Pufferfish can exhaust the heap at a smaller depth than SerialDOS needs to consume a problematic amount of CPU time, so set lower limits than you would for SerialDOS. A graph with [a cycle](#amplification-with-a-cycle) can exhaust the heap even within these limits, so the limits alone don't always prevent Pufferfish.
 
 **[Limiting the rate of requests](../serialdos/README.md#limiting-the-rate-of-requests)**\
 For requests from the same source, limit how often the application accepts them and how many it processes at the same time, to reduce the total memory in use. The memory that one request consumes stays the same, so combine this with a measure that limits the memory use.
@@ -165,3 +171,4 @@ For requests from the same source, limit how often the application accepts them 
 3. *The /proc Filesystem* (Linux kernel documentation), 3.1 Adjust the oom-killer score: <https://docs.kernel.org/filesystems/proc.html#proc-pid-oom-adj-proc-pid-oom-score-adj-adjust-the-oom-killer-score>
 4. *Description of core php.ini directives* (PHP Manual), `memory_limit`: <https://www.php.net/manual/en/ini.core.php#ini.memory-limit>
 5. Trail of Bits, *Input-Driven Recursion: Ongoing Security Risks*, white paper, 2024: <https://github.com/trailofbits/publications/blob/master/papers/trailofbits-20241218-recursion-whitepaper.pdf>
+6. *XML Processing Modules* (Python documentation), quadratic blowup entity expansion: <https://docs.python.org/3.13/library/xml.html#xml-vulnerabilities>

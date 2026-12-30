@@ -85,6 +85,12 @@ The following commands generate a payload and deserialize it in a child process 
 ./dsdos java test java/jdk/pufferfish --param trampoline=tostring:uidefaults,equals:hashmap --param depth=28
 ```
 
+`--param string-length` adds [one long string](../README.md#amplification-with-long-strings) to the graph, which exhausts the heap at a smaller depth:
+
+```bash
+./dsdos java test java/jdk/pufferfish --param string-length=10000 --param depth=14
+```
+
 [dsdos for Java](../../../../tools/java/README.md#parameters-of-javajdkpufferfish) lists the available classes and the other options.
 
 ## Impact
@@ -113,9 +119,21 @@ A graph of width 8 and depth 9, with a payload of 6,390 bytes, caused an `OutOfM
 
 The peak memory exceeds 512 MiB because it covers the whole process, while `-Xmx` limits only the heap.
 
+**Long strings**
+
+The longer the string that the graph contains, the shallower the graph that exhausted the heap. The following table shows the smallest depth at which the heap ran out when every node of the bottom level referred to [one long string](../README.md#amplification-with-long-strings). In each row, a graph that was one level shallower completed. The times are measured until the `OutOfMemoryError`, and are medians of three runs.
+
+| length of the string (characters) | smallest depth | payload (bytes) | time (ms) |
+|---:|---:|---:|---:|
+| no string | 25 | 3,952 | 4,278 |
+| 1,000 | 18 | 4,680 | 2,450 |
+| 10,000 | 14 | 13,520 | 1,113 |
+| 100,000 | 11 | 103,406 | 1,319 |
+| 1,000,000 | 8 | 1,003,286 | 1,499 |
+
 **Heap use over time**
 
-The following figure shows the heap use while graphs of depths 22, 24, and 26 were deserialized. In these runs, separate from those of the table, the JVM option `-Xlog:gc` recorded the heap in use after each garbage collection.
+The following figure shows the heap use while graphs of depths 22, 24, and 26 were deserialized. In these runs, separate from the measurements at different depths, the JVM option `-Xlog:gc` recorded the heap in use after each garbage collection.
 
 ![Heap use from the start to the end of the deserialization. Depths 22 and 24 complete, and depth 26 reaches the limit of 512 MiB and ends with an OutOfMemoryError](heap-usage.svg)
 
@@ -161,7 +179,7 @@ The most reliable measure is [not deserializing untrusted data](#not-deserializi
 | Limiting the memory use | runtime | set a limit with `-Xmx`, which reduces the effect on other processes |
 | Isolating the deserialization in a separate process | runtime | keeps the effect of running out of heap on the worker side |
 | Restricting the classes | serializer | reject every node class, or keep a trampoline from being formed |
-| Limiting the size of the graph | serializer | limit the depth and the number of references; doesn't reliably prevent Pufferfish that uses a cycle |
+| Limiting the size of the graph | serializer | limit depth, references, and bytes; doesn't reliably prevent Pufferfish that uses a cycle |
 | Avoiding child-recursive methods | application classes | apply to the application's own classes after rejecting every other class that serves as a node |
 | Rejecting shared references | serializer | not available |
 
@@ -171,7 +189,7 @@ To prevent Pufferfish, don't deserialize untrusted data with `ObjectInputStream`
 
 ### Limiting the memory use
 
-Set a limit on the heap size with the `-Xmx` option (see [Limiting the memory use](README.md#limiting-the-memory-use)). An `OutOfMemoryError` occurs when the heap reaches the limit, but other processes keep their memory. In the [measurements](#observed-results) with a limit of 512 MiB, graphs of depth 26 and 28 caused the error. All threads of the JVM share the heap, so to protect the other threads of the process, isolate the deserialization in a separate process.
+Set a limit on the heap size with the `-Xmx` option (see [Limiting the memory use](README.md#limiting-the-memory-use)). An `OutOfMemoryError` occurs when the heap reaches the limit, but other processes keep their memory. In the [measurements](#observed-results) with a limit of 512 MiB, graphs of depth 25 and 28 caused the error. All threads of the JVM share the heap, so to protect the other threads of the process, isolate the deserialization in a separate process.
 
 ### Isolating the deserialization in a separate process
 
@@ -198,9 +216,11 @@ A denylist of these classes may not cover every class that can form a trampoline
 
 Limit the depth of the graph with `maxdepth` of the filter, and the number of internal references (objects and back-references) with `maxrefs` (see [Complexity limits](../../../runtimes/java/jdk.md#complexity-limits)). Set both as low as legitimate data allows. The depth that the filter counts also includes the objects of the trampoline. So the deepest graph that the filter accepts is a few levels shallower than `maxdepth`.
 
-`maxdepth` alone doesn't keep the heap from running out. An attacker can make the graph wider instead of deeper: in the tests with a heap limit of 512 MiB, a graph of width 2 ran out of heap at depth 26, and a graph of width 8 at depth 9. A wider graph exhausts the heap at a smaller depth but needs more references, so also set `maxrefs`.
+`maxdepth` alone doesn't keep the heap from running out. An attacker can make the graph wider instead of deeper: in the tests with a heap limit of 512 MiB, the heap ran out at depth 25 with width 2, and at depth 9 with width 8. A wider graph exhausts the heap at a smaller depth but needs more references, so also set `maxrefs`.
 
-Also limit the number of bytes in the stream with `maxbytes`, which makes it harder to use a shallow graph with long strings. The `toString()` method of a collection repeats these strings once per path too, so an attacker who adds a long string to every node can exhaust the heap with a shallower graph. `maxbytes` complements `maxdepth` and `maxrefs`, but doesn't prevent Pufferfish on its own. In the tests, a payload of about 4 KB exhausted a heap of 512 MiB.
+Also limit the number of bytes in the stream with `maxbytes`, which makes it harder to use a shallow graph with [a long string](../README.md#amplification-with-long-strings). The `toString()` method of a collection repeats such a string once per path, so the heap can run out within the limits of `maxdepth` and `maxrefs`. If `maxbytes` is too high, the filter still accepts a payload with a long string. In the tests, the filter `maxdepth=17;maxrefs=200;maxbytes=16384` accepted a graph of width 2 and depth 14 with a string of 10,000 characters, and the string conversion exhausted a heap of 512 MiB. The filter counts a depth of 17 for this graph, because the count also includes the trampoline, the root object, and the string. With `maxbytes=8192` instead, the filter rejected the payload.
+
+`maxbytes` alone doesn't prevent Pufferfish. Without a long string, a graph of width 2 and depth 25 has a payload of only 3,952 bytes, which is within `maxbytes=8192`. In a test without a filter, its string conversion exhausted a heap of 512 MiB. So set `maxbytes` together with `maxdepth` and `maxrefs`.
 
 A graph with [a cycle](../README.md#amplification-with-a-cycle) can exhaust the heap even within these limits, so limiting the size of the graph doesn't reliably prevent Pufferfish. [Restrict the classes](#restricting-the-classes) or [isolate the deserialization in a separate process](#isolating-the-deserialization-in-a-separate-process) as well.
 

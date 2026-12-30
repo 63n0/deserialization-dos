@@ -38,6 +38,12 @@ Pufferfish は経路の多いグラフを、経路ごとの結果を蓄積する
 
 循環参照を含むグラフを使う手法には、Turtles all the way down もあります。循環による増幅の詳細は [Turtles all the way down の増幅](../turtles/README.ja.md#増幅)を参照してください。
 
+### 長い文字列による増幅
+
+長い文字列をグラフに加えると、グラフを深くせず、参照数もほとんど増やさずに、蓄積される結果を大きくできます。攻撃者は、最下段の全てのノードが同じ1つの長い文字列を参照するグラフを組み立てます。文字列化するメソッドは、この文字列を経路の数だけ結果に連結します。そのため、長さ $L$ の文字列を加えると、結果は少なくとも $w^d L$ 文字になります。最下段のノードはこの文字列を共有するため、ペイロードは約 $L$ 文字分しか増えません。
+
+長い文字列は、深さや参照数が制限されていて、ペイロードの大きさには余裕がある場合に有効です。結果の長さは、文字列の長さに対しては比例して、深さに対しては指数的に増えます。例えば幅 2 のグラフでは、文字列を10倍の長さにすると、グラフを約 3.3 段深くした場合と同じ長さの結果になります。既に長い文字列を更に長くするよりも、同じ量のデータでグラフを深くするほうが、結果は長くなります。そのため、深さと参照数のどちらにも制限がなければ、長い文字列を使う利点はほとんどありません。XML の実体展開でも、入れ子の制限を回避するために1つの長い実体を繰り返し参照する、同様の手法が知られています[[6]](#参考文献)。
+
 ## 要件
 
 Pufferfish には [SerialDOS](../serialdos/README.ja.md#要件) と同じく3つの要件があります。オブジェクトグラフの多対多パターン、[*resource-monotonic* かつ child-recursive なメソッド](#resource-monotonic-かつ-child-recursive-なメソッド)、逆直列化の途中でメソッドを呼び出させるトランポリンです。1つでも欠けると Pufferfish は成立しません。
@@ -154,7 +160,7 @@ Pufferfish だけでなく、任意のコード実行など、安全でないデ
 ノードになるクラス、又はトランポリンを構成するクラスの逆直列化を拒否します。どちらか一方を全て拒否すれば Pufferfish は成立しません。許可リストを使う場合は、許可するクラスだけでノードとトランポリンがそろわないようにします。標準ライブラリのコレクションもノードになる場合があるので、確認の対象に含めます。両方がそろうことを避けられない場合は、ほかの対策と組み合わせます。
 
 **[グラフの大きさを制限する](../serialdos/README.ja.md#グラフの大きさを制限する)**\
-グラフの深さと参照数に上限を設定し、攻撃者がグラフの経路の数を増やしにくくします。経路の数が少なければ、文字列化などで蓄積される結果も小さくなります。Pufferfish は、SerialDOS で CPU 時間が問題になる深さより浅いグラフでもヒープを枯渇させる場合があります。そのため、SerialDOS の対策よりも小さい上限が必要です。また、[循環](#循環による増幅)を加えると更に浅いグラフでヒープを枯渇させられるので、深さと参照数の上限だけでは防げない場合があります。
+グラフの深さ、参照数、ペイロードの大きさに上限を設定すると、攻撃者は蓄積される結果を大きくしにくくなります。深さと参照数の上限は経路の数を抑え、ペイロードの大きさの上限は、攻撃者が加えられる[文字列の長さ](#長い文字列による増幅)を抑えます。Pufferfish は、SerialDOS で CPU 時間が問題になる深さより浅いグラフでもヒープを枯渇させる場合があります。そのため、SerialDOS の対策で設定する値よりも小さい上限が必要です。[循環](#循環による増幅)を加えると、上限に収まるグラフでもヒープを枯渇させられる場合があるため、これらの上限だけでは防げないことがあります。
 
 **[リクエストの頻度を制限する](../serialdos/README.ja.md#リクエストの頻度を制限する)**\
 同じ送信元からのリクエストについて、アプリケーションが受け付ける頻度と、同時に処理する数に上限を設定し、同時に消費されるメモリの合計を減らします。リクエスト1件で消費されるメモリは減らないので、メモリの使用量を制限する対策と組み合わせます。
@@ -166,3 +172,4 @@ Pufferfish だけでなく、任意のコード実行など、安全でないデ
 3. *The /proc Filesystem* (Linux kernel documentation), 3.1 Adjust the oom-killer score: <https://docs.kernel.org/filesystems/proc.html#proc-pid-oom-adj-proc-pid-oom-score-adj-adjust-the-oom-killer-score>
 4. *Description of core php.ini directives* (PHP Manual), `memory_limit`: <https://www.php.net/manual/en/ini.core.php#ini.memory-limit>
 5. Trail of Bits, *Input-Driven Recursion: Ongoing Security Risks*, white paper, 2024: <https://github.com/trailofbits/publications/blob/master/papers/trailofbits-20241218-recursion-whitepaper.pdf>
+6. *XML Processing Modules* (Python documentation), quadratic blowup entity expansion: <https://docs.python.org/3.13/library/xml.html#xml-vulnerabilities>
