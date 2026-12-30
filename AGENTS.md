@@ -8,7 +8,11 @@ This repository collects documentation, payload generators and labs on denial of
 
 These rules apply to everything you write here: documents, code, labs, commit messages, issues and pull requests.
 
-1. **Only publicly documented techniques.** Do not write techniques, variants or payloads that are not already publicly documented. This includes pull request descriptions and review comments. If you think you found something new, stop and tell the maintainer privately instead of writing it down here.
+1. **Only publicly documented techniques, and simple applications of them.** Do not write techniques, variants or payloads that are not already publicly documented, except those that a competent engineer would derive from a documented one. This includes issues, commit messages, pull request descriptions and review comments.
+   - **Native serializers** (part of the runtime or its standard library, such as `ObjectInputStream`): the exception applies only where past reports give strong reason to expect that the maintainers won't fix the behavior.
+   - **Third-party serializers:** the exception applies only to a simple application of a technique that is already publicly documented for the same serializer. Do not carry a technique over from another serializer.
+   - Look for a public source first, including the bug tracker of the project. If there is none, mark the section with the card in [`templates/style-guide.md`](templates/style-guide.md#show-a-missing-source-in-a-card).
+   - In every other case, or if you are unsure, stop and tell the maintainer privately instead of writing it down here.
 2. **Always cite public sources.** Every technique document and every realization of a technique must link to public references (papers, talks, advisories, blog posts, upstream documentation or source code) that support what it says.
 3. **No unverified content.** Everything stated in `docs/` must be verified, normally with `dsdos test` or a lab. Do not add content you have not verified. Do not mark content as "verified" or "unverified" in documents either: verification is an internal step, not something to publish.
 4. **No network delivery in dsdos.** dsdos generates payloads and deserializes them locally. They never open network connections or send payloads anywhere.

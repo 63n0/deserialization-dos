@@ -1027,7 +1027,7 @@ Left to review: the reviewer opens every cited source and checks it against the 
 
 ### Show a missing source in a card
 
-Where no public source describes a technique or a variant directly, say so in a card at the start of its section, not in the body text. The card has the same wording on every page, so that readers recognize it. It says what the section is based on, because a missing source doesn't mean that the content is wrong. Look for a source first, for example in the paper that defines the technique and in the bug system of the runtime, and prefer a source to the card.
+The first hard rule in [`AGENTS.md`](../AGENTS.md#hard-rules) allows some techniques and variants that no public source describes directly. For those, say so in a card at the start of the section, not in the body text. The card has the same wording on every page, so that readers recognize it. It says what the section is based on, because a missing source doesn't mean that the content is wrong. Look for a source first, for example in the paper that defines the technique and in the bug system of the runtime, and prefer a source to the card.
 
 | Language | Card |
 |---|---|
