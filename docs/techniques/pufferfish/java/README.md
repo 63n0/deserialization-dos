@@ -56,7 +56,7 @@ All threads of the JVM share the heap, so an `OutOfMemoryError` can also occur o
 
 Raising the limit on the heap size doesn't prevent Pufferfish. With a graph of width 2, one more level roughly doubles the length of the string, so the attacker can exceed a higher limit with a few more levels.
 
-Even if the heap has room, `toString()` ends with an `OutOfMemoryError` once the string gets too long. `StringBuilder` keeps the string in one array, and the error occurs when the array needs to be longer than the largest `int` value (2,147,483,647) [[7]](#references). On Java 9 and later, this is a byte array, so the conversion allocates an array of about 2 GiB before the error occurs. So this limit doesn't replace a measure. In a test on Java 21, the heap limit was 13 GiB. The string conversion of a graph of width 2 and depth 29 reached the limit on the array length before the heap ran out.
+Even if the heap has room, an `OutOfMemoryError` occurs when the string that `StringBuilder` builds reaches the limit on its length [[7]](#references). For example, on Java 21, the string conversion of a graph of width 2 and depth 29 ran out of heap with a heap limit of 4 GiB. With limits from 5 GiB to 12 GiB, the string reached the limit on its length before the heap ran out. The error was an `OutOfMemoryError` in both cases.
 
 ### Isolating the deserialization in a separate process
 
