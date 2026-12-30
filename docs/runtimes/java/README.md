@@ -55,7 +55,7 @@ HotSpot, the JVM of OpenJDK, fails two kinds of array allocation immediately, wi
 
 **A length beyond the VM limit**, such as `Integer.MAX_VALUE`, fails with `OutOfMemoryError` ("Requested array size exceeds VM limit") whatever the size of the heap. The limit lies a few elements below `Integer.MAX_VALUE`.
 
-The options in the following table set the size of the heap or change what happens at an `OutOfMemoryError` [[18]](#references).
+The following options relate to memory allocation [[18]](#references).
 
 | Option | Effect |
 |---|---|
@@ -65,9 +65,7 @@ The options in the following table set the size of the heap or change what happe
 | `-XX:+HeapDumpOnOutOfMemoryError`, `-XX:HeapDumpPath` | Writes a heap dump at the first `OutOfMemoryError`, to the given path |
 | `-XX:OnOutOfMemoryError` | Runs the given commands at the first `OutOfMemoryError` |
 
-On HotSpot, the options that react to an `OutOfMemoryError` apply only to errors that the JVM raises [[20]](#references). These include the errors for an array larger than the heap and for a length beyond the VM limit. With `-XX:+ExitOnOutOfMemoryError`, for example, a single array larger than the heap ends the process. An error that library or application code throws with `throw new OutOfMemoryError(...)` isn't covered.
-
-On OpenJ9 0.20.0 and later, `-XX:+ExitOnOutOfMemoryError` also applies only to errors that the VM raises [[21]](#references).
+On HotSpot, the options that react to an `OutOfMemoryError` apply to errors that the JVM raises, such as `Java heap space` and `Requested array size exceeds VM limit`. They don't apply to errors that library or application code throws with a `throw` statement [[20]](#references). Before version 0.20.0 of OpenJ9, `-XX:+ExitOnOutOfMemoryError` also applied to errors that code throws. Since then, it applies only to errors that the VM raises [[21]](#references).
 
 ## Recursion and stack depth
 

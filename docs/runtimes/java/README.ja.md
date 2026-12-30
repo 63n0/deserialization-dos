@@ -58,7 +58,7 @@ OpenJDK の JVM である HotSpot では、次の2種類の配列の割り当て
 
 **VM の上限を超える長さ** (`Integer.MAX_VALUE` など) の割り当ては、ヒープの大きさに関わらず失敗します。このときの `OutOfMemoryError` は Requested array size exceeds VM limit です。上限は `Integer.MAX_VALUE` の数要素手前です。
 
-次の表のオプションは、ヒープの大きさを決めるか、`OutOfMemoryError` が起きたときの動作を変えます[[18]](#参考文献)。
+メモリ割り当てに関連するオプションは次のとおりです[[18]](#参考文献)。
 
 | オプション | 効果 |
 |---|---|
@@ -68,9 +68,7 @@ OpenJDK の JVM である HotSpot では、次の2種類の配列の割り当て
 | `-XX:+HeapDumpOnOutOfMemoryError`、`-XX:HeapDumpPath` | 最初の `OutOfMemoryError` が起きたときに、指定したパスへヒープダンプを書く |
 | `-XX:OnOutOfMemoryError` | 最初の `OutOfMemoryError` が起きたときに、指定したコマンドを実行する |
 
-HotSpot では、`OutOfMemoryError` が起きたときの動作を変えるオプションの対象は、JVM が発生させたエラーだけです[[20]](#参考文献)。ヒープより大きい配列や、VM の上限を超える長さの配列の割り当てで発生したエラーは対象になります。例えば、`-XX:+ExitOnOutOfMemoryError` を指定すると、ヒープより大きい配列1つでプロセスが終了します。一方、ライブラリやアプリケーションのコードが `throw new OutOfMemoryError(...)` で投げたエラーは対象になりません。
-
-OpenJ9 のバージョン 0.20.0 以降でも、`-XX:+ExitOnOutOfMemoryError` の対象は VM が発生させたエラーだけです[[21]](#参考文献)。
+HotSpot で `OutOfMemoryError` が起きたときの動作を変えるオプションは、`Java heap space` や `Requested array size exceeds VM limit` のように JVM が発生させたエラーを対象とします。ライブラリやアプリケーションのコードが `throw` で投げたエラーは対象としません[[20]](#参考文献)。OpenJ9 の `-XX:+ExitOnOutOfMemoryError` は、0.20.0 より前のバージョンでは `throw` で投げたエラーも対象としましたが、0.20.0 以降は VM が発生させたエラーだけを対象とします[[21]](#参考文献)。
 
 ## 再帰とスタックの深さ
 

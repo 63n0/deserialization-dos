@@ -547,7 +547,7 @@ Use the conjunctions and the frequent particles below only in the meaning the ta
 | 語 | 意味 | 使う場面 |
 |---|---|---|
 | しかし | 逆接 | 前の文から予想される結論と反対の結論を述べる |
-| ただし | 例外・条件 | 前の文が成り立たない場合や、成り立つための条件を補う |
+| ただし | 例外・条件 | 前の文の主張を保ったまま、例外や条件を1文で補う。段落の冒頭では使わない |
 | また | 並列 | 前の文と同じ種類の事柄を加える |
 | したがって | 結論 | 2つ以上の文で述べた根拠から、段落の結論を導く。直前の1文の結果を述べるだけの文には使わない |
 | そのため、このため | 結果 | 直前の1文が理由で、後の文が結果である。短ければ「〜は…ため、〜です」の1文にする |
@@ -568,7 +568,14 @@ Use the conjunctions and the frequent particles below only in the meaning the ta
 | 時間の制限は CPU 時間を抑えます。なお、時間の制限はヒープ使用量を抑えません。 (a limit of the measure, not a side note) | 時間の制限は CPU 時間を抑えます。ただし、ヒープ使用量は抑えません。 |
 | 処理中のオブジェクトの記録の方法の限界 | 処理中のオブジェクトを記録する方法の限界 |
 
-Left to review, except the topic は, which `sentence-hints` warns about (see [Put one topic は in a sentence](#put-one-topic-は-in-a-sentence)). This table also fixes the meanings that [Use しかし only for a contrary conclusion](#use-しかし-only-for-a-contrary-conclusion) relies on.
+Before writing ただし, check two things. First, the statement before it must have led the reader to expect something that the exception corrects; a ただし that comes before the reader has formed that expectation has nothing to correct. Second, the point of the passage must stay with the statement before it. If the rest of the paragraph builds on the exception, the exception is the point: state it directly without a conjunction, or start a new paragraph with it.
+
+| Avoid | Write |
+|---|---|
+| 循環を使うと、制限内のグラフでもヒープを枯渇させられます。ただし、自己参照を検出するコレクションがあります。例えば、… この機構は互いに参照する2つのコレクションで回避できます。 (the paragraph goes on about the exception, and the usable graph comes last) | 循環を使うと、制限内のグラフでもヒープを枯渇させられます。標準のコレクションで循環させる場合は、互いに参照する2つのコレクションを使います。自己参照を検出するコレクションがあるためです。 |
+| ただし、拒否リストでは、… (at the start of a paragraph) | 拒否リストでは、… |
+
+`banned-words` reports a paragraph that starts with ただし in the documents on Pufferfish and on the runtimes. Left to review, except the topic は, which `sentence-hints` warns about (see [Put one topic は in a sentence](#put-one-topic-は-in-a-sentence)). This table also fixes the meanings that [Use しかし only for a contrary conclusion](#use-しかし-only-for-a-contrary-conclusion) relies on.
 
 ### Don't put part of an ordinary word in code format
 
@@ -667,6 +674,14 @@ When a measure works differently depending on the payload, start its paragraphs 
 | Avoid | Write |
 |---|---|
 | シリアライザの呼び出し箇所でエラーを捕捉すると、循環だけのペイロードがアプリケーションに及ぼす影響を抑えられます。ただし、増幅を使うペイロードの処理量は抑えられません。 | 循環だけのペイロードの場合、シリアライザの呼び出し箇所でエラーを捕捉すると、アプリケーションに及ぶ影響を抑えられます。(…) 増幅を使うペイロードの場合、エラーを捕捉しても、処理量は抑えられません。 |
+
+Where a measure prevents the technique only together with another one, name both in the opening sentence, as steps toward the effect. The reader then sees what it takes to apply the measure, and the section still opens with what the measure does.
+
+| Avoid | Write |
+|---|---|
+| この対策が有効なのは、標準のコレクションの逆直列化を全て禁止できる場合だけです。 | 標準のコレクションなどの逆直列化を全て禁止し、さらに独自のクラスで child-recursive なメソッドを避けると、Pufferfish を防げます。 |
+
+A section on a measure is also read on its own, from a link. Its first sentences say what is done, how that works, and what it prevents, without relying on the section before it.
 
 Left to review: check how each paragraph of a Mitigation section opens.
 
@@ -928,6 +943,16 @@ A Mitigation section describes measures; it doesn't say that the reader applies 
 | ほかの対策で補います。逆直列化を別のプロセスに切り離します。 | ほかの対策で補う必要があります。逆直列化を別のプロセスに切り離せば、アプリケーションのスレッドは影響を受けません。 |
 | ログには、スタックトレースの要約を記録します。 | ログには、スタックトレースの要約を記録する必要があります。 |
 | (ワーカプロセスを使う方法の説明で) アプリケーション側は、ほかのデータを拒否する必要があります。 | アプリケーション側は、ほかのデータを拒否します。 |
+
+Left to review.
+
+### Choose measurements by the claim they support
+
+Report a measurement where it supports a claim of the page, and present it as a table or a figure that the text introduces and explains. Compare what changes the outcome, and include a case that works as the baseline. Leave out a table whose rows differ only by a constant factor. State the conditions, such as the CPUs, the memory, and the heap limit, from the command that was run.
+
+| Avoid | Write |
+|---|---|
+| トランポリンのクラスごとに時間を並べた表 (every row ends in the same error after a similar time) | `hashCode()` が再帰するノードと再帰しないノードを、2種類のトランポリンと組み合わせた表 (the outcome differs) |
 
 Left to review.
 
