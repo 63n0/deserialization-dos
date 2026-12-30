@@ -1,4 +1,4 @@
-// Warns about sentence patterns that the Japanese writing rules of the style guide ask a reviewer
+// Warns about sentence patterns that the rules in style/ja-sentence.md (S) ask a reviewer
 // to look at. Each check finds candidates only; whether to rewrite is decided in review, so run
 // the rule with "severity": "warning". Code, headings, and tables are skipped.
 //
@@ -106,7 +106,7 @@ module.exports = function (context, options = {}) {
               const text = textOf(p);
               if (/など|例えば/.test(text)) {
                 report(p, new RuleError(
-                  `小節を持つ節の冒頭では、小節が何を扱うかだけを述べ、小節で述べる具体例や条件を先取りしないでください (スタイルガイドの Structure を参照): "${excerpt(text)}"`));
+                  `小節を持つ節の冒頭では、小節が何を扱うかだけを述べ、小節で述べる具体例や条件を先取りしないでください (K-1): "${excerpt(text)}"`));
               }
             }
           }
@@ -121,7 +121,7 @@ module.exports = function (context, options = {}) {
       if (!on("dsdos") || inside(node, [Syntax.Link, Syntax.Table, Syntax.TableCell, Syntax.Header])) return;
       if (/dsdos/.test(node.value)) {
         report(node, new RuleError(
-          "本文で dsdos に触れるときは、毎回 tools/ の README へのリンクにしてください (スタイルガイドの Japanese writing を参照)。"));
+          "本文で dsdos に触れるときは、毎回 tools/ の README へのリンクにしてください (K-7)。"));
       }
     },
     [Syntax.ListItem](node) {
@@ -129,7 +129,7 @@ module.exports = function (context, options = {}) {
       const first = context.getSource(node).split("\n")[0];
       if (/^\s*[-*]\s+\*\*.+?\*\*[^。：:]*[：:]\s*\S/.test(first)) {
         report(node, new RuleError(
-          `リスト項目のラベルと説明は行を分けてください (スタイルガイドの Break the line before a list item's explanation を参照): "${excerpt(first)}"`));
+          `リスト項目のラベルと説明は行を分けてください (K-4): "${excerpt(first)}"`));
       }
     },
     async [Syntax.Paragraph](node) {
@@ -137,68 +137,68 @@ module.exports = function (context, options = {}) {
       const text = textOf(node);
       if (on("two-contrasts") && (text.match(/しかし/g) || []).length >= 2) {
         report(node, new RuleError(
-          "1つの段落で「しかし」を2回使っています。段落を分けるか、論の順序を変えてください (スタイルガイドの Test every sentence with a conjunction を参照)。"));
+          "1つの段落で「しかし」を2回使っています。段落を分けるか、論の順序を変えてください (S-7)。"));
       }
       const sentences = text.split(/(?<=。)/);
       for (const sentence of sentences) {
         if (on("topic-wa") && !/一方|が、/.test(sentence) && (await topicCount(sentence)) >= 2) {
           report(node, new RuleError(
-            `「は」が1文に2回あります。対比でなければ文を分けるか「が」に変えてください。対比なら述語を同じ動詞か対義語にしてください (スタイルガイドの Japanese writing を参照): "${excerpt(sentence)}"`));
+            `「は」が1文に2回あります。対比でなければ文を分けるか「が」に変えてください。対比なら述語を同じ動詞か対義語にしてください (S-3): "${excerpt(sentence)}"`));
         }
         if (on("ika")) {
           for (const m of sentence.matchAll(IKA)) {
             if (IKA_NUMBER.test(sentence.slice(0, m.index))) continue;
             report(node, new RuleError(
-              `「以下」は直後の図、表、リストを指すときだけ使ってください。節の内容を予告せず、説明を始めてください (スタイルガイドの Japanese writing を参照): "${excerpt(sentence)}"`));
+              `「以下」は直後の図、表、リストを指すときだけ使ってください。節の内容を予告せず、説明を始めてください (S-1): "${excerpt(sentence)}"`));
           }
         }
         if (on("double-cond") && /たら/.test(sentence) && /れば/.test(sentence)) {
           report(node, new RuleError(
-            `「たら」と「れば」が1文にあります。仮定の中に仮定を入れず、前提を前の文に分けるか「…した時点で」と書いてください (スタイルガイドの Japanese writing を参照): "${excerpt(sentence)}"`));
+            `「たら」と「れば」が1文にあります。仮定の中に仮定を入れず、前提を前の文に分けるか「…した時点で」と書いてください (S-4): "${excerpt(sentence)}"`));
         }
         if (on("bai")) {
           for (const m of sentence.matchAll(BAI)) {
             report(node, new RuleError(
-              `「倍」は数値にだけ付け、「再帰の深さを掛けた量」のように書いてください (スタイルガイドの Japanese writing を参照): "${excerpt(sentence)}"`));
+              `「倍」は数値にだけ付け、量が何に比例するかを書いてください (S-9): "${excerpt(sentence)}"`));
           }
         }
         if (on("teido")) {
           for (const m of sentence.matchAll(TEIDO)) {
             report(node, new RuleError(
-              `「程度」は数値や単位の後 (100 B 程度) にだけ付け、「何がどれだけ増幅されるか」のように中身で書いてください (スタイルガイドの Japanese writing を参照): "${excerpt(sentence)}"`));
+              `「程度」は数値や単位の後 (100 B 程度) にだけ付け、何がどれだけ増えるかを書いてください (S-9): "${excerpt(sentence)}"`));
           }
         }
         if (on("root")) {
           for (const m of sentence.matchAll(ROOT)) {
             report(node, new RuleError(
-              `"${m[0]}": 「ルート」を単独で使わず、「ルートオブジェクト」と書くか役割 (トランポリンなど) で呼んでください (スタイルガイドの Japanese writing を参照)。`));
+              `"${m[0]}": 「ルート」を単独で使わず、「ルートオブジェクト」と書くか役割 (トランポリンなど) で呼んでください (T-4)。`));
           }
         }
         if (on("same-start")) {
           if (/^[\s「(]*同じ/.test(sentence)) {
             report(node, new RuleError(
-              `文頭の「同じ」で前の文を指さず、「この」「同」「当該」を使ってください (スタイルガイドの Japanese writing を参照): "${excerpt(sentence)}"`));
+              `文頭の「同じ」で前の文を指さず、「この」「同」「当該」を使ってください (S-1): "${excerpt(sentence)}"`));
           }
         }
         if (on("stop") && STOP.test(sentence) && STOP_OBJECT.test(sentence)) {
           report(node, new RuleError(
-            `「止まる」「止める」は処理にだけ使い、ペイロードや手法には「失敗する」「拒否する」「防ぐ」のように何が起きるかを書いてください (スタイルガイドの Japanese writing を参照): "${excerpt(sentence)}"`));
+            `「止まる」「止める」は処理にだけ使い、ペイロードや手法には「失敗する」「拒否する」「防ぐ」のように何が起きるかを書いてください (S-10): "${excerpt(sentence)}"`));
         }
         if (on("repeated-noun")) {
           const noun = await repeatedNoun(sentence);
           if (noun) {
             report(node, new RuleError(
-              `"${noun}": 1文の中で同じ名詞を繰り返さず、「追加する要素のハッシュ値」のように修飾でまとめてください (スタイルガイドの Japanese writing を参照): "${excerpt(sentence)}"`));
+              `"${noun}": 1文の中で同じ名詞を繰り返さず、「追加する要素のハッシュ値」のように修飾でまとめてください (S-6): "${excerpt(sentence)}"`));
           }
         }
         if (on("many-commas") && (sentence.match(/、/g) || []).length >= 3) {
           report(node, new RuleError(
-            `読点が1文に3つ以上あります。係る先が近い語の後の読点を省くか、文を分けてください。並列の区切りならこのままで構いません (スタイルガイドの Japanese writing を参照): "${excerpt(sentence)}"`));
+            `読点が1文に3つ以上あります。係る先が近い語の後の読点を省くか、文を分けてください。並列の区切りならこのままで構いません (S-5): "${excerpt(sentence)}"`));
         }
         if (on("short-comma")) {
           for (const m of sentence.matchAll(SHORT_COMMA)) {
             report(node, new RuleError(
-              `短い述語の前に読点を打たないでください (スタイルガイドの Japanese writing を参照): "…${m[0]}"`));
+              `短い述語の前に読点を打たないでください (S-5): "…${m[0]}"`));
           }
         }
       }

@@ -55,7 +55,7 @@ module.exports = function (context, options = {}) {
             defined.some((d) => d.includes(word) || word.includes(d));
           if (!known && !seen.has(word) && /[぀-ヿ一-鿿]/.test(word)) {
             seen.add(word);
-            report(node, new RuleError(`「${word}」: 名詞が3つ以上続く語です。用語表にない語なら、使う前に定義してください (スタイルガイドの Define a page-specific term before its first use を参照)。`, { index: node.value.indexOf(word) }));
+            report(node, new RuleError(`「${word}」: 名詞が3つ以上続く語です。用語表にない語なら、使う前に定義してください (T-6)。`, { index: node.value.indexOf(word) }));
           }
         }
         run = [];

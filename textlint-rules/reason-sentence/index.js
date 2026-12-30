@@ -13,7 +13,7 @@ module.exports = function (context, options = {}) {
       for (const sentence of getSource(node).split("。")) {
         const body = sentence.trim().replace(/\s*\([^()]*(?:\([^()]*\)[^()]*)*\)$/u, "");
         if (/ためです$/u.test(body) && !/^(?:これは|なぜなら)/u.test(body)) {
-          report(node, new RuleError(`理由は「〜ため、〜です」のように結論より前に書くか、「これは」「なぜなら」で始めてください (スタイルガイドの Give the reason before the claim を参照): "…${body.slice(-20)}"`));
+          report(node, new RuleError(`理由は「〜ため、〜です」のように結論より前に書くか、「これは」「なぜなら」で始めてください (S-8): "…${body.slice(-20)}"`));
         }
       }
     },

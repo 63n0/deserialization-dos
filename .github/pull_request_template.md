@@ -18,6 +18,6 @@
 
 - [ ] Only techniques that the first hard rule in `AGENTS.md` allows, each statement citing public sources, and the card where no source describes the technique directly
 - [ ] Content added to docs/ verified with `dsdos test` or a lab
-- [ ] `npm run lint` passes, and the changed text follows the rules textlint can't check (Writing style in AGENTS.md and templates/style-guide.md)
+- [ ] `npm run lint` passes, and the changed text follows the rules textlint can't check (the rules in style/, reviewed as style/review/README.md describes)
 - [ ] For a change to an English document, the Japanese translation updated with its `source-commit`, or the contradicting translation removed
 - [ ] No generated payloads committed

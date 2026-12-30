@@ -19,7 +19,7 @@ rules:
     pattern: /child recursive/i
   - expected: many-to-many
     pattern: /many to many/i
-  # Serialization filters, as named in the Javadoc of ObjectInputFilter (see templates/style-guide.md)
+  # Serialization filters, as named in the Javadoc of ObjectInputFilter (T-2 in style/terms.md)
   - expected: JVM-wide filter
     pattern: /(?:process-wide|global) filter/i
   - expected: stream-specific filter
@@ -27,7 +27,7 @@ rules:
   - expected: class path
     pattern: /\bclasspath\b/i
   # Google developer documentation style guide: word list and abbreviations
-  # (see templates/style-guide.md). Only entries that apply to these documents.
+  # (E-1 in style/en.md). Only entries that apply to these documents.
   - expected: preceding
     pattern: /\b(?<=(?:described|listed|shown|mentioned) )above\b|\babove(?=[.,:;])/
   - expected: for example

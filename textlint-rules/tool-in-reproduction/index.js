@@ -18,7 +18,7 @@ module.exports = function (context, options = {}) {
   const chain = /^[a-z]+:[a-z]+(?:,[a-z]+:[a-z]+)*$/;
   const message = "Explain the technique by its concepts, not by the syntax of dsdos. " +
     "Name the classes, the graph, or the method instead; parameter names and values belong in Reproduction " +
-    "(see Concepts before the tool in templates/style-guide.md).";
+    "(C-11).";
 
   let inReproduction = false;
   const headingText = (node) => getSource(node).replace(/^#+\s*/, "").trim();

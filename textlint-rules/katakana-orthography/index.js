@@ -1,4 +1,4 @@
-// Checks how loanwords are written in katakana (see templates/style-guide.md).
+// Checks how loanwords are written in katakana (N-2 in style/ja-notation.md).
 // - "ヴ" is not used; write the バ row instead (公用文作成の考え方).
 // - Small kana appear only in the combinations of the tables of 外来語の表記
 //   (1991 Cabinet notice), plus the ordinary ャュョ after the イ column.

@@ -18,7 +18,7 @@ module.exports = function (context, options = {}) {
       while (block.parent && block.type !== Syntax.Paragraph && block.type !== Syntax.TableCell) block = block.parent;
       const before = getSource(block).slice(0, node.range[0] - block.range[0]);
       if (QUALIFIED.test(before) || ENUMERATED.test(before)) return;
-      report(node, new RuleError(`\`${node.value}\` の前に「メソッド」を付けてください (スタイルガイドの Say what a code name is を参照)。`));
+      report(node, new RuleError(`\`${node.value}\` の前に「メソッド」を付けてください (N-7)。`));
     },
   };
 };

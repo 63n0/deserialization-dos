@@ -20,7 +20,7 @@ module.exports = function (context) {
       if (TOUCHING.test(before) || TOUCHING.test(after)) {
         const word = `${before}${source.slice(start, end)}${after}`;
         report(node, new RuleError(
-          `Separate inline code from the words around it, or write an ordinary word without code format: "${word}" (style guide: Don't put part of an ordinary word in code format)`));
+          `Separate inline code from the words around it, or write an ordinary word without code format: "${word}" (N-7)`));
       }
     },
   };
