@@ -111,7 +111,7 @@
         "trampoline",
         "cycle",
         "marker",
-        "string-length"
+        "leaf"
       ]
     },
     "code-span-boundary": {

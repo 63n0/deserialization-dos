@@ -494,7 +494,7 @@
         "trampoline",
         "cycle",
         "marker",
-        "string-length"
+        "leaf"
       ]
     },
     "no-taigendome": {

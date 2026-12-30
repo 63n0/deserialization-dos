@@ -7,6 +7,7 @@ import java.lang.reflect.Field;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.BitSet;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
@@ -45,6 +46,7 @@ final class Pufferfish implements Technique {
     static final String[] NODES = {
         "arraydeque", "arraylist", "linkedlist", "vector", "copyonwritearraylist", "hashset", "linkedhashset"};
     static final String[] MARKERS = {"all", "needed"};
+    static final String[] LEAVES = {"none", "string", "bitset"};
 
     static final String XSTRING = "com.sun.org.apache.xpath.internal.objects.XString";
     static final String XSTRINGFORFSB = "com.sun.org.apache.xpath.internal.objects.XStringForFSB";
@@ -98,8 +100,10 @@ final class Pufferfish implements Technique {
                 Param.choice("marker", "all", MARKERS,
                         "all: a string in every node but the first of each level; needed: only in nodes whose"
                                 + " parents are sets, which would otherwise keep one of the equal nodes"),
-                Param.integer("string-length", 0, 0, 100_000_000,
-                        "Length of one string that every node of the last level also contains; 0: no string"));
+                Param.choice("leaf", "none", LEAVES,
+                        "Object that every node of the last level also contains, one for all of them: none; string: a"
+                                + " string of `size` characters; bitset: a BitSet whose bits are all set"),
+                Param.integer("size", 10_000, 1, 100_000_000, "Size of the leaf in bytes; no effect with leaf=none"));
     }
 
     @Override
@@ -110,13 +114,7 @@ final class Pufferfish implements Technique {
         String node = (String) params.get("node");
         Chain chain = parseChain((String) params.get("trampoline"));
         boolean allMarkers = params.get("marker").equals("all");
-        int stringLength = ((Long) params.get("string-length")).intValue();
-        String longString = null;
-        if (stringLength > 0) {
-            char[] chars = new char[stringLength];
-            Arrays.fill(chars, 'x');
-            longString = new String(chars);
-        }
+        Object leaf = newLeaf((String) params.get("leaf"), ((Long) params.get("size")).intValue());
 
         // The top node is the object whose toString() the trampoline reaches. It is built empty,
         // the trampoline is built around it, and the levels are added to it afterwards, so that
@@ -143,7 +141,7 @@ final class Pufferfish implements Technique {
                 Collection n = newNode(node);
                 if (i > 0 && (allMarkers || hashedParent)) n.add(String.valueOf(i));
                 // One object shared by the last level: the stream holds it once, toString() repeats it per path.
-                if (longString != null && level == depth - 1) n.add(longString);
+                if (leaf != null && level == depth - 1) n.add(leaf);
                 nodes.add(n);
             }
             for (Collection parent : parents) parent.addAll(nodes);
@@ -171,6 +169,20 @@ final class Pufferfish implements Technique {
     static Collection newNode(String kind) {
         if (kind.equals("arraydeque")) return new ArrayDeque();
         return SerialDos.newNode(kind);
+    }
+
+    /** The object shared by the last level: about `size` bytes in the stream, or null for none. */
+    static Object newLeaf(String kind, int size) {
+        if (kind.equals("none")) return null;
+        if (kind.equals("string")) {
+            char[] chars = new char[size];
+            Arrays.fill(chars, 'x');
+            return new String(chars);
+        }
+        // BitSet.toString() lists the index of every set bit, so its result is much longer than the bits.
+        BitSet bits = new BitSet();
+        bits.set(0, size * 8);
+        return bits;
     }
 
     // ---- the trampoline chain -----------------------------------------------------------------
