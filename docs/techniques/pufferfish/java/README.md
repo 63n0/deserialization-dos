@@ -28,12 +28,12 @@ A class can serve as a node if its `toString()` method recursively converts seve
 
 Among the standard classes, collections such as `ArrayDeque`, `ArrayList`, and `LinkedList` can serve as nodes. These classes inherit the `toString()` method of the standard class `AbstractCollection`, which converts each element [[2]](#references).
 
-Some trampolines compute the hash code of the root object before the string conversion. For example, a trampoline that uses the standard class `HashMap` calls the `hashCode()` method of the root object before it compares the keys (see [Trampolines](jdk.md#trampolines)). If the `hashCode()` method of a node then calls the `hashCode()` methods of the nodes that it refers to, recursively, [SerialDOS](../../serialdos/README.md) occurs before the string conversion. With a deep enough graph, the hash code computation doesn't finish in a practical time, so `toString()` is never called and the heap doesn't run out.
+With some trampolines, [SerialDOS](../../serialdos/README.md) occurs before the string conversion, and the heap may not run out. For example, a trampoline that uses the standard class `HashMap` also calls the `hashCode()` method of the root object when it computes the hash codes of the keys (see [Trampolines](jdk.md#trampolines)). If the `hashCode()` method of a node then calls the `hashCode()` methods of the nodes that it refers to, recursively, SerialDOS occurs before the string conversion. With a deep enough graph, the hash code computation doesn't finish in a practical time, so `toString()` is never called and the heap doesn't run out.
 
 There are two ways to keep SerialDOS from occurring before the string conversion:
 
 - **Use a trampoline that doesn't compute the hash code first**\
-  With `jdk`, a trampoline that uses the standard class `JComponent` is an example. The standard classes `ArrayList` and `LinkedList`, whose `hashCode()` methods recurse, can then serve as nodes too.
+  With `jdk`, a trampoline that uses the standard class `JComponent` is an example. The standard classes `ArrayList` and `LinkedList`, whose `hashCode()` methods recurse, can serve as nodes with this trampoline.
 - **Choose a node class whose `hashCode()` method doesn't recurse**\
   For example, the standard class `ArrayDeque` inherits the `hashCode()` method of `Object`, the base class of every class, without overriding it [[4]](#references). That method doesn't compute the hash codes of the elements, so it doesn't recurse.
 

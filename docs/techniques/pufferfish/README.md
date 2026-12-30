@@ -144,7 +144,7 @@ The following measures against SerialDOS are also effective against Pufferfish, 
 This prevents not only Pufferfish but also other attacks that rely on insecure deserialization, such as arbitrary code execution.
 
 **[Avoiding child-recursive methods](../serialdos/README.md#avoiding-child-recursive-methods)**\
-In the classes of the application, keep resource-monotonic methods from visiting fields that can refer to a node, such as collections. For example, leave those fields out of the string conversion. Where classes that the application can't change, such as the collections of the standard library, can also serve as nodes, this measure has no effect, and another measure is needed.
+In the classes of the application, keep resource-monotonic methods from visiting fields that can refer to a node, such as collections. For example, leave those fields out of the string conversion. But classes from outside the application, such as the collections of the standard library, can also serve as nodes. If the serializer accepts these classes, this measure has no effect, and another measure is needed.
 
 **[Rejecting shared references](../serialdos/README.md#rejecting-shared-references)**\
 If shared references are rejected, the attacker can't build the many-to-many pattern that Pufferfish requires. Without shared references, each path needs its own nodes, so a large accumulated result requires a large payload.

@@ -58,15 +58,19 @@ OpenJDK の JVM である HotSpot では、次の2種類の配列の割り当て
 
 **VM の上限を超える長さ** (`Integer.MAX_VALUE` など) の割り当ては、ヒープの大きさに関わらず失敗します。このときの `OutOfMemoryError` は Requested array size exceeds VM limit です。上限は `Integer.MAX_VALUE` の数要素手前です。
 
-次の表のオプションは、ヒープの大きさを決めるか、`OutOfMemoryError` が起きたときの動作を変えます[[18]](#参考文献)。後者は、上の2つの場合も含め、全ての `OutOfMemoryError` に働きます。例えば `-XX:+ExitOnOutOfMemoryError` を指定すると、ヒープより大きい配列1つでプロセスが終了します。
+次の表のオプションは、ヒープの大きさを決めるか、`OutOfMemoryError` が起きたときの動作を変えます[[18]](#参考文献)。
 
 | オプション | 効果 |
 |---|---|
 | `-Xmx`、`-XX:MaxRAMPercentage` | ヒープの最大サイズを、バイト数又は使えるメモリに対する割合で指定する |
 | `-XX:+ExitOnOutOfMemoryError` | 最初の `OutOfMemoryError` で JVM を終了する |
 | `-XX:+CrashOnOutOfMemoryError` | 最初の `OutOfMemoryError` で JVM を異常終了させ、クラッシュログを書く |
-| `-XX:+HeapDumpOnOutOfMemoryError`、`-XX:HeapDumpPath` | `OutOfMemoryError` が起きたときに、指定したパスへヒープダンプを書く |
-| `-XX:OnOutOfMemoryError` | `OutOfMemoryError` が起きたときに、指定したコマンドを実行する |
+| `-XX:+HeapDumpOnOutOfMemoryError`、`-XX:HeapDumpPath` | 最初の `OutOfMemoryError` が起きたときに、指定したパスへヒープダンプを書く |
+| `-XX:OnOutOfMemoryError` | 最初の `OutOfMemoryError` が起きたときに、指定したコマンドを実行する |
+
+HotSpot では、`OutOfMemoryError` が起きたときの動作を変えるオプションの対象は、JVM が発生させたエラーだけです[[20]](#参考文献)。ヒープより大きい配列や、VM の上限を超える長さの配列の割り当てで発生したエラーは対象になります。例えば、`-XX:+ExitOnOutOfMemoryError` を指定すると、ヒープより大きい配列1つでプロセスが終了します。一方、ライブラリやアプリケーションのコードが `throw new OutOfMemoryError(...)` で投げたエラーは対象になりません。
+
+OpenJ9 のバージョン 0.20.0 以降でも、`-XX:+ExitOnOutOfMemoryError` の対象は VM が発生させたエラーだけです[[21]](#参考文献)。
 
 ## 再帰とスタックの深さ
 
@@ -125,3 +129,5 @@ Java には、スレッドを外から安全に止める方法がありません
 17. *Understand the OutOfMemoryError Exception* (Java SE Troubleshooting Guide): <https://docs.oracle.com/en/java/javase/21/troubleshoot/troubleshooting-memory-leaks.html>
 18. *The java Command* (Java SE Tool Reference): <https://docs.oracle.com/en/java/javase/21/docs/specs/man/java.html>
 19. JDK-8289610, *Degrade Thread.stop*: <https://bugs.openjdk.org/browse/JDK-8289610>
+20. JDK-8257790, *ExitOnOutOfMemoryError doesn't cover OOMEs from Java libraries*: <https://bugs.openjdk.org/browse/JDK-8257790>
+21. *What's new in version 0.20.0* (Eclipse OpenJ9): <https://github.com/eclipse-openj9/openj9-docs/blob/master/docs/version0.20.md>

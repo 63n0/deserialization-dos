@@ -55,15 +55,19 @@ HotSpot, the JVM of OpenJDK, fails two kinds of array allocation immediately, wi
 
 **A length beyond the VM limit**, such as `Integer.MAX_VALUE`, fails with `OutOfMemoryError` ("Requested array size exceeds VM limit") whatever the size of the heap. The limit lies a few elements below `Integer.MAX_VALUE`.
 
-The options in the table below set the size of the heap or change what happens at an `OutOfMemoryError` [[18]](#references). The latter act on every `OutOfMemoryError`, including those of the two preceding cases: with `-XX:+ExitOnOutOfMemoryError`, a single array larger than the heap ends the process.
+The options in the following table set the size of the heap or change what happens at an `OutOfMemoryError` [[18]](#references).
 
 | Option | Effect |
 |---|---|
 | `-Xmx`, `-XX:MaxRAMPercentage` | Sets the maximum heap size, in bytes or as a share of the available memory |
 | `-XX:+ExitOnOutOfMemoryError` | Exits the JVM at the first `OutOfMemoryError` |
 | `-XX:+CrashOnOutOfMemoryError` | Aborts the JVM at the first `OutOfMemoryError` and writes a crash log |
-| `-XX:+HeapDumpOnOutOfMemoryError`, `-XX:HeapDumpPath` | Writes a heap dump at an `OutOfMemoryError`, to the given path |
-| `-XX:OnOutOfMemoryError` | Runs the given commands at an `OutOfMemoryError` |
+| `-XX:+HeapDumpOnOutOfMemoryError`, `-XX:HeapDumpPath` | Writes a heap dump at the first `OutOfMemoryError`, to the given path |
+| `-XX:OnOutOfMemoryError` | Runs the given commands at the first `OutOfMemoryError` |
+
+On HotSpot, the options that react to an `OutOfMemoryError` apply only to errors that the JVM raises [[20]](#references). These include the errors for an array larger than the heap and for a length beyond the VM limit. With `-XX:+ExitOnOutOfMemoryError`, for example, a single array larger than the heap ends the process. An error that library or application code throws with `throw new OutOfMemoryError(...)` isn't covered.
+
+On OpenJ9 0.20.0 and later, `-XX:+ExitOnOutOfMemoryError` also applies only to errors that the VM raises [[21]](#references).
 
 ## Recursion and stack depth
 
@@ -122,3 +126,5 @@ The table below lists the Java serializers that this repository describes.
 17. *Understand the OutOfMemoryError Exception* (Java SE Troubleshooting Guide): <https://docs.oracle.com/en/java/javase/21/troubleshoot/troubleshooting-memory-leaks.html>
 18. *The java Command* (Java SE Tool Reference): <https://docs.oracle.com/en/java/javase/21/docs/specs/man/java.html>
 19. JDK-8289610, *Degrade Thread.stop*: <https://bugs.openjdk.org/browse/JDK-8289610>
+20. JDK-8257790, *ExitOnOutOfMemoryError doesn't cover OOMEs from Java libraries*: <https://bugs.openjdk.org/browse/JDK-8257790>
+21. *What's new in version 0.20.0* (Eclipse OpenJ9): <https://github.com/eclipse-openj9/openj9-docs/blob/master/docs/version0.20.md>

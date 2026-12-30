@@ -56,7 +56,7 @@
         {"pattern": "運(?:ぶ|び|ん)", "message": "「含む」「送信する」のように、何をするかを書いてください (スタイルガイドの Write plainly を参照)。", "paths": ["docs/techniques/pufferfish/"]},
         {"pattern": "発火|時間の(?:上限|制限)", "message": "「タイムアウト」「タイムアウトになる」と書いてください (スタイルガイドの Write plainly を参照)。", "paths": ["docs/techniques/pufferfish/"]},
         {"pattern": "(?:メモリ|ヒープ|資源|結果|消費)を[^。、]{0,6}抑え", "message": "何の量をどうするかを「メモリの使用量を制限する」のように書いてください (スタイルガイドの Write plainly を参照)。", "paths": ["docs/techniques/pufferfish/"]},
-        {"pattern": "働(?:く|き|か|け)", "message": "対策には「有効です」「防げます」と書いてください (スタイルガイドの Write plainly を参照)。", "paths": ["docs/techniques/pufferfish/"]},
+        {"pattern": "働(?:く|き|か|け)", "message": "対策には「有効です」「防げます」と書いてください (スタイルガイドの Write plainly を参照)。", "paths": ["docs/techniques/pufferfish/", "docs/runtimes/"]},
         {"pattern": "内容から|内容に基づく", "message": "何の内容かを「要素やフィールドを文字列化した値」のように書いてください (スタイルガイドの Write plainly を参照)。", "paths": ["docs/techniques/pufferfish/"]},
         {"pattern": "手法(?:は|が|を)[^。]{0,12}(?:成立|防|止)", "message": "「手法」で指さず、手法の名前を書いてください (スタイルガイドの Write plainly を参照)。", "paths": ["docs/techniques/pufferfish/"]},
         {"pattern": "(?<!単体)(?:の|で|する|、|。|^)テスト", "message": "脆弱性を確かめる文脈では「検証」と書いてください (スタイルガイドの Write plainly を参照)。", "paths": ["docs/techniques/pufferfish/"]},
