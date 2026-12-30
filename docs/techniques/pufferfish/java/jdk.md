@@ -51,7 +51,7 @@ The outer map compares the two inner maps only if their hash codes are equal, wh
 
 Comparing the inner maps compares the values that the two maps assign to the same key. For `"yy"`, for example, the first map holds A and the second holds B, so A is compared with B.
 
-A trampoline that uses `HashMap`, `Hashtable`, `ConcurrentHashMap`, or `UIDefaults$TextAndMnemonicHashMap` calls the `hashCode()` of the root object before its `toString()`. If the `hashCode()` method of the node recurses, [SerialDOS](../../serialdos/README.md) occurs before the heap runs out. So combine these classes with a node whose `hashCode()` method doesn't recurse, such as `ArrayDeque` (see [Nodes](README.md#nodes)).
+A trampoline that uses `HashMap`, `Hashtable`, `ConcurrentHashMap`, or `UIDefaults$TextAndMnemonicHashMap` calls the `hashCode()` of the root object before its `toString()`. If the `hashCode()` method of the node recurses and the graph is deep, [SerialDOS](../../serialdos/README.md) occurs before the heap runs out. So for a deep graph, combine these classes with a node whose `hashCode()` method doesn't recurse, such as `ArrayDeque` (see [Nodes](README.md#nodes)).
 
 GadgetBuilder, a tool that generates gadget chains, also implements trampolines with these classes [[5]](#references).
 
@@ -85,10 +85,11 @@ The following commands generate a payload and deserialize it in a child process 
 ./dsdos java test java/jdk/pufferfish --param trampoline=tostring:uidefaults,equals:hashmap --param depth=28
 ```
 
-`--param string-length` adds [one long string](../README.md#amplification-with-long-strings) to the graph, which exhausts the heap at a smaller depth:
+`--param leaf` adds [one long string](../README.md#amplification-with-long-strings) or one `BitSet` to the graph, and `--param size` sets its size in bytes. A string has one byte per character. With either, the heap runs out at a smaller depth:
 
 ```bash
-./dsdos java test java/jdk/pufferfish --param string-length=10000 --param depth=14
+./dsdos java test java/jdk/pufferfish --param leaf=string --param size=10000 --param depth=14
+./dsdos java test java/jdk/pufferfish --param leaf=bitset --param size=1024 --param depth=12
 ```
 
 [dsdos for Java](../../../../tools/java/README.md#parameters-of-javajdkpufferfish) lists the available classes and the other options.
@@ -101,7 +102,7 @@ Even if the graph doesn't exhaust the heap, the thread that deserializes occupie
 
 ### Observed results
 
-Unless another version is named, the results are from OpenJDK 21.0.13.1 (Temurin). `dsdos test` ran in a container limited to two CPUs (Intel Xeon @ 2.70 GHz) and 2 GiB of memory, with a heap limit of 512 MiB. Unless stated otherwise, the graph has width 2 and `ArrayDeque` nodes, and the trampoline combines `JComponent` and `XString`. Times are measured around `readObject`. "Peak memory" is the peak resident set size of the deserializing process.
+Unless another version is named, the results are from OpenJDK 21.0.13.1 (Temurin). `dsdos test` ran in a container limited to two CPUs (Intel Xeon @ 2.70 GHz) and 2 GiB of memory, with a heap limit of 512 MiB and the G1 garbage collector. The depth at which the heap runs out can vary, for example with the garbage collector. Unless stated otherwise, the graph has width 2 and `ArrayDeque` nodes, and the trampoline combines `JComponent` and `XString`. Times are measured around `readObject`. "Peak memory" is the peak resident set size of the deserializing process.
 
 **Depth of the graph**
 
@@ -119,17 +120,21 @@ A graph of width 8 and depth 9, with a payload of 6,390 bytes, caused an `OutOfM
 
 The peak memory exceeds 512 MiB because it covers the whole process, while `-Xmx` limits only the heap.
 
-**Long strings**
+**Long strings and `BitSet`**
 
-The longer the string that the graph contains, the shallower the graph that exhausted the heap. The following table shows the smallest depth at which the heap ran out when every node of the bottom level referred to [one long string](../README.md#amplification-with-long-strings). In each row, a graph that was one level shallower completed. The times are measured until the `OutOfMemoryError`, and are medians of three runs.
+The longer the string of the object that the bottom level refers to, the shallower the graph that exhausted the heap. The following table shows the smallest depth at which the heap ran out when every node of the bottom level referred to [one long string](../README.md#amplification-with-long-strings) or to one `java.util.BitSet`. In each row, a graph that was one level shallower completed. The times are measured until the `OutOfMemoryError`, and are medians of three runs.
 
-| length of the string (characters) | smallest depth | payload (bytes) | time (ms) |
-|---:|---:|---:|---:|
-| no string | 25 | 3,952 | 4,278 |
-| 1,000 | 18 | 4,680 | 2,450 |
-| 10,000 | 14 | 13,520 | 1,113 |
-| 100,000 | 11 | 103,406 | 1,319 |
-| 1,000,000 | 8 | 1,003,286 | 1,499 |
+| object that the bottom level refers to | smallest depth | payload (bytes) | time (ms) |
+|---|---:|---:|---:|
+| none | 25 | 3,952 | 4,278 |
+| string of 1,000 characters | 18 | 4,680 | 2,450 |
+| string of 10,000 characters | 14 | 13,520 | 1,113 |
+| string of 100,000 characters | 11 | 103,406 | 1,319 |
+| string of 1,000,000 characters | 8 | 1,003,286 | 1,499 |
+| `BitSet` of 1,024 bytes | 12 | 4,530 | 1,549 |
+| `BitSet` of 8,192 bytes | 9 | 11,578 | 1,727 |
+
+A `BitSet` can exhaust the heap with both a smaller payload and a shallower graph than a string. For example, the `BitSet` of 1,024 bytes needed depth 12 and a payload of 4,530 bytes. The string of 10,000 characters needed depth 14 and a payload of 13,520 bytes. The `toString()` method of `BitSet` lists the index of every bit that is set [[9]](#references). In these tests all bits were set, so the `BitSet` of 1,024 bytes was converted to a string of 48,042 characters.
 
 **Heap use over time**
 
@@ -152,7 +157,7 @@ The following table compares the effect of the node's `hashCode()` method with g
 | `HashSet` | `JComponent` | stopped | 60 | 56 |
 | `HashSet` | `HashMap` | stopped | 60 | 51 |
 
-In the three combinations that were stopped, the hash code computation didn't finish within 60 seconds, and the peak memory stayed low. The hash codes of the `ArrayList` nodes are computed by the trampoline with `HashMap`, and those of the `HashSet` nodes by the rebuilding of the `HashSet`.
+In the three combinations that were stopped, the hash code computation didn't finish within 60 seconds, and the peak memory was 41 to 56 MiB. The hash codes of the `ArrayList` nodes are computed by the trampoline with `HashMap`, and those of the `HashSet` nodes by the rebuilding of the `HashSet`.
 
 **Java versions**
 
@@ -179,7 +184,7 @@ The most reliable measure is [not deserializing untrusted data](#not-deserializi
 | Limiting the memory use | runtime | set a limit with `-Xmx`, which reduces the effect on other processes |
 | Isolating the deserialization in a separate process | runtime | keeps the effect of running out of heap on the worker side |
 | Restricting the classes | serializer | reject every node class, or keep a trampoline from being formed |
-| Limiting the size of the graph | serializer | limit depth, references, and bytes; doesn't reliably prevent Pufferfish that uses a cycle |
+| Limiting the size of the graph | serializer | limit depth, references, bytes, and arrays; a graph within the limits can still exhaust the heap |
 | Avoiding child-recursive methods | application classes | apply to the application's own classes after rejecting every other class that serves as a node |
 | Rejecting shared references | serializer | not available |
 
@@ -199,7 +204,7 @@ When a process separate from the application, called a *worker*, deserializes th
 
 Set an allowlist of classes with [`ObjectInputFilter`](../../../runtimes/java/jdk.md#type-validation). Pufferfish doesn't work if the allowlist leaves out every class that serves as a node, or if the classes it allows can't form a trampoline.
 
-A class serves as a node if its `toString()` method recursively converts several objects of the same class, referred to directly or through other classes, and concatenates the results. This applies to most collections of `java.util`. Leave out `HashSet` too.
+A class serves as a node if its `toString()` method recursively converts several objects of the same class, referred to directly or through other classes, and concatenates the results. This applies to most collections of `java.util`, including `HashSet`.
 
 The known trampolines listed in [Trampolines](#trampolines) don't work if every one of the following classes, which call the `toString()` of the root object, is rejected:
 
@@ -214,15 +219,17 @@ A denylist of these classes may not cover every class that can form a trampoline
 
 ### Limiting the size of the graph
 
-Limit the depth of the graph with `maxdepth` of the filter, and the number of internal references (objects and back-references) with `maxrefs` (see [Complexity limits](../../../runtimes/java/jdk.md#complexity-limits)). Set both as low as legitimate data allows. The depth that the filter counts also includes the objects of the trampoline. So the deepest graph that the filter accepts is a few levels shallower than `maxdepth`.
+Limit the depth of the graph with `maxdepth` of the filter, and the number of internal references (objects and back-references) with `maxrefs` (see [Complexity limits](../../../runtimes/java/jdk.md#complexity-limits)). Set both as low as legitimate data allows. The depth that the filter counts also includes, for example, the objects of the trampoline. So the deepest graph that the filter accepts is a few levels shallower than `maxdepth`.
 
 `maxdepth` alone doesn't keep the heap from running out. An attacker can make the graph wider instead of deeper: in the tests with a heap limit of 512 MiB, the heap ran out at depth 25 with width 2, and at depth 9 with width 8. A wider graph exhausts the heap at a smaller depth but needs more references, so also set `maxrefs`.
 
-Also limit the number of bytes in the stream with `maxbytes`, which makes it harder to use a shallow graph with [a long string](../README.md#amplification-with-long-strings). The `toString()` method of a collection repeats such a string once per path, so the heap can run out within the limits of `maxdepth` and `maxrefs`. If `maxbytes` is too high, the filter still accepts a payload with a long string. In the tests, the filter `maxdepth=17;maxrefs=200;maxbytes=16384` accepted a graph of width 2 and depth 14 with a string of 10,000 characters, and the string conversion exhausted a heap of 512 MiB. The filter counts a depth of 17 for this graph, because the count also includes the trampoline, the root object, and the string. With `maxbytes=8192` instead, the filter rejected the payload.
+The `toString()` method of a collection repeats [a long string](../README.md#amplification-with-long-strings) once per path, so an attacker who adds one can exhaust the heap within the limits of `maxdepth` and `maxrefs`. Also limit the number of bytes in the stream with `maxbytes`, which restricts the length of such a string. If `maxbytes` is too high, the filter still accepts a payload with a long string. In the tests, the filter `maxdepth=17;maxrefs=200;maxbytes=16384` accepted a graph of width 2 and depth 14 with a string of 10,000 characters, and the string conversion exhausted a heap of 512 MiB. The filter counts a depth of 17 for this graph, because the count also includes the trampoline, the root object, and the string. With `maxbytes=8192` instead, the filter rejected the payload.
 
-`maxbytes` alone doesn't prevent Pufferfish. Without a long string, a graph of width 2 and depth 25 has a payload of only 3,952 bytes, which is within `maxbytes=8192`. In a test without a filter, its string conversion exhausted a heap of 512 MiB. So set `maxbytes` together with `maxdepth` and `maxrefs`.
+Limit the length of arrays with `maxarray` as well, because a graph with a `BitSet` needs fewer bytes than one with a long string. In the tests, the filter `maxdepth=17;maxrefs=200;maxbytes=8192` accepted a graph of width 2 and depth 12 with a `BitSet` of 1,024 bytes, and the string conversion exhausted a heap of 512 MiB. The stream contains the bits of a `BitSet` as an array of `long` values, here with a length of 128. With `;maxarray=100` added, the filter rejected the payload. `maxarray` doesn't apply to strings, so it doesn't replace `maxbytes`.
 
-A graph with [a cycle](../README.md#amplification-with-a-cycle) can exhaust the heap even within these limits, so limiting the size of the graph doesn't reliably prevent Pufferfish. [Restrict the classes](#restricting-the-classes) or [isolate the deserialization in a separate process](#isolating-the-deserialization-in-a-separate-process) as well.
+`maxbytes` and `maxarray` alone don't prevent Pufferfish. Without a long string or a `BitSet`, a graph of width 2 and depth 25 has a payload of only 3,952 bytes, which the filter `maxbytes=8192;maxarray=100` accepted in a test. The string conversion then exhausted a heap of 512 MiB. So set them together with `maxdepth` and `maxrefs`.
+
+Even with all four limits, an attacker can fit the graph to them. In the tests, the filter `maxdepth=17;maxrefs=200;maxbytes=8192;maxarray=100` accepted a graph of width 2 and depth 13 with a `BitSet` of 800 bytes (a payload of 4,346 bytes), and the string conversion exhausted a heap of 512 MiB. With [a cycle](../README.md#amplification-with-a-cycle), an even smaller graph can sometimes exhaust the heap (see [an example in Java](../../turtles/java/README.md#amplification)). So limiting the size of the graph doesn't reliably prevent Pufferfish. [Restrict the classes](#restricting-the-classes) or [isolate the deserialization in a separate process](#isolating-the-deserialization-in-a-separate-process) as well.
 
 ### Avoiding child-recursive methods
 
@@ -242,3 +249,4 @@ Two steps together prevent Pufferfish: rejecting the standard collections and ev
 6. `javax.management.BadAttributeValueExpException` source (OpenJDK 15): <https://github.com/openjdk/jdk/blob/jdk-15-ga/src/java.management/share/classes/javax/management/BadAttributeValueExpException.java>
 7. `javax.swing.UIDefaults` source (OpenJDK), nested `TextAndMnemonicHashMap`: <https://github.com/openjdk/jdk/blob/master/src/java.desktop/share/classes/javax/swing/UIDefaults.java>
 8. `javax.management.BadAttributeValueExpException` source (OpenJDK 14): <https://github.com/openjdk/jdk/blob/jdk-14-ga/src/java.management/share/classes/javax/management/BadAttributeValueExpException.java>
+9. `java.util.BitSet` source (OpenJDK), `toString()`: <https://github.com/openjdk/jdk/blob/master/src/java.base/share/classes/java/util/BitSet.java>

@@ -25,6 +25,8 @@ Both the width and the depth increase the load, but in different ways. The size 
 
 ### Amplification with a cycle
 
+> **Sources:** We found no public source that describes this technique directly. This section is based on the listed references and on measurements.
+
 Amplifying the memory use with a cycle of references is effective where the graph is limited, for example in its depth and its number of references. The method that converts the graph to a string follows the cycle again and again, so its memory use keeps growing even if the graph is small. The following figure shows a graph of width 2 and depth 3 with a cycle added.
 
 ![A graph in which the trampoline t refers to r, and r refers to the nodes of the first level and then to itself](cycle.svg)
@@ -39,9 +41,15 @@ In some collection classes, the string conversion method detects that a collecti
 
 ### Amplification with long strings
 
-A long string added to the graph enlarges the accumulated result without a deeper graph and with only a few more references. The attacker adds one long string and lets every node of the bottom level refer to it. The method that converts the graph to a string writes this string into the result once for every path. So with a string of $L$ characters, the result has at least $w^d L$ characters. The payload contains the string only once, because the nodes share it, so the payload grows by only about $L$ characters.
+> **Sources:** We found no public source that describes this technique directly. This section is based on the listed references and on measurements.
 
-The attacker can use a long string where the application limits the depth or the number of references but accepts a larger payload. The length of the result is proportional to the length of the string, but grows exponentially with the depth. With width 2, for example, a string that is ten times as long lengthens the result as much as adding about 3.3 levels does. Once the string is longer than the data of one more level, spending the same number of bytes on a deeper graph lengthens the result more than spending them on the string. So the attacker has little reason to use a long string where neither the depth nor the number of references is limited. In XML entity expansion, a similar technique repeats one large entity to avoid limits on nesting [[6]](#references).
+A long string added to the graph enlarges the accumulated result without a deeper graph and with only a few more references. The attacker adds one long string and lets every node of the bottom level refer to it. The method that converts the graph to a string writes this string into the result once for every path. So with a string of $L$ characters, the result has at least $w^d L$ characters. The payload contains the string only once, because the nodes share it, so the payload grows by about $L$ characters, not by $w^d L$.
+
+The attacker can use a long string where the application limits the depth or the number of references but accepts a larger payload. The length of the result is proportional to the length of the string, but grows exponentially with the depth. With width 2, for example, a string that is ten times as long lengthens the result as much as adding about 3.3 levels does. Doubling the string doubles the result but costs another $L$ characters, while one more level of width 2 also doubles the result and costs only a few references. So for an already long string, extra bytes lengthen the result more if they add levels. So where neither the depth nor the number of references is limited, a long string doesn't make the payload smaller.
+
+Instead of a long string, the attacker can also use an object whose string is much longer than its serialized data. One example is a set of bits whose string lists the position of every bit that is set: each byte of data adds up to eight numbers to the string. Such an object enlarges the result with a smaller payload than a long string needs (see [an example in Java](java/jdk.md#observed-results)).
+
+Pufferfish with a long string corresponds to a combination of two attacks on XML parsers. In *billion laughs*, nested entities make the expanded string grow exponentially, as the levels of the graph do. In *quadratic blowup*, one large entity is referenced many times, as the long string is. Dietrich et al. discuss both as related work [[1]](#references).
 
 ## Requirements
 
@@ -159,16 +167,17 @@ If shared references are rejected, the attacker can't build the many-to-many pat
 Reject the classes that serve as nodes, or the classes that form trampolines. Pufferfish doesn't work if all classes of either kind are rejected. With an allowlist, make sure that the allowed classes don't provide both a node and a trampoline. Include the collections of the standard library in this check, because they can also serve as nodes. If the allowlist can't avoid providing both, combine it with other measures.
 
 **[Limiting the size of the graph](../serialdos/README.md#limiting-the-size-of-the-graph)**\
-Limit the depth of the graph, its number of references, and the size of the payload, which makes it harder for the attacker to enlarge the accumulated result. The limits on the depth and the number of references reduce the number of paths, and the limit on the size of the payload restricts the length of [the strings](#amplification-with-long-strings) that the attacker can add. Pufferfish can exhaust the heap at a smaller depth than SerialDOS needs to consume a problematic amount of CPU time, so set lower limits than you would for SerialDOS. A graph with [a cycle](#amplification-with-a-cycle) can exhaust the heap even within these limits, so the limits alone don't always prevent Pufferfish.
+Limit the depth of the graph, its number of references, and the size of the payload, which makes it harder for the attacker to enlarge the accumulated result. The limits on the depth and the number of references reduce the number of paths, and the limit on the size of the payload restricts the length of [the strings](#amplification-with-long-strings) that the attacker can add. An object whose string is much longer than its serialized data can still fit in a small payload, so also limit the length of arrays where the serializer allows it. Pufferfish can exhaust the heap at a smaller depth than SerialDOS needs to consume a problematic amount of CPU time, so set lower limits than you would for SerialDOS.
+
+The limits alone don't reliably prevent Pufferfish. An attacker who fits the length of the string to the limits, or adds [a cycle](#amplification-with-a-cycle), can sometimes exhaust the heap within them.
 
 **[Limiting the rate of requests](../serialdos/README.md#limiting-the-rate-of-requests)**\
 For requests from the same source, limit how often the application accepts them and how many it processes at the same time, to reduce the total memory in use. The memory that one request consumes stays the same, so combine this with a measure that limits the memory use.
 
 ## References
 
-1. Jens Dietrich, Kamil Jezek, Shawn Rasheed, Amjed Tahir, Alex Potanin, *Evil Pickles: DoS Attacks Based on Object-Graph Engineering*, ECOOP 2017, LIPIcs vol. 74, 10:1–10:32, sections 2 and 5: <https://doi.org/10.4230/LIPIcs.ECOOP.2017.10>
+1. Jens Dietrich, Kamil Jezek, Shawn Rasheed, Amjed Tahir, Alex Potanin, *Evil Pickles: DoS Attacks Based on Object-Graph Engineering*, ECOOP 2017, LIPIcs vol. 74, 10:1–10:32, sections 2, 5, and 6.4: <https://doi.org/10.4230/LIPIcs.ECOOP.2017.10>
 2. *Concepts overview* (Linux kernel documentation), OOM killer: <https://docs.kernel.org/admin-guide/mm/concepts.html#oom-killer>
 3. *The /proc Filesystem* (Linux kernel documentation), 3.1 Adjust the oom-killer score: <https://docs.kernel.org/filesystems/proc.html#proc-pid-oom-adj-proc-pid-oom-score-adj-adjust-the-oom-killer-score>
 4. *Description of core php.ini directives* (PHP Manual), `memory_limit`: <https://www.php.net/manual/en/ini.core.php#ini.memory-limit>
 5. Trail of Bits, *Input-Driven Recursion: Ongoing Security Risks*, white paper, 2024: <https://github.com/trailofbits/publications/blob/master/papers/trailofbits-20241218-recursion-whitepaper.pdf>
-6. *XML Processing Modules* (Python documentation), quadratic blowup entity expansion: <https://docs.python.org/3.13/library/xml.html#xml-vulnerabilities>
