@@ -97,7 +97,9 @@ final class Pufferfish implements Technique {
                 Param.string("trampoline", DEFAULT_TRAMPOLINE, trampolineDescription()),
                 Param.choice("marker", "all", MARKERS,
                         "all: a string in every node but the first of each level; needed: only in nodes whose"
-                                + " parents are sets, which would otherwise keep one of the equal nodes"));
+                                + " parents are sets, which would otherwise keep one of the equal nodes"),
+                Param.integer("string-length", 0, 0, 100_000_000,
+                        "Length of one string that every node of the last level also contains; 0: no string"));
     }
 
     @Override
@@ -108,6 +110,13 @@ final class Pufferfish implements Technique {
         String node = (String) params.get("node");
         Chain chain = parseChain((String) params.get("trampoline"));
         boolean allMarkers = params.get("marker").equals("all");
+        int stringLength = ((Long) params.get("string-length")).intValue();
+        String longString = null;
+        if (stringLength > 0) {
+            char[] chars = new char[stringLength];
+            Arrays.fill(chars, 'x');
+            longString = new String(chars);
+        }
 
         // The top node is the object whose toString() the trampoline reaches. It is built empty,
         // the trampoline is built around it, and the levels are added to it afterwards, so that
@@ -133,6 +142,8 @@ final class Pufferfish implements Technique {
             for (int i = 0; i < width; i++) {
                 Collection n = newNode(node);
                 if (i > 0 && (allMarkers || hashedParent)) n.add(String.valueOf(i));
+                // One object shared by the last level: the stream holds it once, toString() repeats it per path.
+                if (longString != null && level == depth - 1) n.add(longString);
                 nodes.add(n);
             }
             for (Collection parent : parents) parent.addAll(nodes);

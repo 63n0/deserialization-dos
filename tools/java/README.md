@@ -71,6 +71,7 @@ How the generator builds the graph:
 | `node` | choice | `arraydeque` | see below | Class of the collections in the levels |
 | `trampoline` | string | `tostring` | chain, see below | Chain of `method:gadget` links that reaches the nodes' `toString()`, primary first |
 | `marker` | choice | `all` | `all`, `needed` | Which collections get a string that makes them unequal to their siblings |
+| `string-length` | integer | `0` | 0 to 100000000 | Length of one string that every collection of the last level also contains; `0` adds no string |
 
 Choices for `node`:
 

@@ -493,7 +493,8 @@
         "node",
         "trampoline",
         "cycle",
-        "marker"
+        "marker",
+        "string-length"
       ]
     },
     "no-taigendome": {

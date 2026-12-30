@@ -65,6 +65,7 @@ Each technique has its own parameters; `describe` lists them. A parameter is eit
 | `trampoline` | Class whose deserialization callback starts the expensive computation |
 | `cycle` | Whether and how the payload adds a cycle to the graph |
 | `marker` | Which nodes carry a value that only makes them unequal to their siblings |
+| `string-length` | Length in characters of one string that every node of the last level refers to |
 
 Choices such as `node` and `trampoline` let a payload be shaped to what a target admits, for example to the classes that a deserialization filter allows.
 

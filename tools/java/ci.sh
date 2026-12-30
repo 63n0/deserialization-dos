@@ -69,6 +69,10 @@ for terminal in xstring xstringforfsb uidefaults; do
 done
 "$dsdos" java test java/jdk/pufferfish --param node=arraydeque --param marker=needed --param width=3 --param depth=4 --timeout 30 \
   | check "test pufferfish marker=needed" 'd["outcome"] == "completed"'
+"$dsdos" java test java/jdk/pufferfish --param string-length=10000 --param depth=4 --timeout 30 \
+  | check "test pufferfish string-length" 'd["outcome"] == "completed"'
+"$dsdos" java test java/jdk/pufferfish --param string-length=1000000 --param depth=10 --memory 256m --timeout 60 \
+  | check "test pufferfish string-length exhausts memory" 'd["outcome"] in ("exception", "oom-killed") and (d["exception"] is None or "OutOfMemoryError" in d["exception"])'
 for terminal in xstring xstringforfsb uidefaults; do
   "$dsdos" java test java/jdk/pufferfish --param node=arraydeque --param trampoline=tostring:$terminal,equals:jcomponent --param depth=30 --memory 256m --timeout 60 \
     | check "test pufferfish tostring:$terminal exhausts memory" 'd["outcome"] in ("exception", "oom-killed") and (d["exception"] is None or "OutOfMemoryError" in d["exception"])'
