@@ -1,7 +1,7 @@
 ---
 title: Java
 weight: 10
-source-commit: 44cfb1e5117a
+source-commit: 4eadf3f
 ---
 
 このページは、逆直列化の手法が依存する Java の処理系と標準ライブラリの知識をまとめます。シリアライザは、[シリアライザ](#シリアライザ)に挙げた個別のページで説明します。パッケージを書いていないクラスは、`java.lang`、`java.util`、`java.util.concurrent` のいずれかのクラスです。
