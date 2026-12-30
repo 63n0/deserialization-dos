@@ -746,6 +746,7 @@ Write what happens, to what, in the words a reader already knows. A sentence tha
 | (ヒープが) 不足する、尽きる | 枯渇する |
 | コレクションやシリアライザが書く | 書き出す、出力する |
 | 要素をたどらない (which elements, and what isn't done?) | 各要素のメソッド `hashCode()` を再帰的に呼び出さない |
+| 各要素のメソッド `hashCode()` を呼び出す、各要素を文字列化する (one level, or down to the bottom of the graph?) | 各要素のメソッド `hashCode()` を再帰的に呼び出す、各要素を再帰的に文字列化する. Leave 再帰的に out for a single call, such as a trampoline calling a method of the root object |
 | 要素 without a modifier | 各要素、全ての要素、コレクションの要素 |
 | 本体の JVM、専用の JVM | アプリケーション側の JVM、ワーカ側の JVM (name both sides) |
 | グラフの大きさ (nodes, references, depth?) | グラフの深さや参照数 |

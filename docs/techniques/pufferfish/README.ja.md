@@ -54,9 +54,9 @@ Pufferfish には [SerialDOS](../serialdos/README.ja.md#要件) と同じく3つ
 
 Pufferfish には child-recursive であり、かつ resource-monotonic でもあるメソッドが必要です。
 
-child-recursive なメソッドとは、あるオブジェクトに対して呼び出すと、参照先の各オブジェクトに対しても同じメソッドを呼び出し、グラフの末端まで再帰するメソッドです。
+child-recursive なメソッドとは、あるオブジェクトに対して呼び出すと、参照先の各オブジェクトに対しても同じメソッドを再帰的に呼び出し、グラフの末端までたどるメソッドです。
 
-resource-monotonic なメソッドとは、参照をたどるにつれてメモリなどの資源を蓄積し続けるメソッドです。例えば、コレクションを文字列化するメソッドの多くは各要素を文字列化し、順に連結します。そのため、文字列はたどった要素の分だけ長くなります。
+resource-monotonic なメソッドとは、参照をたどるにつれてメモリなどの資源を蓄積し続けるメソッドです。例えば、コレクションを文字列化するメソッドの多くは各要素を再帰的に文字列化し、順に連結します。そのため、文字列はたどった要素の分だけ長くなります。
 
 Pufferfish と SerialDOS の違いはメソッドが resource-monotonic かどうかです。[SerialDOS](../serialdos/README.ja.md) では、child-recursive ではあっても resource-monotonic ではないメソッドを使い、CPU 時間だけを消費させます。例えば、ハッシュ計算のメソッドは、返す値の大きさがたどった要素の数によらず一定であるため、通常 resource-monotonic ではありません。
 
