@@ -35,7 +35,7 @@ module.exports = function (context, options = {}) {
         const m = sentence.match(POINTER);
         if (!m || sentence.includes(LINK)) continue;
         report(node, new RuleError(
-          `"${m[0]}": 前の内容を指すときは、同じ文に指す節へのリンクを付けてください。リンクできない場合は、指す内容を名前で書いてください (スタイルガイドの Japanese writing を参照)。`));
+          `"${m[0]}": 前の内容を指すときは、同じ文に指す節へのリンクを付けてください。リンクできない場合は、指す内容を名前で書いてください (S-1)。`));
       }
     },
   };

@@ -40,7 +40,7 @@ rules:
   - expected: 処理系
     pattern: /ランタイム(?!ライブラリ)/
   # Long vowels: omit the final ー in these words, also inside compounds
-  # (the local rule katakana-orthography checks the end of every word; see templates/style-guide.md)
+  # (the local rule katakana-orthography checks the end of every word; N-2 in style/ja-notation.md)
   - expected: フィルタ
     pattern: /フィルター/
   - expected: パラメータ
@@ -113,7 +113,7 @@ rules:
     pattern: /わか([らりるれろっ])/
   - expected: Coekaerts のペイロード
     pattern: 元のペイロード
-  # Serialization filters, as named in the Japanese Javadoc of ObjectInputFilter (see templates/style-guide.md)
+  # Serialization filters, as named in the Japanese Javadoc of ObjectInputFilter (T-3 in style/terms.md)
   - expected: JVM全体のフィルタ
     pattern: /プロセス全体のフィルタ/
   - expected: ストリーム固有のフィルタ
@@ -122,7 +122,7 @@ rules:
     pattern: /バック参照|逆参照/
   - expected: クラス記述子
     pattern: /クラスディスクリプタ/
-  # Words written in kana or in kanji, following 公用文作成の考え方 (see templates/style-guide.md)
+  # Words written in kana or in kanji, following 公用文作成の考え方 (N-1 in style/ja-notation.md)
   - expected: できる
     pattern: /出来(?=[るなまたてれ])/
   - expected: いる
@@ -160,7 +160,7 @@ rules:
   - expected: あふれ
     pattern: /溢れ/
   # Verbs whose reading the jōyō table gives, written in kanji
-  # (see templates/style-guide.md).
+  # (N-1 in style/ja-notation.md).
   - expected: 掛か$1
     pattern: /かか([らりるれろっ])/
   - expected: 関わ$1
@@ -173,12 +173,12 @@ rules:
     pattern: たいてい
   - expected: 併せて
     pattern: あわせて
-  # Names of errors (see Terms for graphs and recursion in templates/style-guide.md).
+  # Names of errors (T-4 in style/terms.md).
   - expected: スタック上限によるエラー
     pattern: スタック上限でのエラー
   - expected: ヒープ枯渇によるエラー
     pattern: /ヒープが(?:尽き|枯渇し)たエラー/
-  # 尽きる is not used for a resource (see Neutral wording in templates/style-guide.md).
+  # 尽きる is not used for a resource (W-1 in style/neutral.md).
   - expected: 枯渇する
     pattern: 尽きる
   # 保つ is ambiguous: a serializer 表現できる shared references, a collection 保持する the order.
@@ -192,10 +192,10 @@ rules:
     pattern: エラーの扱い
   - expected: 未捕捉の$1
     pattern: /捕捉されない(エラー|例外)/
-  # 自己参照 (see Terms for graphs and recursion in templates/style-guide.md).
+  # 自己参照 (T-4 in style/terms.md).
   - expected: 自己参照
     pattern: 自分自身への参照
-  # Overriding a method (see Terms in templates/style-guide.md). File or data
+  # Overriding a method (T-3 in style/terms.md). File or data
   # overwriting is not this: reword such a sentence instead.
   - expected: オーバーライド
     pattern: 上書き
