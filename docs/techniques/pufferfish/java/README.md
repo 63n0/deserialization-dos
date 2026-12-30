@@ -24,9 +24,11 @@ When a graph with the many-to-many pattern is converted to a string, the string 
 
 ### Nodes
 
-A collection can serve as a node if its `toString()` method recursively converts several collections of the same class, held as its elements, and concatenates the results. For example, the standard classes `ArrayDeque`, `ArrayList`, and `LinkedList` can serve as nodes. These classes inherit the `toString()` method of the standard class `AbstractCollection`, which converts each element [[2]](#references).
+A class can serve as a node if its `toString()` method recursively converts several objects of the same class, referred to directly or through other classes, and concatenates the results. A class of the application that meets this condition can serve as a node too (see the example in [Avoiding child-recursive methods](#avoiding-child-recursive-methods)).
 
-Some trampolines compute the hash code of the root object before the string conversion. For example, a trampoline that uses the standard class `HashMap` calls the `hashCode()` method of the root object before it compares the keys (see [Trampolines](jdk.md#trampolines)). If the `hashCode()` method of the nodes then calls the `hashCode()` method of each element recursively, [SerialDOS](../../serialdos/README.md) occurs before the string conversion. With a deep enough graph, the hash code computation doesn't finish in a practical time, so `toString()` is never called and the heap doesn't run out.
+Among the standard classes, collections such as `ArrayDeque`, `ArrayList`, and `LinkedList` can serve as nodes. These classes inherit the `toString()` method of the standard class `AbstractCollection`, which converts each element [[2]](#references).
+
+Some trampolines compute the hash code of the root object before the string conversion. For example, a trampoline that uses the standard class `HashMap` calls the `hashCode()` method of the root object before it compares the keys (see [Trampolines](jdk.md#trampolines)). If the `hashCode()` method of a node then calls the `hashCode()` methods of the nodes that it refers to, recursively, [SerialDOS](../../serialdos/README.md) occurs before the string conversion. With a deep enough graph, the hash code computation doesn't finish in a practical time, so `toString()` is never called and the heap doesn't run out.
 
 There are two ways to keep SerialDOS from occurring before the string conversion:
 
