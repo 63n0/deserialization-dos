@@ -35,7 +35,7 @@ Each of the following classes compares two objects during deserialization, for e
 - **`HashMap`, `Hashtable`, `ConcurrentHashMap`**\
   The outer map is an instance of one of these classes, and its keys are two inner maps with the same hash code. Deserializing the outer map compares the two inner maps, and with them the two objects.
 
-The outer map compares the two inner maps only if their hash codes are equal, which the following contents ensure. The two inner maps have the same two keys: different strings with the same hash code, such as `"yy"` and `"zZ"`. The first inner map assigns object A to `"yy"` and object B to `"zZ"`, and the second assigns B to `"yy"` and A to `"zZ"`. In each map, A and B belong to keys with equal hash codes, so the hash codes of the two maps are equal.
+The outer map compares the two inner maps only if their hash codes are equal, which the following contents ensure. Call the two objects to compare A and B. The two inner maps have the same two keys: different strings with the same hash code, such as `"yy"` and `"zZ"`. The first inner map assigns A to `"yy"` and B to `"zZ"`, and the second assigns B to `"yy"` and A to `"zZ"`. The hash code of a map is the sum of values computed from the key and the value of each entry. In each map, A and B belong to keys with equal hash codes, so the hash codes of the two maps are equal.
 
 Comparing the inner maps compares the values that the two maps assign to the same key. For `"yy"`, for example, the first map holds A and the second holds B, so A is compared with B. The outer map computes the hash codes of the inner maps before it compares them, so the `hashCode()` of both objects is called first.
 
@@ -48,7 +48,7 @@ Each of the following classes calls the `toString()` of the root object during t
 
 With `UIDefaults$TextAndMnemonicHashMap`, the `equals()` of the map passes its only key, the root object, to the `get()` of the instance. `get()` calls the `hashCode()` of the root object to look it up. The instance doesn't hold that key, so `get()` then calls the `toString()` of the root object.
 
-An `ArrayDeque` works as a node with every trampoline on this page. With `HashSet` nodes, in contrast, SerialDOS occurs first with every trampoline (see [Nodes](README.md#nodes) for the reason).
+An `ArrayDeque` works as a node with every trampoline on this page. With `HashSet` nodes, in contrast, the hash codes are computed before the string conversion with every trampoline, and SerialDOS occurs if the graph is deep enough (see [Nodes](README.md#nodes) for the reason).
 
 The trampoline that uses `BadAttributeValueExpException` doesn't need `equals()`, because its `readObject` calls the `toString()` of the root object. It doesn't work if a `SecurityManager` is set [[8]](#references). On Java 15 and later, `readObject` doesn't call `toString()` [[6]](#references).
 
@@ -58,7 +58,7 @@ GadgetBuilder, a tool that generates gadget chains, also implements trampolines 
 
 The payload is written by passing the outermost object of the trampoline to `writeObject()` of an `ObjectOutputStream`. The objects of the trampoline refer to the root object of the graph.
 
-The generator must not convert the graph to a string itself while it generates the payload. The `put()` method of a map compares the keys that are added, so the trampoline is built while the root object is still empty, and the rest of the graph is added afterwards. A `JPanel` also compares its two keys when it's serialized, so it refers to an empty collection in place of the graph. During the serialization, the root object replaces the empty collection, through the `replaceObject()` method overridden in a subclass of `ObjectOutputStream`.
+The generator must not convert the graph to a string itself while it generates the payload. The `put()` method of a map compares the keys that are added, so the trampoline is built while the root object is still empty, and the rest of the graph is added afterwards. A `JPanel` also compares its two keys when it's serialized, so it refers to an empty collection in place of the graph. During the serialization, a subclass of `ObjectOutputStream` that overrides `replaceObject()` writes the root object in place of the empty collection.
 
 ## Reproduction
 
@@ -151,7 +151,7 @@ With a worker process that only deserializes, a graph that exhausts the heap aff
 
 Set an allowlist of classes with [`ObjectInputFilter`](../../../runtimes/java/jdk.md#type-validation). Pufferfish doesn't work if the allowlist leaves out every class that serves as a node, or if the classes it allows can't form a trampoline.
 
-A class serves as a node if its objects can refer to several objects of the same class, directly or through other classes, and its `toString()` method converts them to strings and concatenates the results. Most collections of `java.util` meet these conditions. Either of the following forms a trampoline covered on this page:
+A class serves as a node if its `toString()` method recursively converts several objects of the same class, referred to directly or through other classes, and concatenates the results. This applies to most collections of `java.util`. Either of the following forms a trampoline covered on this page:
 
 - `BadAttributeValueExpException` (Java 14 and earlier)
 - A class that compares two objects, combined with a class that calls the `toString()` of the root object during the comparison (see [Trampolines](#trampolines))
@@ -176,7 +176,7 @@ But a graph with [a cycle](../README.md#amplification-with-a-cycle) can exhaust 
 
 ### Avoiding child-recursive methods
 
-Where the classes that the application can't change, such as the standard collections, can be excluded from deserialization, avoiding child-recursive methods in the classes of the application prevents Pufferfish. For the details, see [Avoiding child-recursive methods](README.md#avoiding-child-recursive-methods) in Pufferfish on Java.
+This measure works only if every class outside the application that can serve as a node, such as the standard collections, is excluded from deserialization. Avoiding child-recursive methods in the application's own classes then prevents Pufferfish. For the details, see [Avoiding child-recursive methods](README.md#avoiding-child-recursive-methods) in Pufferfish on Java.
 
 ## References
 

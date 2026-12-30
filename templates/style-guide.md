@@ -586,9 +586,12 @@ Inline code stands apart from the words around it: before and after it comes a s
 
 Put a noun that says what it is before a name in code format: メソッド `toString()`, クラス `ArrayDeque`, オプション `-Xmx`, エラー `OutOfMemoryError`. The noun comes first, not after (`toString()` メソッド). In an enumeration, one noun before the first name is enough. A name that acts as a term of the page after its introduction, such as `jdk`, needs no noun.
 
+Write 標準クラス instead of クラス where a class of the Java standard library first appears in a section, or where the text sets it apart from the application's own classes. The reader then knows that the class is available without the application. Later mentions in the section can use クラス.
+
 | Avoid | Write |
 |---|---|
 | 一方、`toString()` は呼び出されません。 | 一方、メソッド `toString()` は呼び出されません。 |
+| 例えば、クラス `ArrayDeque` をノードに使えます。 | 例えば、標準クラス `ArrayDeque` をノードに使えます。 |
 
 Checked by the local rule `code-qualifier` for method names, that is, code that ends with `()`. Other names are left to review.
 
@@ -918,12 +921,13 @@ Left to review. Ask of every だけでなく, ではなく, とは限りませ�
 
 ### Present a measure as a need or a possibility
 
-A Mitigation section describes measures; it doesn't say that the reader applies them. Write a measure with 〜する必要があります, 〜できます, or 〜すれば、〜を防げます, not as an action that is done (補います, 切り離します). How a measure works (フィルタがクラスを拒否します) and what a test observed aren't affected.
+A Mitigation section describes measures; it doesn't say that the reader applies them. Write a measure with 〜する必要があります, 〜できます, or 〜すれば、〜を防げます, not as an action that is done (補います, 切り離します). How a measure works (フィルタがクラスを拒否します) and what a test observed aren't affected. That includes the steps of a method that the text has already introduced: 〜する必要があります on each step makes the description read as a list of further requirements.
 
 | Avoid | Write |
 |---|---|
 | ほかの対策で補います。逆直列化を別のプロセスに切り離します。 | ほかの対策で補う必要があります。逆直列化を別のプロセスに切り離せば、アプリケーションのスレッドは影響を受けません。 |
 | ログには、スタックトレースの要約を記録します。 | ログには、スタックトレースの要約を記録する必要があります。 |
+| (ワーカプロセスを使う方法の説明で) アプリケーション側は、ほかのデータを拒否する必要があります。 | アプリケーション側は、ほかのデータを拒否します。 |
 
 Left to review.
 
